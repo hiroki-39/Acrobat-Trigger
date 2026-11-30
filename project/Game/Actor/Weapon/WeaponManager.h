@@ -52,18 +52,28 @@ public:
 
     float GetRemainingRatio() const;
     std::string GetAmmoText() const;
+    /// <summary>
+    /// 現在の武器から残弾数を取得（IAmmoWeapon を実装している場合のみ有効）
+    /// dynamic_cast により「弾数を持たない武器（通常弾・時間制ファンネル）」を安全に区別する
+    /// </summary>
     int GetAmmo() const {
         if (const auto* ammoWeapon = dynamic_cast<const IAmmoWeapon*>(currentWeapon_)) {
             return ammoWeapon->GetAmmo();
         }
         return 0;
     }
+    /// <summary>
+    /// 現在の武器から最大弾数を取得（IAmmoWeapon を実装している場合のみ有効）
+    /// </summary>
     int GetMaxAmmo() const {
         if (const auto* ammoWeapon = dynamic_cast<const IAmmoWeapon*>(currentWeapon_)) {
             return ammoWeapon->GetMaxAmmo();
         }
         return 0;
     }
+    /// <summary>
+    /// 現在の武器からマルチロックオン情報を取得（ILockOnWeapon を実装している場合のみ有効）
+    /// </summary>
     std::vector<LockOnTargetHUD> GetLockOnTargets() const {
         if (const auto* lockOnWeapon = dynamic_cast<const ILockOnWeapon*>(currentWeapon_)) {
             return lockOnWeapon->GetLockOnTargets();

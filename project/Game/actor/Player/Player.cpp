@@ -195,10 +195,13 @@ void Player::OnCollision(const Vector3* hitPos) {
 }
 
 // 地形・壁との衝突およびノックバック（はじかれ）処理
+// メッシュコリジョンで得たワールド法線・めり込み深さを受け取り、
+// レールシューターの移動空間（カメラローカルXY平面）へ射影して安全な押し戻しとノックバックを行う
 bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera, const Vector3* hitPoint) {
     if (isDead_) return false;
 
     // ワールド法線をカメラのローカル空間（X:左右, Y:上下, Z:前後）に変換
+    // カメラが傾いたりカーブを曲がったりしていても、常に画面基準の左右上下に正しく弾くため
     Vector3 localNormal = worldNormal;
     if (parentCamera) {
         const Matrix4x4& cMat = parentCamera->GetmatWorld();
@@ -367,6 +370,7 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
     return causedDamage;
 }
 
+// 自機の現在のワールド姿勢・位置から当たり判定用のOBBを構築して返す
 OBB Player::GetWorldOBB() const {
     Object3d* targetObj = colliderObject_ ? colliderObject_.get() : object_.get();
     if (!targetObj) {
@@ -376,6 +380,7 @@ OBB Player::GetWorldOBB() const {
     const Matrix4x4& wMat = targetObj->GetmatWorld();
     Vector3 pWorldPos = { wMat.m[3][0], wMat.m[3][1], wMat.m[3][2] };
 
+    // ワールド行列の左上3x3にはスケール成分も含まれているため、各軸ベクトルを正規化して純粋な回転基底を取り出す
     Matrix4x4 rotMat = wMat;
     for (int i = 0; i < 3; ++i) {
         float len = std::sqrt(rotMat.m[i][0] * rotMat.m[i][0] + rotMat.m[i][1] * rotMat.m[i][1] + rotMat.m[i][2] * rotMat.m[i][2]);
