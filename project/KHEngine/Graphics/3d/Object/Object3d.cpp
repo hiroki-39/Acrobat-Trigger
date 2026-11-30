@@ -528,6 +528,8 @@ float Object3d::GetSpotLightAngleDeg() const
 	return 0.0f;
 }
 
+// メッシュコリジョン用のワールド座標系三角形リストと全体AABB（Broad-Phase用）を遅延生成してキャッシュする
+// 描画専用オブジェクトではメモリ・CPUコストを払わず、初めて判定が呼ばれた時だけ1度構築する（Lazy Initialization）
 void Object3d::EnsureTriangles() const {
 	if (isTrianglesInitialized_) return;
 	isTrianglesInitialized_ = true;
@@ -556,11 +558,14 @@ void Object3d::EnsureTriangles() const {
 	}
 }
 
+// 球体 vs メッシュの衝突判定（Broad-Phase → Mid-Phase → Narrow-Phase の3段階カリング）
+// 最も深くめり込んでいる三角形の衝突結果（bestResult）を採用することで、安定した押し戻しを行う
 bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();
 	if (!hasMeshCollider_) return false;
 
+	// 【第1段階: Broad-Phase】オブジェクト全体を包むAABBで瞬時に除外
 	if (!CollisionMath::IsCollision(sphere, broadAABB_)) {
 		return false;
 	}
@@ -607,11 +612,14 @@ bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* o
 	return false;
 }
 
+// OBB vs メッシュの衝突判定（Broad-Phase → Mid-Phase → Narrow-Phase の3段階カリング）
+// デバッグ可視化用に、Mid-Phaseを通過した三角形(outTestedTriangles)と実際に衝突した三角形(outHitTriangles)も収集可能
 bool Object3d::CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult, std::vector<Triangle>* outTestedTriangles, std::vector<Triangle>* outHitTriangles) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();
 	if (!hasMeshCollider_) return false;
 
+	// 【第1段階: Broad-Phase】OBBとメッシュ全体AABBの交差判定で離れた地形を即除外
 	if (!CollisionMath::IsCollision(obb, broadAABB_)) {
 		return false;
 	}

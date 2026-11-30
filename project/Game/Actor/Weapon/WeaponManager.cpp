@@ -16,6 +16,8 @@ void WeaponManager::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     input_ = EngineServices::GetInstance()->GetInput();
 
     // 武器テーブルの初期化（std::map を使用）
+    // 実行時の武器切り替えごとに new/delete やモデルロードを発生させないよう、
+    // 初期化時に全武器インスタンスを生成・キャッシュしておく（メモリプール／フライウェイト的アプローチ）
     weapons_[MemoryType::NONE]        = std::make_unique<NormalWeapon>();
     weapons_[MemoryType::CYBER_BIT]   = std::make_unique<CyberBitWeapon>();
     weapons_[MemoryType::CHARGE_SHOT] = std::make_unique<ChargeShotWeapon>();
@@ -82,6 +84,7 @@ void WeaponManager::DrawUI() {
     }
 }
 
+// 指定されたメモリの武器を装備（現在装備中のスロットを上書きして状態をリセット）
 bool WeaponManager::EquipWeapon(MemoryType type) {
     if (type == MemoryType::NONE) {
         PurgeMemory();
@@ -91,6 +94,7 @@ bool WeaponManager::EquipWeapon(MemoryType type) {
     auto it = weapons_.find(type);
     if (it != weapons_.end()) {
         currentType_ = type;
+        // unique_ptr の所有権は weapons_ マップに残したまま、生ポインタで現在の戦略(Strategy)を差し替える
         currentWeapon_ = it->second.get();
         currentWeapon_->Reset();
         // 装備SE再生
@@ -100,6 +104,7 @@ bool WeaponManager::EquipWeapon(MemoryType type) {
     return false;
 }
 
+// 装備中のメモリを破棄し、基本装備（MemoryType::NONE = 通常弾）へフォールバックする
 void WeaponManager::PurgeMemory() {
     if (currentType_ != MemoryType::NONE) {
         currentType_ = MemoryType::NONE;
