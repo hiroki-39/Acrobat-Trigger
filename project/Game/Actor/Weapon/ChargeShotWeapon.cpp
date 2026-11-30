@@ -113,8 +113,8 @@ void ChargeShotWeapon::Attack(Input* input,
         return;
     }
 
-    // スペースキー長押しでエネルギーをチャージ
-    if (input->PushKey(DIK_SPACE)) {
+    // スペースキーまたはAボタン長押しでエネルギーをチャージ
+    if (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A)) {
         if (!isCharging_) {
             isCharging_ = true;
             chargeTimer_ = 0.0f;

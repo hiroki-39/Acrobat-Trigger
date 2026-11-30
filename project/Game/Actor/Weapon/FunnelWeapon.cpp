@@ -443,8 +443,8 @@ void FunnelWeapon::Attack(Input* input,
         pendingBulletDirs_.clear();
     }
 
-    // 2. プレイヤー自身の主砲射撃（スペースキー長押しで手動連射可能）
-    if (input && owner_ && input->PushKey(DIK_SPACE)) {
+    // 2. プレイヤー自身の主砲射撃（スペースキーまたはAボタン長押しで手動連射可能）
+    if (input && owner_ && (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A))) {
         if (playerAttackTimer_ <= 0.0f) {
             playerAttackTimer_ = 12.0f;
 

@@ -29,7 +29,7 @@ void NormalWeapon::Attack(Input* input,
                           float /*gameSpeed*/) {
     if (!input || !owner_) return;
 
-    if (attackTimer_ <= 0.0f && input->PushKey(DIK_SPACE)) {
+    if (attackTimer_ <= 0.0f && (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A))) {
         attackTimer_ = attackInterval_;
 
         Object3d* playerObj = owner_->GetObject3d();

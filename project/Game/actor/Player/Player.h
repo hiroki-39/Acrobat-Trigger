@@ -42,6 +42,7 @@ public:
     bool IsRolling() const { return isRolling_; }
     float GetRollTimer() const { return rollTimer_; }
     float GetRollMaxTime() const { return rollMaxTime_; }
+    bool IsTilting90() const { return isTiltingLeft_ || isTiltingRight_; }
     
     /// <summary>
     /// カットシーン演出用オーバーライド設定
@@ -117,6 +118,10 @@ public:
         currentBank_ = 0.0f;
         finalBank_ = 0.0f;
         velocity_ = { 0.0f, 0.0f };
+        leftShoulderDoubleTapTimer_ = 0.0f;
+        rightShoulderDoubleTapTimer_ = 0.0f;
+        isTiltingLeft_ = false;
+        isTiltingRight_ = false;
         reticlePosition_ = { logicalPosition_.x, logicalPosition_.y, logicalPosition_.z + dynamicReticleDistance_ };
         Update3DObjectOnly();
     }
@@ -460,6 +465,13 @@ private:
     bool isRolling_ = false;
     float rollTimer_ = 0.0f;
     float rollDirection_ = 0.0f; 
+
+    // LB/RB（Q/E）二度押しローリング＆長押し90度傾き（ナイフエッジ）制御用
+    float leftShoulderDoubleTapTimer_ = 0.0f;
+    float rightShoulderDoubleTapTimer_ = 0.0f;
+    const float kDoubleTapWindowFrames_ = 18.0f; // 二度押し受付猶予（約0.3秒）
+    bool isTiltingLeft_ = false;
+    bool isTiltingRight_ = false;
     
 
     

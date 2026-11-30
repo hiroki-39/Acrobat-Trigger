@@ -40,8 +40,8 @@ void WeaponManager::Initialize(Player* owner, Object3dCommon* object3dCommon) {
 }
 
 void WeaponManager::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, Object3d* parentCamera) {
-    // Rキーでメモリをパージ（廃棄）して通常弾に戻す
-    if (input_ && input_->TriggerKey(DIK_R)) {
+    // Rキー（またはパッドX/Yボタン）でメモリをパージ（廃棄）して通常弾に戻す
+    if (input_ && (input_->TriggerKey(DIK_R) || input_->TriggerPadButton(XINPUT_GAMEPAD_X) || input_->TriggerPadButton(XINPUT_GAMEPAD_Y))) {
         if (currentType_ != MemoryType::NONE) {
             PurgeMemory();
         }

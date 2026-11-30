@@ -481,7 +481,7 @@ void CyberBitWeapon::Attack(Input* input,
     Vector3 rightVec = { mat.m[0][0], mat.m[0][1], mat.m[0][2] };
     Vector3 upVec = { mat.m[1][0], mat.m[1][1], mat.m[1][2] };
 
-    bool isSpaceHolding = input->PushKey(DIK_SPACE);
+    bool isSpaceHolding = input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A);
     int allowedLocks = (std::min)(maxSimultaneous_, ammo_);
 
     // -------------------------------------------------------------

@@ -73,6 +73,16 @@ public:
 	/// </summary>
 	bool TriggerPadButton(WORD buttonMask);
 
+	/// <summary>
+	/// 左スティックのX軸入力値（-1.0f ～ 1.0f、デッドゾーン処理済み）
+	/// </summary>
+	float GetPadLeftStickX() const;
+
+	/// <summary>
+	/// 左スティックのY軸入力値（-1.0f ～ 1.0f、デッドゾーン処理済み）
+	/// </summary>
+	float GetPadLeftStickY() const;
+
 
 private:
 

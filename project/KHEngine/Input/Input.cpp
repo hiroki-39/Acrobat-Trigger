@@ -101,12 +101,15 @@ void Input::Update()
 		memset(&padState, 0, sizeof(padState));
 	}
 
-	// 1のキーでデモプレイモードの解除・トグル切り替え
-	bool padStartOrA = (padState.Gamepad.wButtons & (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_A)) &&
-	                   !(padStatePre.Gamepad.wButtons & (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_A));
-	if ((key[DIK_1] && !keyPre[DIK_1]) || (padConnected && padStartOrA))
+	// 1のキー（またはSTARTボタン）でデモプレイモードの解除・トグル切り替え
+	// ※デモモード中にAボタンを押したときもデモ解除できるようにする（通常プレイ中のAボタン射撃でデモ突入しないよう配慮）
+	auto services = EngineServices::GetInstance();
+	bool isDemo = (services && services->IsDemoMode());
+	WORD demoToggleMask = isDemo ? (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_A) : XINPUT_GAMEPAD_START;
+	bool padDemoToggle = (padState.Gamepad.wButtons & demoToggleMask) &&
+	                     !(padStatePre.Gamepad.wButtons & demoToggleMask);
+	if ((key[DIK_1] && !keyPre[DIK_1]) || (padConnected && padDemoToggle))
 	{
-		auto services = EngineServices::GetInstance();
 		if (services)
 		{
 			services->ToggleDemoMode();
@@ -222,4 +225,44 @@ bool Input::TriggerPadButton(WORD buttonMask)
 	bool now = (padState.Gamepad.wButtons & buttonMask) != 0;
 	bool prev = (padStatePre.Gamepad.wButtons & buttonMask) != 0;
 	return (now && !prev);
+}
+
+float Input::GetPadLeftStickX() const
+{
+	auto services = EngineServices::GetInstance();
+	if (services && services->IsDemoMode()) return 0.0f;
+	if (!padConnected) return 0.0f;
+
+	SHORT lx = padState.Gamepad.sThumbLX;
+	const float deadZone = static_cast<float>(XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
+	if (lx > -XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE && lx < XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)
+	{
+		return 0.0f;
+	}
+	float normalized = (lx >= 0)
+		? (static_cast<float>(lx) - deadZone) / (32767.0f - deadZone)
+		: (static_cast<float>(lx) + deadZone) / (32768.0f - deadZone);
+	if (normalized > 1.0f) normalized = 1.0f;
+	if (normalized < -1.0f) normalized = -1.0f;
+	return normalized;
+}
+
+float Input::GetPadLeftStickY() const
+{
+	auto services = EngineServices::GetInstance();
+	if (services && services->IsDemoMode()) return 0.0f;
+	if (!padConnected) return 0.0f;
+
+	SHORT ly = padState.Gamepad.sThumbLY;
+	const float deadZone = static_cast<float>(XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
+	if (ly > -XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE && ly < XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE)
+	{
+		return 0.0f;
+	}
+	float normalized = (ly >= 0)
+		? (static_cast<float>(ly) - deadZone) / (32767.0f - deadZone)
+		: (static_cast<float>(ly) + deadZone) / (32768.0f - deadZone);
+	if (normalized > 1.0f) normalized = 1.0f;
+	if (normalized < -1.0f) normalized = -1.0f;
+	return normalized;
 }

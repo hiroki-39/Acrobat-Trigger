@@ -906,7 +906,25 @@ void Player::UpdateReticleAndAimAssist(const std::list<std::unique_ptr<Enemy>>& 
 void Player::Move(float gameSpeed) {
     if (!input_) return;
 
-    // 回避（バレルロール）判定：Qキーで左回避、Eキーで右回避（単押しで即座に発動）
+    // 二度押し受付タイマーの減算
+    if (leftShoulderDoubleTapTimer_ > 0.0f) {
+        leftShoulderDoubleTapTimer_ = (std::max)(0.0f, leftShoulderDoubleTapTimer_ - gameSpeed);
+    }
+    if (rightShoulderDoubleTapTimer_ > 0.0f) {
+        rightShoulderDoubleTapTimer_ = (std::max)(0.0f, rightShoulderDoubleTapTimer_ - gameSpeed);
+    }
+
+    // LB / RB（および Q / E キー）のトリガー・長押し状態取得
+    bool triggerLeft = isInputEnabled_ && !isDemoInputActive_ &&
+                       (input_->TriggerPadButton(XINPUT_GAMEPAD_LEFT_SHOULDER) || input_->TriggerKey(DIK_Q));
+    bool triggerRight = isInputEnabled_ && !isDemoInputActive_ &&
+                        (input_->TriggerPadButton(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input_->TriggerKey(DIK_E));
+    bool holdLeft = isInputEnabled_ && !isDemoInputActive_ &&
+                    (input_->PushPadButton(XINPUT_GAMEPAD_LEFT_SHOULDER) || input_->PushKey(DIK_Q));
+    bool holdRight = isInputEnabled_ && !isDemoInputActive_ &&
+                     (input_->PushPadButton(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input_->PushKey(DIK_E));
+
+    // 回避（バレルロール）判定：LB / Q 二度押しで左ローリング、RB / E 二度押しで右ローリング
     if (isInputEnabled_ && !isRolling_) {
         if (isDemoInputActive_) {
             if (demoRollTrigger_) {
@@ -916,16 +934,31 @@ void Player::Move(float gameSpeed) {
                 rollDirection_ = demoRollDir_;
                 isDodgeTriggered_ = true;
             }
-        } else if (input_->TriggerKey(DIK_Q)) {
-            isRolling_ = true;
-            rollTimer_ = 0.0f;
-            rollDirection_ = -1.0f; 
-            isDodgeTriggered_ = true;
-        } else if (input_->TriggerKey(DIK_E)) {
-            isRolling_ = true;
-            rollTimer_ = 0.0f;
-            rollDirection_ = 1.0f; 
-            isDodgeTriggered_ = true;
+        } else {
+            if (triggerLeft) {
+                if (leftShoulderDoubleTapTimer_ > 0.0f) {
+                    // 二度押し成立：左バレルロール発動
+                    isRolling_ = true;
+                    rollTimer_ = 0.0f;
+                    rollDirection_ = -1.0f;
+                    isDodgeTriggered_ = true;
+                    leftShoulderDoubleTapTimer_ = 0.0f;
+                } else {
+                    leftShoulderDoubleTapTimer_ = kDoubleTapWindowFrames_;
+                }
+            }
+            if (triggerRight) {
+                if (rightShoulderDoubleTapTimer_ > 0.0f) {
+                    // 二度押し成立：右バレルロール発動
+                    isRolling_ = true;
+                    rollTimer_ = 0.0f;
+                    rollDirection_ = 1.0f;
+                    isDodgeTriggered_ = true;
+                    rightShoulderDoubleTapTimer_ = 0.0f;
+                } else {
+                    rightShoulderDoubleTapTimer_ = kDoubleTapWindowFrames_;
+                }
+            }
         }
     }
 
@@ -936,8 +969,12 @@ void Player::Move(float gameSpeed) {
         }
     }
 
-    // ブーストキー判定（入力無効時は強制OFF）
-    bool boostKeyPressed = isInputEnabled_ ? input_->PushKey(DIK_LSHIFT) : false;
+    // 片方長押しでの90度機体傾き（ナイフエッジ）判定
+    isTiltingLeft_ = (holdLeft && !holdRight);
+    isTiltingRight_ = (holdRight && !holdLeft);
+
+    // ブーストボタン判定（Bボタン または LSHIFTキー。入力無効時は強制OFF）
+    bool boostKeyPressed = isInputEnabled_ ? (input_->PushKey(DIK_LSHIFT) || input_->PushPadButton(XINPUT_GAMEPAD_B)) : false;
     
     // オーバーヒートからの復帰判定（25%まで回復したら再使用可能）
     if (isBoostOverheated_) {
@@ -987,16 +1024,24 @@ void Player::Move(float gameSpeed) {
             inputX = std::clamp(demoInputX_, -1.0f, 1.0f);
             inputY = std::clamp(demoInputY_, -1.0f, 1.0f);
         } else {
+            // キーボード入力
             if (input_->PushKey(DIK_A) || input_->PushKey(DIK_LEFT))  inputX -= 1.0f;
             if (input_->PushKey(DIK_D) || input_->PushKey(DIK_RIGHT)) inputX += 1.0f;
             if (input_->PushKey(DIK_W) || input_->PushKey(DIK_UP))    inputY += 1.0f;
             if (input_->PushKey(DIK_S) || input_->PushKey(DIK_DOWN))  inputY -= 1.0f;
+
+            // パッド左スティック入力の加算・統合
+            inputX += input_->GetPadLeftStickX();
+            inputY += input_->GetPadLeftStickY();
+
+            inputX = std::clamp(inputX, -1.0f, 1.0f);
+            inputY = std::clamp(inputY, -1.0f, 1.0f);
         }
     }
 
-    // 回避・ロールキー押下時の横ブースト
+    // 傾き・ロールボタン押下時の横移動ブースト
     float currentSpeedX = currentSpeed;
-    if (isInputEnabled_ && (input_->PushKey(DIK_Q) || input_->PushKey(DIK_E))) {
+    if (isInputEnabled_ && (holdLeft || holdRight)) {
         currentSpeedX *= 1.4f;
     }
 
@@ -1048,31 +1093,37 @@ void Player::Move(float gameSpeed) {
     // -------------------------------------------------------------
     // 3. 機体姿勢制御（ロールとヨーの分離、スターフォックス仕様）
     // 1. 横移動時のバンク（Roll/Z軸回転）：スティック入力に応じて最大50度(約0.87rad)傾ける
+    //    さらに LB / RB（Q / E）片方長押し時は機体を90度(π/2 rad)傾ける（ナイフエッジ飛行）
     // 2. 首振り（Yaw/Y軸回転）：自機からレティクルへの方向を向く
     // 3. ピッチ（Pitch/X軸回転）：上下移動時に機首を向ける
     // -------------------------------------------------------------
-    const float maxBankAngle = 0.87f;  // 約50度
-    const float maxYawAngle = 0.22f;   // 約12.6度
-    const float maxPitchAngle = 0.35f; // 約20度
+    const float maxBankAngle = 0.87f;    // 通常移動時の最大バンク角：約50度
+    const float tilt90BankAngle = 1.5707963f; // LB/RB片方長押し時のバンク角：90度 (π/2 rad)
+    const float maxYawAngle = 0.22f;     // 約12.6度
+    const float maxPitchAngle = 0.35f;   // 約20度
 
     float targetBank = 0.0f;
-    if (inputX < -0.01f) {
-        targetBank = maxBankAngle;  // 左移動で左傾斜
-    } else if (inputX > 0.01f) {
-        targetBank = -maxBankAngle; // 右移動で右傾斜
+    if (isTiltingLeft_) {
+        targetBank = tilt90BankAngle;    // LB長押しで左に90度傾ける
+    } else if (isTiltingRight_) {
+        targetBank = -tilt90BankAngle;   // RB長押しで右に90度傾ける
+    } else if (std::abs(inputX) > 0.01f) {
+        targetBank = -inputX * maxBankAngle; // 左移動(inputX < 0)で左傾斜(+)、右移動(inputX > 0)で右傾斜(-)
     }
 
     // レティクル方向を向く機首旋回（レティクルと自機のオフセットに応じたYaw/Pitch）
     float targetYaw = std::clamp((reticlePosition_.x - logicalPosition_.x) * 0.08f, -maxYawAngle, maxYawAngle);
     float targetPitch = 0.0f;
-    if (inputY > 0.01f) {
-        if (logicalPosition_.y < playerLimitYMax_) targetPitch = -maxPitchAngle; // 機首上げ
-    } else if (inputY < -0.01f) {
-        if (logicalPosition_.y > playerLimitYMin_) targetPitch = maxPitchAngle;  // 機首下げ
+    if (std::abs(inputY) > 0.01f) {
+        if (inputY > 0.0f && logicalPosition_.y < playerLimitYMax_) {
+            targetPitch = -inputY * maxPitchAngle; // 機首上げ
+        } else if (inputY < 0.0f && logicalPosition_.y > playerLimitYMin_) {
+            targetPitch = -inputY * maxPitchAngle; // 機首下げ
+        }
     }
 
-    // 滑らかな姿勢追従（揺れの少ない滑らかな復帰）
-    float bankSpeed = 0.16f * gameSpeed;
+    // 滑らかな姿勢追従（90度傾き時は少し素早く反応させる）
+    float bankSpeed = ((isTiltingLeft_ || isTiltingRight_) ? 0.22f : 0.16f) * gameSpeed;
     currentBank_ += (targetBank - currentBank_) * bankSpeed;
 
     float yawSpeed = 0.14f * gameSpeed;
