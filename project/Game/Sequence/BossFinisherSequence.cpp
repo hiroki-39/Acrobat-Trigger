@@ -422,7 +422,7 @@ void BossFinisherSequence::UpdatePhase2AutoLockOn(float dt, ArmoredTrainBoss* bo
         // デモプレイ中は自動でスペース長押しを行い、全コアロック完了の0.45秒後に自動発射する
         isSpaceHolding = (spaceHoldTimer_ < kRequiredHoldTime_ + 0.45f);
     } else if (input) {
-        isSpaceHolding = input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A);
+        isSpaceHolding = input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_B) || input->PushPadButton(XINPUT_GAMEPAD_A);
     }
 
     // 弱点コアの位置同期

@@ -101,15 +101,10 @@ void Input::Update()
 		memset(&padState, 0, sizeof(padState));
 	}
 
-	// 1のキー（またはSTARTボタン）でデモプレイモードの解除・トグル切り替え
-	// ※デモモード中にAボタンを押したときもデモ解除できるようにする（通常プレイ中のAボタン射撃でデモ突入しないよう配慮）
-	auto services = EngineServices::GetInstance();
-	bool isDemo = (services && services->IsDemoMode());
-	WORD demoToggleMask = isDemo ? (XINPUT_GAMEPAD_START | XINPUT_GAMEPAD_A) : XINPUT_GAMEPAD_START;
-	bool padDemoToggle = (padState.Gamepad.wButtons & demoToggleMask) &&
-	                     !(padStatePre.Gamepad.wButtons & demoToggleMask);
-	if ((key[DIK_1] && !keyPre[DIK_1]) || (padConnected && padDemoToggle))
+	// 1のキーでデモプレイモードの解除・トグル切り替え（キーボードのみ）
+	if (key[DIK_1] && !keyPre[DIK_1])
 	{
+		auto services = EngineServices::GetInstance();
 		if (services)
 		{
 			services->ToggleDemoMode();

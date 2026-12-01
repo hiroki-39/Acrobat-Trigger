@@ -385,28 +385,32 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
         float xzLen = std::sqrtf(lookDir.x * lookDir.x + lookDir.z * lookDir.z);
         float pitch = std::atan2f(lookDir.y, xzLen);
 
-        // 1. 本体のトランスフォーム更新
+        // 1. 本体のトランスフォーム更新（クォータニオン回転）
         if (f.bodyObject) {
             f.bodyObject->SetTranslate(f.position);
-            f.bodyObject->SetRotation({ pitch, yaw, 0.0f });
+            Quaternion qRot = Quaternion::Multiply(
+                Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, yaw),
+                Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, pitch)
+            );
+            f.bodyObject->SetRotationQuaternion(qRot);
             f.bodyObject->Update();
         }
 
-        // 2. コアのトランスフォーム更新（ローカルY軸回転＋わずかなX揺らぎ）
+        // 2. コアのトランスフォーム更新（ローカルY軸回転）
         if (f.coreObject) {
-            f.coreObject->SetRotation({ 0.0f, f.coreRotY, 0.0f });
+            f.coreObject->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, f.coreRotY));
             f.coreObject->Update();
         }
 
-        // 3. リング1のトランスフォーム更新（ローカルZ軸回転＝Blenderの前後軸Y回転）
+        // 3. リング1のトランスフォーム更新（ローカルZ軸回転）
         if (f.ring1Object) {
-            f.ring1Object->SetRotation({ 0.0f, 0.0f, f.ring1RotZ });
+            f.ring1Object->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, f.ring1RotZ));
             f.ring1Object->Update();
         }
 
         // 4. リング2のトランスフォーム更新（ローカルZ軸逆回転）
         if (f.ring2Object) {
-            f.ring2Object->SetRotation({ 0.0f, 0.0f, f.ring2RotZ });
+            f.ring2Object->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, f.ring2RotZ));
             f.ring2Object->Update();
         }
     }
@@ -443,8 +447,8 @@ void FunnelWeapon::Attack(Input* input,
         pendingBulletDirs_.clear();
     }
 
-    // 2. プレイヤー自身の主砲射撃（スペースキーまたはAボタン長押しで手動連射可能）
-    if (input && owner_ && (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A))) {
+    // 2. プレイヤー自身の主砲射撃（スペースキーまたはBボタン長押しで手動連射可能）
+    if (input && owner_ && (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_B))) {
         if (playerAttackTimer_ <= 0.0f) {
             playerAttackTimer_ = 12.0f;
 

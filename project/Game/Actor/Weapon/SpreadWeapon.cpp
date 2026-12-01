@@ -37,7 +37,7 @@ void SpreadWeapon::Attack(Input* input,
                           float gameSpeed) {
     if (!input || !owner_ || ammo_ <= 0) return;
 
-    if (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A)) {
+    if (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_B)) {
         if (attackTimer_ <= 0.0f) {
             attackTimer_ = attackInterval_;
             ammo_--;

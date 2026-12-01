@@ -819,7 +819,7 @@ void BombWeapon::Attack(Input* input,
                         float /*gameSpeed*/) {
     if (!input || !owner_) return;
 
-    bool triggerBomb = input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_B) || input->TriggerPadButton(XINPUT_GAMEPAD_A);
+    bool triggerBomb = input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_B) || input->TriggerPadButton(XINPUT_GAMEPAD_B);
 
     if (triggerBomb) {
         // 1. 飛行中の未起爆ボムがあれば任意起爆

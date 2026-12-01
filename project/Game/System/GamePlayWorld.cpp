@@ -242,7 +242,7 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 			{
 				ctx.bossBattle->SetDefeated();
 				(*ctx.score) += 5000; // ボス撃破ボーナス
-				SoundManager::GetInstance()->PlaySE("explosion.mp3", 1.0f);
+				// SoundManager::GetInstance()->PlaySE("explosion.mp3", 1.0f);
 				(*ctx.cameraShakeTimer) = 1.0f;
 			}
 		};

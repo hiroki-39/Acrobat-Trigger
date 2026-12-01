@@ -446,15 +446,17 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     object_->Update();
     
     if (accessory_) {
-        Vector3 rot = accessory_->GetRotation();
-        rot.y += 0.05f * gameSpeed;
-        accessory_->SetRotation(rot);
+        Quaternion qRot = Quaternion::Multiply(
+            Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, 0.05f * gameSpeed),
+            accessory_->GetRotationQuaternion()
+        );
+        accessory_->SetRotationQuaternion(qRot);
         accessory_->Update();
     }
     
     if (colliderObject_) {
         colliderObject_->SetTranslate(object_->GetTranslate());
-        colliderObject_->SetRotation(object_->GetRotation());
+        colliderObject_->SetRotationQuaternion(object_->GetRotationQuaternion());
         colliderObject_->Update();
     }
 
@@ -562,8 +564,8 @@ void Player::UpdateGroundMarker() {
     float markerZ = logicalPosition_.z + 0.5f;
     groundMarkerObject_->SetTranslate({ logicalPosition_.x, groundLevelY, markerZ });
 
-    // 自機のバンク角（左右ロール傾き）に連動してマーカーも回転し姿勢を投影
-    groundMarkerObject_->SetRotation({ 0.0f, 0.0f, currentBank_ * 0.45f });
+    // 自機のバンク角（左右ロール傾き）に連動してマーカーもクォータニオンで回転し姿勢を投影
+    groundMarkerObject_->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, currentBank_ * 0.45f));
 
     // 高度に応じた透明度（アルファ減衰）：
     // 地面近くでは鮮烈に発光（0.88f）、上空では淡く溶け込む（0.22f）
@@ -973,8 +975,8 @@ void Player::Move(float gameSpeed) {
     isTiltingLeft_ = (holdLeft && !holdRight);
     isTiltingRight_ = (holdRight && !holdLeft);
 
-    // ブーストボタン判定（Bボタン または LSHIFTキー。入力無効時は強制OFF）
-    bool boostKeyPressed = isInputEnabled_ ? (input_->PushKey(DIK_LSHIFT) || input_->PushPadButton(XINPUT_GAMEPAD_B)) : false;
+    // ブーストボタン判定（Aボタン または LSHIFTキー。入力無効時は強制OFF）
+    bool boostKeyPressed = isInputEnabled_ ? (input_->PushKey(DIK_LSHIFT) || input_->PushPadButton(XINPUT_GAMEPAD_A)) : false;
     
     // オーバーヒートからの復帰判定（25%まで回復したら再使用可能）
     if (isBoostOverheated_) {
@@ -1039,10 +1041,10 @@ void Player::Move(float gameSpeed) {
         }
     }
 
-    // 傾き・ロールボタン押下時の横移動ブースト
+    // 傾き・ロールボタン押下時の横移動速度（旋回スピードを上げすぎず程よい1.25倍に抑える）
     float currentSpeedX = currentSpeed;
     if (isInputEnabled_ && (holdLeft || holdRight)) {
-        currentSpeedX *= 1.4f;
+        currentSpeedX *= 1.25f;
     }
 
 
@@ -1091,16 +1093,16 @@ void Player::Move(float gameSpeed) {
     logicalPosition_.y = std::clamp(logicalPosition_.y, playerLimitYMin_, playerLimitYMax_);
 
     // -------------------------------------------------------------
-    // 3. 機体姿勢制御（ロールとヨーの分離、スターフォックス仕様）
-    // 1. 横移動時のバンク（Roll/Z軸回転）：スティック入力に応じて最大50度(約0.87rad)傾ける
-    //    さらに LB / RB（Q / E）片方長押し時は機体を90度(π/2 rad)傾ける（ナイフエッジ飛行）
-    // 2. 首振り（Yaw/Y軸回転）：自機からレティクルへの方向を向く
-    // 3. ピッチ（Pitch/X軸回転）：上下移動時に機首を向ける
+    // 3. 機体姿勢制御（全てクォータニオンによる回転・Slerp補間）
+    // ・90度機体を傾けた状態（ナイフエッジ）で左右に移動する際、
+    //   機体ローカルのX軸（ピッチ軸）を大きく回転させることで、
+    //   90度傾いた機体が機首をグッと引き起こして横へバンク旋回する挙動を実現！
     // -------------------------------------------------------------
-    const float maxBankAngle = 0.87f;    // 通常移動時の最大バンク角：約50度
+    const float maxBankAngle = 0.87f;         // 通常移動時の最大バンク角：約50度
     const float tilt90BankAngle = 1.5707963f; // LB/RB片方長押し時のバンク角：90度 (π/2 rad)
-    const float maxYawAngle = 0.22f;     // 約12.6度
-    const float maxPitchAngle = 0.35f;   // 約20度
+    const float maxYawAngle = 0.35f;          // 機首の左右旋回角
+    const float maxPitchAngle = 0.50f;        // 通常上下移動時の機首の上下角（約28.6度）
+    const float maxLocalTurnPitch = 0.85f;    // 90度傾き＋左右移動時の機体ローカルX軸回転角（約48.7度まで大きくピッチ角を上げる）
 
     float targetBank = 0.0f;
     if (isTiltingLeft_) {
@@ -1111,49 +1113,87 @@ void Player::Move(float gameSpeed) {
         targetBank = -inputX * maxBankAngle; // 左移動(inputX < 0)で左傾斜(+)、右移動(inputX > 0)で右傾斜(-)
     }
 
-    // レティクル方向を向く機首旋回（レティクルと自機のオフセットに応じたYaw/Pitch）
-    float targetYaw = std::clamp((reticlePosition_.x - logicalPosition_.x) * 0.08f, -maxYawAngle, maxYawAngle);
-    float targetPitch = 0.0f;
-    if (std::abs(inputY) > 0.01f) {
-        if (inputY > 0.0f && logicalPosition_.y < playerLimitYMax_) {
-            targetPitch = -inputY * maxPitchAngle; // 機首上げ
-        } else if (inputY < 0.0f && logicalPosition_.y > playerLimitYMin_) {
-            targetPitch = -inputY * maxPitchAngle; // 機首下げ
-        }
+    // 機体を90度傾けた状態で左右に移動する際の、機体ローカルX軸回転（ピッチ引き起こし・押し下げによる横旋回）
+    // ・LB/RB長押し中は現在の傾き途中の段階でも即座にピッチ角がしっかり入るように targetBank の符号も加味
+    float tiltFactor = std::clamp(currentBank_ / tilt90BankAngle, -1.0f, 1.0f);
+    if (isTiltingLeft_) {
+        tiltFactor = (std::max)(tiltFactor, 0.85f);
+    } else if (isTiltingRight_) {
+        tiltFactor = (std::min)(tiltFactor, -0.85f);
+    }
+    float targetLocalTurnPitch = 0.0f;
+    if (isTiltingLeft_ || isTiltingRight_ || std::abs(tiltFactor) > 0.45f) {
+        // 入力に加えてレティクルと自機の横位置差も反映し、移動中もピッチ角が深く維持されるようにする
+        float turnDriveX = std::clamp(inputX + (reticlePosition_.x - logicalPosition_.x) * 0.08f, -1.0f, 1.0f);
+        targetLocalTurnPitch = turnDriveX * tiltFactor * maxLocalTurnPitch;
     }
 
-    // 滑らかな姿勢追従（90度傾き時は少し素早く反応させる）
-    float bankSpeed = ((isTiltingLeft_ || isTiltingRight_) ? 0.22f : 0.16f) * gameSpeed;
-    currentBank_ += (targetBank - currentBank_) * bankSpeed;
+    // レティクルと自機のオフセットおよびスティック入力から、ワールド（カメラ）基準のYaw/Pitch角を算出
+    float offsetX = reticlePosition_.x - logicalPosition_.x;
+    float offsetY = reticlePosition_.y - logicalPosition_.y;
+    // 90度傾いている間はローカルX軸回転が横旋回を担うため、ワールドYawは傾き度合いに応じて自然にブレンド
+    float worldYawScale = 1.0f - 0.75f * std::abs(tiltFactor);
+    float targetYaw = std::clamp((offsetX * 0.065f + inputX * 0.14f) * worldYawScale, -maxYawAngle, maxYawAngle);
+    float targetPitch = std::clamp(-offsetY * 0.065f - inputY * 0.22f, -maxPitchAngle, maxPitchAngle);
+    if (logicalPosition_.y >= playerLimitYMax_ && targetPitch < 0.0f) targetPitch = 0.0f;
+    if (logicalPosition_.y <= playerLimitYMin_ && targetPitch > 0.0f) targetPitch = 0.0f;
 
-    float yawSpeed = 0.14f * gameSpeed;
-    currentYaw_ += (targetYaw - currentYaw_) * yawSpeed;
+    // 90度傾き（ナイフエッジ）へ移行する際は一瞬でパッと90度にならないよう、滑らかで重厚感のある補間速度(0.085f)にする
+    float bankLerp = ((isTiltingLeft_ || isTiltingRight_) ? 0.085f : 0.12f) * gameSpeed;
+    bankLerp = std::clamp(bankLerp, 0.0f, 1.0f);
+    currentBank_ += (targetBank - currentBank_) * bankLerp;
 
-    float pitchSpeed = 0.15f * gameSpeed;
-    currentPitch_ += (targetPitch - currentPitch_) * pitchSpeed;
+    // ローカルX軸の旋回ピッチの補間
+    float localTurnLerp = std::clamp(0.18f * gameSpeed, 0.0f, 1.0f);
+    currentLocalTurnPitch_ += (targetLocalTurnPitch - currentLocalTurnPitch_) * localTurnLerp;
 
-    // バレルロール（回避）アクション
+    float aimLerp = std::clamp(0.15f * gameSpeed, 0.0f, 1.0f);
+    currentYaw_ += (targetYaw - currentYaw_) * aimLerp;
+    currentPitch_ += (targetPitch - currentPitch_) * aimLerp;
+
+    // 目標とする基本姿勢クォータニオンを構築
+    // 適用順（右から左へ適用）：
+    // 1. qOffset         : モデルの初期向き補正
+    // 2. qLocalTurnPitch : 機体ローカルX軸回転（傾いた状態での機首引き起こしによる素早い横旋回）
+    // 3. qBank           : 機体Z軸バンク角（90度傾き / 通常ロール）
+    // 4. qPitch / qYaw   : カメラ空間での上下・左右の照準向き
+    // 5. qBase           : ベース回転
+    Quaternion qBase           = Quaternion::FromEuler(baseRotation_);
+    Quaternion qOffset         = Quaternion::FromEuler(modelRotOffset_);
+    Quaternion qLocalTurnPitch = Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, currentLocalTurnPitch_);
+    Quaternion qBank           = Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, currentBank_);
+    Quaternion qPitch          = Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, currentPitch_);
+    Quaternion qYaw            = Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, currentYaw_);
+
+    Quaternion qLocalPosture = Quaternion::Multiply(qBank, Quaternion::Multiply(qLocalTurnPitch, qOffset));
+    Quaternion targetPostureQuat = Quaternion::Multiply(
+        qBase,
+        Quaternion::Multiply(qYaw, Quaternion::Multiply(qPitch, qLocalPosture))
+    );
+
+    // クォータニオン球面線形補間（Slerp）で現在の基本姿勢を滑らかに更新
+    float slerpT = std::clamp(0.24f * gameSpeed, 0.0f, 1.0f);
+    currentQuat_ = Quaternion::Slerp(currentQuat_, targetPostureQuat, slerpT);
+
+    // バレルロール（回避）アクション時は機体ローカルZ軸回りの回転クォータニオンを合成
     float finalBank = currentBank_;
+    Quaternion finalQuat = currentQuat_;
     if (isRolling_) {
-        float rollAngle = (static_cast<float>(rollTimer_) / rollMaxTime_) * 3.14159265f * 2.0f;
-        finalBank += rollAngle * -rollDirection_;
+        float rollAngle = (static_cast<float>(rollTimer_) / rollMaxTime_) * 3.14159265f * 2.0f * -rollDirection_;
+        finalBank += rollAngle;
+        Quaternion qBarrelRoll = Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, rollAngle);
+        // 現在の機首向きを維持したまま機体自身の前後軸でバレルロール回転
+        finalQuat = Quaternion::Multiply(currentQuat_, qBarrelRoll).Normalized();
     }
     finalBank_ = finalBank;
 
     // -------------------------------------------------------------
-    // レティクル自体のロール回転を弱める（ほぼ水平を保つ）
+    // レティクル自体のロール回転（クォータニオンで設定）
     // -------------------------------------------------------------
-    float reticleRoll = finalBank * 0.08f; // 最大傾斜50度に対して、レティクルは4度程度に抑制
+    float reticleRoll = finalBank * 0.08f; // 最大傾斜に対してレティクルはわずかに傾けるのみ
     reticle_->SetTranslate(reticlePosition_);
-    reticle_->SetRotation(Vector3(0.0f, 0.0f, reticleRoll));
+    reticle_->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, reticleRoll));
     reticle_->Update();
-
-    // クォータニオンを用いた姿勢合成（ローカルZ軸ロール -> ピッチ -> ヨー）
-    Quaternion qOffset = Quaternion::FromEuler(modelRotOffset_);
-    Quaternion qRoll   = Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, baseRotation_.z + finalBank);
-    Quaternion qPitch  = Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, baseRotation_.x + currentPitch_);
-    Quaternion qYaw    = Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, baseRotation_.y + currentYaw_);
-    Quaternion finalQuat = Quaternion::Multiply(qYaw, Quaternion::Multiply(qPitch, Quaternion::Multiply(qRoll, qOffset)));
 
     object_->SetScale(playerScale_);
     object_->SetRotationQuaternion(finalQuat);
@@ -1165,15 +1205,11 @@ void Player::Move(float gameSpeed) {
     object_->Update();
 
     // -------------------------------------------------------------
-    // 手前照準（赤丸 / frontReticle_）: 3D自機追従ビルボード
-    // PosNear = PosShip + (DirForward * DistNear)
-    // LookAt(PosCamera); // ビルボード
-    // 親は自機 object_ のため自機の移動・首振りに完全同期（遅延ゼロ）。
-    // 自機のロール角を打ち消すことでプレイヤー画面に対して常に正対真円を維持！
+    // 手前照準（赤丸 / frontReticle_）: 3D自機追従ビルボード（クォータニオンでロール打ち消し）
     // -------------------------------------------------------------
     if (frontReticle_) {
         frontReticle_->SetTranslate(Vector3(0.0f, 0.0f, 8.5f));
-        frontReticle_->SetRotation(Vector3(0.0f, 0.0f, -finalBank));
+        frontReticle_->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, -finalBank));
         frontReticle_->Update();
     }
 }

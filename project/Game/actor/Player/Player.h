@@ -116,7 +116,9 @@ public:
         currentPitch_ = 0.0f;
         currentYaw_ = 0.0f;
         currentBank_ = 0.0f;
+        currentLocalTurnPitch_ = 0.0f;
         finalBank_ = 0.0f;
+        currentQuat_ = Quaternion::Identity();
         velocity_ = { 0.0f, 0.0f };
         leftShoulderDoubleTapTimer_ = 0.0f;
         rightShoulderDoubleTapTimer_ = 0.0f;
@@ -448,7 +450,9 @@ private:
     float currentPitch_ = 0.0f;
     float currentYaw_ = 0.0f;
     float currentBank_ = 0.0f;
+    float currentLocalTurnPitch_ = 0.0f;
     float finalBank_ = 0.0f;
+    Quaternion currentQuat_ = Quaternion::Identity();
 
     // プレイヤーの論理的な位置とベース回転
     Vector3 logicalPosition_ = { 0.0f, 0.0f, 0.0f }; 

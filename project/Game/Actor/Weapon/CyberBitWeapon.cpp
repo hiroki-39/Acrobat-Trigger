@@ -427,29 +427,33 @@ void CyberBitWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Ene
         }
         b.currentScale += (targetScaleVal - b.currentScale) * 0.25f * gameSpeed;
 
-        // 1. 本体のトランスフォーム更新
+        // 1. 本体のトランスフォーム更新（クォータニオン回転）
         if (b.bodyObject) {
             b.bodyObject->SetScale({ b.currentScale, b.currentScale, b.currentScale });
             b.bodyObject->SetTranslate(b.position);
-            b.bodyObject->SetRotation({ pitch, yaw, 0.0f });
+            Quaternion qRot = Quaternion::Multiply(
+                Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, yaw),
+                Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, pitch)
+            );
+            b.bodyObject->SetRotationQuaternion(qRot);
             b.bodyObject->Update();
         }
 
         // 2. コアのトランスフォーム更新（ローカルY軸自転）
         if (b.coreObject) {
-            b.coreObject->SetRotation({ 0.0f, b.coreRotY, 0.0f });
+            b.coreObject->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, b.coreRotY));
             b.coreObject->Update();
         }
 
         // 3. リング1のトランスフォーム更新（ローカルZ軸自転）
         if (b.ring1Object) {
-            b.ring1Object->SetRotation({ 0.0f, 0.0f, b.ring1RotZ });
+            b.ring1Object->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, b.ring1RotZ));
             b.ring1Object->Update();
         }
 
         // 4. リング2のトランスフォーム更新（ローカルZ軸逆回転）
         if (b.ring2Object) {
-            b.ring2Object->SetRotation({ 0.0f, 0.0f, b.ring2RotZ });
+            b.ring2Object->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, b.ring2RotZ));
             b.ring2Object->Update();
         }
     }
@@ -481,7 +485,7 @@ void CyberBitWeapon::Attack(Input* input,
     Vector3 rightVec = { mat.m[0][0], mat.m[0][1], mat.m[0][2] };
     Vector3 upVec = { mat.m[1][0], mat.m[1][1], mat.m[1][2] };
 
-    bool isSpaceHolding = input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_A);
+    bool isSpaceHolding = input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_B);
     int allowedLocks = (std::min)(maxSimultaneous_, ammo_);
 
     // -------------------------------------------------------------
@@ -593,9 +597,9 @@ void CyberBitWeapon::Attack(Input* input,
             if (!isLockCompleted) {
                 float duration = (std::max)(1.0f, lockOnCompleteTime_);
                 float rotationAngle = (lockTime / duration) * 6.2831853f;
-                lockOnReticles_[i]->SetRotation({ 0.0f, 0.0f, rotationAngle });
+                lockOnReticles_[i]->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, rotationAngle));
             } else {
-                lockOnReticles_[i]->SetRotation({ 0.0f, 0.0f, 0.0f });
+                lockOnReticles_[i]->SetRotationQuaternion(Quaternion::Identity());
             }
         } else {
             lockOnReticles_[i]->SetScale({ 0.001f, 0.001f, 0.001f });

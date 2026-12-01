@@ -394,7 +394,7 @@ void TitleScene::Initialize()
     dissolveProgress_ = 0.0f;
 
     // タイトルBGMの再生（ループ再生、音量0.25）
-    SoundManager::GetInstance()->PlayBGM("tileBGM.mp3", 0.25f, true);
+    SoundManager::GetInstance()->PlayBGM("tileBGM.mp3", 0.125f, true);
 }
 
 void TitleScene::UpdateDebugCamera(float dt)

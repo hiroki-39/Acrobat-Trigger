@@ -162,7 +162,7 @@ void GamePlayScene::Initialize()
 	if (player_) { player_->SetVisible(true); }
 
 	StartOpeningCutscene();
-	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.25f, true);
+	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
 	hud_.RegisterDefaultTexts();
 
 	bossFinisherSequence_ = std::make_unique<BossFinisherSequence>();
@@ -253,7 +253,7 @@ void GamePlayScene::SeamlessResetForRetry()
 	demoController_.ResetCycle();
 
 	StartOpeningCutscene();
-	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.25f, true);
+	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
 }
 
 void GamePlayScene::Finalize()
