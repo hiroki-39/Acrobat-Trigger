@@ -472,6 +472,49 @@ PixelShaderOutput main(VertexShaderOutput input)
                 output.color.rgb = shipGlow * gMaterial.color.rgb;
                 output.color.a = 1.0f;
 
+                // ===== 翼破損時の先端デジタル崩壊（根元側は装甲を残し、先端側だけ剥がしてワイヤーフレームを露出） =====
+                // gMaterial.fresnelF0: 1.01以上でのみ有効（通常のデフォルト0.04と完全分離）
+                //   wingDecay = fresnelF0 - 1.0 (0.35=1回目損傷で先端が欠け始め, 1.0=破損で先端約60%が崩壊)
+                // gMaterial.shininess: グリッチ時間位相
+                if (gMaterial.fresnelF0 > 1.01f)
+                {
+                    float wingDecay = saturate(gMaterial.fresnelF0 - 1.0f);
+                    float glitchTime = gMaterial.shininess;
+
+                    // 翼ローカルX座標: 根元(|X|<=1.05) -> 0.0、先端(|X|>=3.64) -> 1.0
+                    float absX = abs(input.localPosition.x);
+                    float tipRatio = saturate((absX - 1.05f) / 2.59f);
+
+                    // モデル空間ベースのデジタルブロックノイズでギザギザした剥がれ境界を生成
+                    float3 blockCell = floor(input.localPosition * 4.8f);
+                    float blockNoise = frac(sin(dot(blockCell, float32_t3(12.9898f, 78.233f, 45.164f))) * 43758.5453f);
+                    float timeTick = floor(glitchTime * 10.0f);
+                    float flicker = frac(sin(dot(blockCell.xz, float2(39.346f, 11.135f)) + timeTick * 0.43f) * 24634.6345f);
+
+                    // 根元から先端への崩壊判定値（先端ほど大きく、ブロックごとにランダムにギザつく）
+                    float decayMetric = tipRatio + (blockNoise - 0.5f) * 0.24f + (flicker > 0.86f ? 0.07f : 0.0f);
+                    // 崩壊境界しきい値: 1回目損傷では先端寄り(0.75)、2回目破損では中ほど(0.36)から先端側が崩壊
+                    float cutoff = lerp(0.96f, 0.36f, wingDecay);
+
+                    if (decayMetric > cutoff)
+                    {
+                        discard;
+                    }
+
+                    // 装甲が剥がれた境界エッジ（焼け目）を高輝度ネオンオレンジ〜レッドで発光させる
+                    float edgeDist = cutoff - decayMetric;
+                    if (edgeDist < 0.16f)
+                    {
+                        float edgeFactor = saturate(1.0f - edgeDist / 0.16f);
+                        float hotCore = pow(edgeFactor, 3.0f);
+                        float32_t3 burnOrange = float32_t3(1.0f, 0.42f, 0.06f);
+                        float32_t3 burnRed    = float32_t3(1.0f, 0.12f, 0.18f);
+                        float32_t3 burnWhite  = float32_t3(1.0f, 0.92f, 0.65f);
+                        output.color.rgb = lerp(output.color.rgb, burnOrange * 1.4f, edgeFactor * 0.65f);
+                        output.color.rgb += lerp(burnRed, burnOrange, blockNoise) * (edgeFactor * 2.2f) + burnWhite * (hotCore * 2.4f);
+                    }
+                }
+
                 // ===== 繧ｭ繝･繝ｼ繝匁・闖ｯ繝ｻ蝙ら峩繧ｹ繧ｭ繝｣繝ｳ繝ｩ繧､繝ｳ繝・ぅ繧ｾ繝ｫ繝匁ｶ域ｻ・=====
                 // ===== Voxel Dissolve & Vertical Scanline =====
                 if (gMaterial.color.a < 0.999f)

@@ -168,7 +168,35 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
         int hitPartIdx = -1;
         Vector3 hitPos = bulletSphere.center;
 
-        if (ctx.boss->CheckCollision(bulletSphere, &hitCarIdx, &hitPartType, &hitPartIdx, &hitPos))
+        bool isHit = ctx.boss->CheckCollision(bulletSphere, &hitCarIdx, &hitPartType, &hitPartIdx, &hitPos);
+
+        // 通常弾のすり抜け（トンネリング）防止レイキャスト判定
+        if (!isHit)
+        {
+            Vector3 prev = bullet->GetPreviousPosition();
+            Vector3 curr = bullet->GetPosition();
+            Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
+            float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+            if (moveLen > 0.0001f)
+            {
+                Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
+                float hitDist = 0.0f;
+                if (ctx.boss->CheckRaycast(moveRay, &hitDist, &hitCarIdx, &hitPartType, &hitPartIdx))
+                {
+                    if (hitDist <= moveLen + bulletSphere.radius)
+                    {
+                        isHit = true;
+                        hitPos = {
+                            prev.x + moveRay.direction.x * hitDist,
+                            prev.y + moveRay.direction.y * hitDist,
+                            prev.z + moveRay.direction.z * hitDist
+                        };
+                    }
+                }
+            }
+        }
+
+        if (isHit)
         {
             bullet->OnCollision();
             if (ctx.isDemoMode && !ctx.boss->IsDefeated())
@@ -371,7 +399,23 @@ void CollisionManager::CheckEnemyBullets(CollisionContext& ctx)
                 for (auto& pb : *ctx.playerBullets)
                 {
                     if (pb->IsDead()) continue;
-                    Sphere pbSphere = { pb->GetPosition(), 1.2f };
+                    // 前フレーム〜現在位置の線分上の最近接点で判定し、高速移動時のすり抜けを防止
+                    Vector3 prevPos = pb->GetPreviousPosition();
+                    Vector3 currPos = pb->GetPosition();
+                    Vector3 seg = { currPos.x - prevPos.x, currPos.y - prevPos.y, currPos.z - prevPos.z };
+                    float segLenSq = seg.x * seg.x + seg.y * seg.y + seg.z * seg.z;
+                    float t = 1.0f;
+                    if (segLenSq > 0.0001f)
+                    {
+                        Vector3 toMissile = { mPos.x - prevPos.x, mPos.y - prevPos.y, mPos.z - prevPos.z };
+                        t = std::clamp((toMissile.x * seg.x + toMissile.y * seg.y + toMissile.z * seg.z) / segLenSq, 0.0f, 1.0f);
+                    }
+                    Vector3 closestPt = {
+                        prevPos.x + seg.x * t,
+                        prevPos.y + seg.y * t,
+                        prevPos.z + seg.z * t
+                    };
+                    Sphere pbSphere = { closestPt, 1.2f };
                     if (CollisionMath::IsCollision(missileSphere, pbSphere))
                     {
                         pb->OnCollision();
@@ -415,26 +459,31 @@ void CollisionManager::CheckEnemyBullets(CollisionContext& ctx)
             }
         }
 
-        // 自機との衝突判定
+        // 自機との衝突判定（胴体＋破損していない翼の部位別OBBで判定）
         if (!(*it)->IsDead() && ctx.player && !ctx.player->IsDead())
         {
             Vector3 currPos = (*it)->GetPosition();
             Vector3 prevPos = (*it)->GetPreviousPosition();
             float hitRadius = (*it)->GetRadius();
             Sphere bulletSphere = { currPos, hitRadius };
-            OBB playerOBB = ctx.player->GetWorldOBB();
+            Vector3 midPos = {
+                (currPos.x + prevPos.x) * 0.5f,
+                (currPos.y + prevPos.y) * 0.5f,
+                (currPos.z + prevPos.z) * 0.5f
+            };
+            Sphere midSphere = { midPos, hitRadius };
 
-            // 現在位置、または前フレームとの中間位置での判定（高速移動時のすり抜け防止）
-            bool hitPlayer = CollisionMath::IsCollision(bulletSphere, playerOBB);
-            if (!hitPlayer)
+            auto activeParts = ctx.player->GetActivePartOBBs();
+            bool hitPlayer = false;
+            for (const auto& partInfo : activeParts)
             {
-                Vector3 midPos = {
-                    (currPos.x + prevPos.x) * 0.5f,
-                    (currPos.y + prevPos.y) * 0.5f,
-                    (currPos.z + prevPos.z) * 0.5f
-                };
-                Sphere midSphere = { midPos, hitRadius };
-                hitPlayer = CollisionMath::IsCollision(midSphere, playerOBB);
+                // 現在位置、または前フレームとの中間位置での判定（高速移動時のすり抜け防止）
+                if (CollisionMath::IsCollision(bulletSphere, partInfo.obb) ||
+                    CollisionMath::IsCollision(midSphere, partInfo.obb))
+                {
+                    hitPlayer = true;
+                    break;
+                }
             }
 
             if (hitPlayer)
@@ -648,60 +697,156 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
 {
     if (!ctx.player || ctx.player->IsDead()) return;
 
-    OBB playerOBB = ctx.player->GetWorldOBB();
+    auto activeParts = ctx.player->GetActivePartOBBs();
 
-    // 1. 障害物とのメッシュコリジョン
+    // 1. 障害物とのメッシュコリジョン（胴体・左翼・右翼の部位別OBB判定）
     if (ctx.obstacles)
     {
         for (auto& obs : *ctx.obstacles)
         {
             if (!obs || obs->IsDead()) continue;
 
-            CollisionResult colRes;
-            std::vector<Triangle> testedTris;
-            std::vector<Triangle> hitTris;
-            if (obs->CheckCollisionWithOBB(playerOBB, &colRes, &testedTris, &hitTris))
+            CollisionResult bestRes;
+            Player::PlayerPart bestPart = Player::PlayerPart::Body;
+            bool hitAny = false;
+            bool hitLeftWing = false;
+            bool hitRightWing = false;
+            Vector3 leftWingHitPos{};
+            Vector3 rightWingHitPos{};
+            std::vector<Triangle> totalTestedTris;
+            std::vector<Triangle> totalHitTris;
+
+            for (const auto& partInfo : activeParts)
             {
-                bool causedDamage = ctx.player->OnTerrainCollision(colRes.normal, colRes.penetrationDepth, ctx.cameraObject, &colRes.hitPoint);
+                CollisionResult partRes;
+                std::vector<Triangle> testedTris;
+                std::vector<Triangle> hitTris;
+                if (obs->CheckCollisionWithOBB(partInfo.obb, &partRes, &testedTris, &hitTris))
+                {
+                    if (partInfo.part == Player::PlayerPart::LeftWing)
+                    {
+                        hitLeftWing = true;
+                        leftWingHitPos = partRes.hitPoint;
+                    }
+                    else if (partInfo.part == Player::PlayerPart::RightWing)
+                    {
+                        hitRightWing = true;
+                        rightWingHitPos = partRes.hitPoint;
+                    }
+
+                    // 胴体ヒットを優先しつつ、同条件なら最もめり込みが深い衝突応答を採用
+                    if (!hitAny ||
+                        (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
+                        (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
+                    {
+                        bestRes = partRes;
+                        bestPart = partInfo.part;
+                        hitAny = true;
+                    }
+                }
+                totalTestedTris.insert(totalTestedTris.end(), testedTris.begin(), testedTris.end());
+                totalHitTris.insert(totalHitTris.end(), hitTris.begin(), hitTris.end());
+            }
+
+            if (hitAny)
+            {
+                bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
+                // 胴体と同時に翼も接触していた場合、該当翼にもダメージを反映
+                if (hitLeftWing && bestPart != Player::PlayerPart::LeftWing)
+                {
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::LeftWing, &leftWingHitPos) || causedDamage;
+                }
+                if (hitRightWing && bestPart != Player::PlayerPart::RightWing)
+                {
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::RightWing, &rightWingHitPos) || causedDamage;
+                }
                 if (causedDamage && ctx.cameraShakeTimer)
                 {
                     *ctx.cameraShakeTimer = 20.0f;
                 }
+                activeParts = ctx.player->GetActivePartOBBs();
             }
 
             TerrainCollisionDebugger::GetInstance()->RecordCollisionCheck(
                 static_cast<int>(obs->GetMeshTriangleCount()),
-                testedTris,
-                hitTris,
-                colRes.isHit ? &colRes : nullptr
+                totalTestedTris,
+                totalHitTris,
+                hitAny ? &bestRes : nullptr
             );
         }
     }
 
-    // 2. 地形・背景メッシュ（terrainModels）とのメッシュコリジョン
+    // 2. 地形・背景メッシュ（terrainModels）とのメッシュコリジョン（胴体・左翼・右翼の部位別OBB判定）
     if (ctx.terrainModels)
     {
         for (auto& modelObj : *ctx.terrainModels)
         {
             if (!modelObj) continue;
 
-            CollisionResult colRes;
-            std::vector<Triangle> testedTris;
-            std::vector<Triangle> hitTris;
-            if (modelObj->CheckCollisionWithOBB(playerOBB, &colRes, &testedTris, &hitTris))
+            CollisionResult bestRes;
+            Player::PlayerPart bestPart = Player::PlayerPart::Body;
+            bool hitAny = false;
+            bool hitLeftWing = false;
+            bool hitRightWing = false;
+            Vector3 leftWingHitPos{};
+            Vector3 rightWingHitPos{};
+            std::vector<Triangle> totalTestedTris;
+            std::vector<Triangle> totalHitTris;
+
+            for (const auto& partInfo : activeParts)
             {
-                bool causedDamage = ctx.player->OnTerrainCollision(colRes.normal, colRes.penetrationDepth, ctx.cameraObject, &colRes.hitPoint);
+                CollisionResult partRes;
+                std::vector<Triangle> testedTris;
+                std::vector<Triangle> hitTris;
+                if (modelObj->CheckCollisionWithOBB(partInfo.obb, &partRes, &testedTris, &hitTris))
+                {
+                    if (partInfo.part == Player::PlayerPart::LeftWing)
+                    {
+                        hitLeftWing = true;
+                        leftWingHitPos = partRes.hitPoint;
+                    }
+                    else if (partInfo.part == Player::PlayerPart::RightWing)
+                    {
+                        hitRightWing = true;
+                        rightWingHitPos = partRes.hitPoint;
+                    }
+
+                    if (!hitAny ||
+                        (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
+                        (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
+                    {
+                        bestRes = partRes;
+                        bestPart = partInfo.part;
+                        hitAny = true;
+                    }
+                }
+                totalTestedTris.insert(totalTestedTris.end(), testedTris.begin(), testedTris.end());
+                totalHitTris.insert(totalHitTris.end(), hitTris.begin(), hitTris.end());
+            }
+
+            if (hitAny)
+            {
+                bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
+                if (hitLeftWing && bestPart != Player::PlayerPart::LeftWing)
+                {
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::LeftWing, &leftWingHitPos) || causedDamage;
+                }
+                if (hitRightWing && bestPart != Player::PlayerPart::RightWing)
+                {
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::RightWing, &rightWingHitPos) || causedDamage;
+                }
                 if (causedDamage && ctx.cameraShakeTimer)
                 {
                     *ctx.cameraShakeTimer = 20.0f;
                 }
+                activeParts = ctx.player->GetActivePartOBBs();
             }
 
             TerrainCollisionDebugger::GetInstance()->RecordCollisionCheck(
                 static_cast<int>(modelObj->GetMeshTriangleCount()),
-                testedTris,
-                hitTris,
-                colRes.isHit ? &colRes : nullptr
+                totalTestedTris,
+                totalHitTris,
+                hitAny ? &bestRes : nullptr
             );
         }
 
@@ -721,21 +866,47 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
 {
     if (!ctx.playerBullets || !ctx.terrainModels) return;
 
+    const float bulletRadius = 1.0f;
+    const float maxStepDist = bulletRadius * 2.0f;
+
     for (auto& bullet : *ctx.playerBullets)
     {
         if (bullet->IsDead()) continue;
-        Sphere bulletSphere = { bullet->GetPosition(), 1.0f };
-        for (auto& modelObj : *ctx.terrainModels)
+
+        Vector3 prev = bullet->GetPreviousPosition();
+        Vector3 curr = bullet->GetPosition();
+        Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
+        float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+
+        // 移動距離が弾の直径を超える場合はサブステップで補間判定し、薄い地形のすり抜けを防止
+        int steps = (std::clamp)(static_cast<int>(std::ceil(moveLen / maxStepDist)), 1, 8);
+        bool hitTerrain = false;
+
+        for (int s = 1; s <= steps && !hitTerrain; ++s)
         {
-            if (!modelObj) continue;
-            if (modelObj->CheckCollisionWithSphere(bulletSphere, nullptr))
+            float t = static_cast<float>(s) / static_cast<float>(steps);
+            Vector3 samplePos = {
+                prev.x + diff.x * t,
+                prev.y + diff.y * t,
+                prev.z + diff.z * t
+            };
+            Sphere bulletSphere = { samplePos, bulletRadius };
+
+            for (auto& modelObj : *ctx.terrainModels)
             {
-                bullet->OnCollision();
-                if (ctx.onSpawnBulletHit)
+                if (!modelObj || !modelObj->IsCollisionEnabled()) continue;
+                CollisionResult colRes;
+                if (modelObj->CheckCollisionWithSphere(bulletSphere, &colRes))
                 {
-                    ctx.onSpawnBulletHit(bulletSphere.center, bullet->GetVelocity());
+                    bullet->OnCollision();
+                    if (ctx.onSpawnBulletHit)
+                    {
+                        Vector3 hitPos = colRes.isHit ? colRes.hitPoint : samplePos;
+                        ctx.onSpawnBulletHit(hitPos, bullet->GetVelocity());
+                    }
+                    hitTerrain = true;
+                    break;
                 }
-                break;
             }
         }
     }

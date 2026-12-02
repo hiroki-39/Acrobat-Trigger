@@ -208,6 +208,19 @@ void Object3d::SetShininess(float shininess)
 	}
 }
 
+void Object3d::SetFresnelF0(float fresnelF0)
+{
+	if (!materialResource_ && dxCommon)
+	{
+		SetColor(GetColor());
+	}
+	if (materialData_)
+	{
+		materialData_->fresnelF0 = fresnelF0;
+		hasCustomMaterial_ = true;
+	}
+}
+
 int32_t Object3d::GetSelectLightings() const
 {
 	if (hasCustomMaterial_ && materialData_)
@@ -249,9 +262,13 @@ void Object3d::SetModel(const std::string& filePath)
 	{
 		Vector4 curColor = materialData_->color;
 		int32_t curSelect = materialData_->selectLightings;
+		float curFresnelF0 = materialData_->fresnelF0;
+		float curShininess = materialData_->shininess;
 		*materialData_ = *model->GetMaterialData();
 		materialData_->color = curColor; // 設定したカラーを保持
 		materialData_->selectLightings = curSelect;
+		materialData_->fresnelF0 = curFresnelF0;
+		materialData_->shininess = curShininess;
 	}
 }
 

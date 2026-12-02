@@ -48,6 +48,7 @@ public:
     void Initialize(Object3dCommon* object3dCommon, Camera* camera, RailCameraController* railCam, uint32_t skyboxTexIndex);
     void SetTerrainObjects(const std::vector<std::unique_ptr<Object3d>>* terrainObjects) { terrainObjects_ = terrainObjects; }
     void SetOnVoxelHit(std::function<void(const Vector3&, int, float, float)> cb) { onVoxelHit_ = std::move(cb); }
+    void SetOnClearCombatVfx(std::function<void()> cb) { onClearCombatVfx_ = std::move(cb); }
     void StartSequence(ArmoredTrainBoss* boss, Player* player);
     void Reset(Player* player = nullptr);
     void Update(float dt, ArmoredTrainBoss* boss, Player* player, float& inOutGameSpeed);
@@ -105,6 +106,7 @@ private:
     Camera* camera_ = nullptr;
     RailCameraController* railCam_ = nullptr;
     std::function<void(const Vector3&, int, float, float)> onVoxelHit_;
+    std::function<void()> onClearCombatVfx_;
     uint32_t skyboxTexIndex_ = 0;
 
     float phaseTimer_ = 0.0f;

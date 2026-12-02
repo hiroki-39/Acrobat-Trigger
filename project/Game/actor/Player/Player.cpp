@@ -160,11 +160,34 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     }
     object_->SetColor(color_);
 
+    // モジュラーパーツ（胴体・左右翼・破損ワイヤーフレーム・部位別コライダー）の初期化
+    InitializeModularParts();
+
     SetPowerUpLevel(0);
     ResetBoost();
 
     // 武器管理システム（メモリシステム）の初期化
     weaponManager_.Initialize(this, object3dCommon);
+}
+
+void Player::ClearVisualEffects() {
+    damageEffectTimer_ = 0.0f;
+    damageFlashTimer_ = 0.0f;
+    cameraPunchAngle_ = 0.0f;
+    cameraPunchVelocity_ = 0.0f;
+    isDamageFlashing_ = false;
+    hasPendingDamageVfx_ = false;
+    pendingWingVfxEvents_.clear();
+    invincibilityTimer_ = 0.0f;
+    isRolling_ = false;
+    rollTimer_ = 0.0f;
+    isBoosting_ = false;
+    rollAfterImageSpawnTimer_ = 0.0f;
+    for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+        rollAfterImages_[i].active = false;
+        rollAfterImages_[i].lifeTimer = 0.0f;
+    }
+    weaponManager_.ClearVfx();
 }
 
 void Player::TriggerDamageFeedback(const Vector3* hitPos) {
@@ -197,7 +220,7 @@ void Player::OnCollision(const Vector3* hitPos) {
 // 地形・壁との衝突およびノックバック（はじかれ）処理
 // メッシュコリジョンで得たワールド法線・めり込み深さを受け取り、
 // レールシューターの移動空間（カメラローカルXY平面）へ射影して安全な押し戻しとノックバックを行う
-bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera, const Vector3* hitPoint) {
+bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera, const Vector3* hitPoint, PlayerPart hitPart) {
     if (isDead_) return false;
 
     // ワールド法線をカメラのローカル空間（X:左右, Y:上下, Z:前後）に変換
@@ -351,10 +374,17 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
     if (logicalPosition_.y <= playerLimitYMin_ + 0.1f && velocity_.y < 0.0f) velocity_.y = 0.0f;
     if (logicalPosition_.y >= playerLimitYMax_ - 0.1f && velocity_.y > 0.0f) velocity_.y = 0.0f;
 
+    // 翼部位への接触時は2段階の翼破損ダメージを適用（1回目: 損傷警告 → 2回目: 破損）
+    bool wingDamaged = false;
+    if (hitPart == PlayerPart::LeftWing || hitPart == PlayerPart::RightWing) {
+        wingDamaged = DamageWing(hitPart, hitPoint);
+    }
+
     // ダメージ＆無敵時間
-    bool causedDamage = false;
-    if (invincibilityTimer_ <= 0.0f) {
-        hp_ -= 1000;
+    bool causedDamage = wingDamaged;
+    if (!isGodMode_ && invincibilityTimer_ <= 0.0f) {
+        int terrainDamage = (hitPart == PlayerPart::Body) ? 1000 : 500;
+        hp_ -= terrainDamage;
         TriggerDamageFeedback(hitPoint);
         if (hp_ <= 0) {
             isDead_ = true;
@@ -368,6 +398,731 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
     Update3DObjectOnly();
 
     return causedDamage;
+}
+
+void Player::GetPartLocalBox(PlayerPart part, Vector3& outLocalOffset, Vector3& outSize) const {
+    float bodyW = (std::max)(0.2f, bodyColliderWidth_);
+    Vector3 wingSize = {
+        (std::max)(0.1f, wingColliderSize_.x),
+        (std::max)(0.1f, wingColliderSize_.y),
+        (std::max)(0.1f, wingColliderSize_.z)
+    };
+
+    switch (part) {
+    case PlayerPart::LeftWing:
+        outLocalOffset = { -wingColliderOffset_.x, wingColliderOffset_.y, wingColliderOffset_.z };
+        outSize = wingSize;
+        break;
+    case PlayerPart::RightWing:
+        outLocalOffset = { wingColliderOffset_.x, wingColliderOffset_.y, wingColliderOffset_.z };
+        outSize = wingSize;
+        break;
+    case PlayerPart::Body:
+    default:
+        outLocalOffset = { 0.0f, 0.0f, 0.0f };
+        outSize = { bodyW, colliderSize_.y, colliderSize_.z };
+        break;
+    }
+}
+
+OBB Player::GetPartWorldOBB(PlayerPart part) const {
+    Vector3 localOffset = { 0.0f, 0.0f, 0.0f };
+    Vector3 localSize = colliderSize_;
+    GetPartLocalBox(part, localOffset, localSize);
+
+    Object3d* targetObj = colliderObject_ ? colliderObject_.get() : object_.get();
+    if (!targetObj) {
+        return CollisionMath::CreateOBB(logicalPosition_ + localOffset, localSize, Matrix4x4::Identity());
+    }
+
+    const Matrix4x4& wMat = targetObj->GetmatWorld();
+    Vector3 pWorldPos = { wMat.m[3][0], wMat.m[3][1], wMat.m[3][2] };
+
+    // ワールド行列の左上3x3からスケールを除いた純粋な回転基底（右・上・前軸）を取り出す
+    Matrix4x4 rotMat = wMat;
+    for (int i = 0; i < 3; ++i) {
+        float len = std::sqrt(rotMat.m[i][0] * rotMat.m[i][0] + rotMat.m[i][1] * rotMat.m[i][1] + rotMat.m[i][2] * rotMat.m[i][2]);
+        if (len > 0.0001f) {
+            rotMat.m[i][0] /= len;
+            rotMat.m[i][1] /= len;
+            rotMat.m[i][2] /= len;
+        }
+    }
+
+    Vector3 rightAxis   = { rotMat.m[0][0], rotMat.m[0][1], rotMat.m[0][2] };
+    Vector3 upAxis      = { rotMat.m[1][0], rotMat.m[1][1], rotMat.m[1][2] };
+    Vector3 forwardAxis = { rotMat.m[2][0], rotMat.m[2][1], rotMat.m[2][2] };
+
+    Vector3 partCenter = {
+        pWorldPos.x + rightAxis.x * localOffset.x + upAxis.x * localOffset.y + forwardAxis.x * localOffset.z,
+        pWorldPos.y + rightAxis.y * localOffset.x + upAxis.y * localOffset.y + forwardAxis.y * localOffset.z,
+        pWorldPos.z + rightAxis.z * localOffset.x + upAxis.z * localOffset.y + forwardAxis.z * localOffset.z
+    };
+
+    return CollisionMath::CreateOBB(partCenter, localSize, rotMat);
+}
+
+std::vector<Player::PartOBB> Player::GetActivePartOBBs() const {
+    std::vector<PartOBB> parts;
+    parts.reserve(3);
+    // 胴体は常に有効
+    parts.push_back({ PlayerPart::Body, GetPartWorldOBB(PlayerPart::Body) });
+    // 破損していない翼のみ当たり判定を有効化（破損した翼の当たり判定は消滅）
+    if (wings_[0].state != WingState::Broken) {
+        parts.push_back({ PlayerPart::LeftWing, GetPartWorldOBB(PlayerPart::LeftWing) });
+    }
+    if (wings_[1].state != WingState::Broken) {
+        parts.push_back({ PlayerPart::RightWing, GetPartWorldOBB(PlayerPart::RightWing) });
+    }
+    return parts;
+}
+
+void Player::SetColliderColor(const Vector4& color) {
+    if (colliderObject_ && colliderObject_->GetModel()) {
+        colliderObject_->GetModel()->SetColor(color);
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (!wings_[i].colliderObject) continue;
+        if (wings_[i].state == WingState::Damaged) {
+            wings_[i].colliderObject->SetColor({ 1.0f, 0.55f, 0.08f, 1.0f }); // 損傷中: 警告オレンジ
+        } else {
+            wings_[i].colliderObject->SetColor(color);
+        }
+    }
+}
+
+void Player::InitializeModularParts() {
+    if (!object3dCommon_ || !object_) return;
+
+    // 胴体武器パーツ（胴体 object_ の子として配置・武器交換で差し替え可能）
+    bodyWeaponObject_ = std::make_unique<Object3d>();
+    bodyWeaponObject_->Initialize(object3dCommon_);
+    bodyWeaponObject_->SetParent(object_.get());
+    bodyWeaponObject_->SetColor(color_);
+    bodyWeaponObject_->SetSelectLightings(8);
+    bodyWeaponObject_->SetEnvironmentTextureIndex(skyboxTexIndex_);
+    bodyWeaponObject_->SetEnvironmentCoefficient(0.0f);
+    bodyWeaponObject_->SetEnableLighting(true);
+
+    for (int i = 0; i < 2; ++i) {
+        auto& w = wings_[i];
+        w.state = WingState::Intact;
+        w.hp = WingSlot::kMaxHp;
+        w.hitCooldown = 0.0f;
+        w.breakAnimTimer = 0.0f;
+        w.damageFlashTimer = 0.0f;
+        w.glitchPhase = static_cast<float>(i) * 1.7f;
+        w.prismEmitTimer = 0.0f;
+
+        // 通常翼パーツ（胴体 object_ の子として配置）
+        w.modelObject = std::make_unique<Object3d>();
+        w.modelObject->Initialize(object3dCommon_);
+        w.modelObject->SetParent(object_.get());
+        w.modelObject->SetColor(color_);
+        w.modelObject->SetSelectLightings(8);
+        w.modelObject->SetEnvironmentTextureIndex(skyboxTexIndex_);
+        w.modelObject->SetEnvironmentCoefficient(0.0f);
+        w.modelObject->SetEnableLighting(true);
+
+        // 翼端パーツ（翼 modelObject の子として配置・武器交換で差し替え＆翼破損と完全連動）
+        w.tipModelObject = std::make_unique<Object3d>();
+        w.tipModelObject->Initialize(object3dCommon_);
+        w.tipModelObject->SetParent(w.modelObject.get());
+        w.tipModelObject->SetColor(color_);
+        w.tipModelObject->SetSelectLightings(8);
+        w.tipModelObject->SetEnvironmentTextureIndex(skyboxTexIndex_);
+        w.tipModelObject->SetEnvironmentCoefficient(0.0f);
+        w.tipModelObject->SetEnableLighting(true);
+
+        // 破損時ワイヤーフレーム演出用オブジェクト（翼本体）
+        w.wireframeObject = std::make_unique<Object3d>();
+        w.wireframeObject->Initialize(object3dCommon_);
+        w.wireframeObject->SetParent(object_.get());
+        w.wireframeObject->SetEnableLighting(false);
+        w.wireframeObject->SetSelectLightings(0);
+        w.wireframeObject->SetEnvironmentCoefficient(0.0f);
+        w.wireframeObject->SetColor({ 0.15f, 0.90f, 1.0f, 0.85f });
+
+        // 破損時ワイヤーフレーム演出用オブジェクト（翼端パーツ：翼ワイヤーフレームの子）
+        w.tipWireframeObject = std::make_unique<Object3d>();
+        w.tipWireframeObject->Initialize(object3dCommon_);
+        w.tipWireframeObject->SetParent(w.wireframeObject.get());
+        w.tipWireframeObject->SetEnableLighting(false);
+        w.tipWireframeObject->SetSelectLightings(0);
+        w.tipWireframeObject->SetEnvironmentCoefficient(0.0f);
+        w.tipWireframeObject->SetColor({ 0.15f, 0.90f, 1.0f, 0.85f });
+
+        // 部位別翼コライダー可視化用オブジェクト
+        w.colliderObject = std::make_unique<Object3d>();
+        w.colliderObject->Initialize(object3dCommon_);
+        w.colliderObject->SetModel("collider_cube_player.obj");
+        w.colliderObject->SetParent(object_.get());
+        w.colliderObject->SetEnableLighting(false);
+        w.colliderObject->SetSelectLightings(0);
+        w.colliderObject->SetEnvironmentCoefficient(0.0f);
+        w.colliderObject->SetColor({ 0.0f, 1.0f, 1.0f, 1.0f });
+    }
+
+    SyncWeaponPartModels();
+    UpdateModularWingObjectsAndColliders(0.0f);
+}
+
+namespace {
+// 候補パス群から最初に見つかった3Dモデルを読み込み、その論理パスを返す
+std::string ResolveFirstExistingModel(ModelManager* modelMgr, const std::vector<std::string>& candidates) {
+    if (!modelMgr) return "";
+    for (const auto& path : candidates) {
+        if (path.empty()) continue;
+        modelMgr->LoadModel(path);
+        if (modelMgr->FindModel(path) != nullptr) {
+            return path;
+        }
+    }
+    return "";
+}
+
+// 共有パーツ（player_body / player_wing_L / player_wing_R 等）の探索候補を構築
+// 例: "player_body.obj" -> player/player_body/player_body.obj, player/player_body.obj, player_body.obj
+std::vector<std::string> BuildSharedPlayerPartCandidates(const std::string& modelName) {
+    std::vector<std::string> candidates;
+    if (modelName.empty()) return candidates;
+
+    std::filesystem::path p(modelName);
+    std::string stem = p.stem().string();
+    std::string fileName = p.filename().string();
+
+    if (modelName.find('/') != std::string::npos || modelName.find('\\') != std::string::npos) {
+        candidates.push_back(modelName);
+    }
+    if (!stem.empty()) {
+        candidates.push_back("player/" + stem + "/" + fileName);
+        candidates.push_back("player/" + fileName);
+        candidates.push_back(fileName);
+    }
+    return candidates;
+}
+
+// 武器パーツ（player/weapon/{normal|bomb|funnel|spread|charge|laser}/ 以下）の探索候補を構築
+std::vector<std::string> BuildWeaponPartCandidates(const std::string& weaponKey, const std::vector<std::string>& prefixes) {
+    std::vector<std::string> candidates;
+
+    auto appendForKey = [&](const std::string& key) {
+        std::string dir = "player/weapon/" + key + "/";
+        for (const auto& prefix : prefixes) {
+            // 1. 武器フォルダ直下の「prefix_武器名.obj」（例: player/weapon/bomb/player_weapon_bomb.obj）
+            candidates.push_back(dir + prefix + "_" + key + ".obj");
+            // 2. 同名サブフォルダ内（例: player/weapon/bomb/player_weapon_bomb/player_weapon_bomb.obj）
+            candidates.push_back(dir + prefix + "_" + key + "/" + prefix + "_" + key + ".obj");
+            // 3. サフィックス無し配置（例: player/weapon/bomb/player_weapon.obj）
+            candidates.push_back(dir + prefix + ".obj");
+            candidates.push_back(dir + prefix + "/" + prefix + ".obj");
+        }
+    };
+
+    // 現在の武器フォルダを最優先で探索
+    appendForKey(weaponKey);
+
+    // player/ 直下配置（後方互換）
+    for (const auto& prefix : prefixes) {
+        candidates.push_back("player/" + prefix + "_" + weaponKey + ".obj");
+    }
+
+    // 見つからない場合は normal フォルダおよびデフォルト名へフォールバック
+    if (weaponKey != "normal") {
+        appendForKey("normal");
+    }
+    for (const auto& prefix : prefixes) {
+        candidates.push_back("player/" + prefix + ".obj");
+        candidates.push_back(prefix + ".obj");
+    }
+
+    return candidates;
+}
+} // namespace
+
+void Player::ApplyModularPartModels() {
+    auto* modelMgr = ModelManager::GetInstance();
+    if (!modelMgr || !object_) return;
+
+    // 共有パーツ（胴体＋左翼＋右翼）を player/<part>/ および player/ 直下から自動探索
+    std::string resolvedBody = ResolveFirstExistingModel(modelMgr, BuildSharedPlayerPartCandidates(bodyPartModelName_));
+    std::string resolvedLeft = ResolveFirstExistingModel(modelMgr, BuildSharedPlayerPartCandidates(leftWingModelName_));
+    std::string resolvedRight = ResolveFirstExistingModel(modelMgr, BuildSharedPlayerPartCandidates(rightWingModelName_));
+
+    // 武器パーツ（胴体武器＋左右翼端）は既に解決済みパスまたは候補としてロード
+    std::string resolvedBodyWeapon = ResolveFirstExistingModel(modelMgr, BuildSharedPlayerPartCandidates(bodyWeaponModelName_));
+    std::string resolvedLeftTip = ResolveFirstExistingModel(modelMgr, BuildSharedPlayerPartCandidates(leftWingTipModelName_));
+    std::string resolvedRightTip = ResolveFirstExistingModel(modelMgr, BuildSharedPlayerPartCandidates(rightWingTipModelName_));
+
+    Model* bodyModel = resolvedBody.empty() ? nullptr : modelMgr->FindModel(resolvedBody);
+    Model* leftModel = resolvedLeft.empty() ? nullptr : modelMgr->FindModel(resolvedLeft);
+    Model* rightModel = resolvedRight.empty() ? nullptr : modelMgr->FindModel(resolvedRight);
+    Model* bodyWeaponModel = resolvedBodyWeapon.empty() ? nullptr : modelMgr->FindModel(resolvedBodyWeapon);
+    Model* leftTipModel = resolvedLeftTip.empty() ? nullptr : modelMgr->FindModel(resolvedLeftTip);
+    Model* rightTipModel = resolvedRightTip.empty() ? nullptr : modelMgr->FindModel(resolvedRightTip);
+
+    isUsingModularParts_ = (bodyModel != nullptr && leftModel != nullptr && rightModel != nullptr);
+
+    if (isUsingModularParts_) {
+        object_->SetModel(resolvedBody);
+        for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+            if (rollAfterImages_[i].object) {
+                rollAfterImages_[i].object->SetModel(resolvedBody);
+            }
+        }
+    } else {
+        // 分割モデル未配置時は従来の単一モデル（player.obj等）へ安全にフォールバック
+        modelMgr->LoadModel(modelName_);
+        object_->SetModel(modelName_);
+    }
+
+    hasBodyWeaponModel_ = (bodyWeaponModel != nullptr);
+    if (hasBodyWeaponModel_ && bodyWeaponObject_) {
+        bodyWeaponObject_->SetModel(resolvedBodyWeapon);
+        bodyWeaponObject_->SetTranslate({ 0.0f, 0.0f, 0.0f });
+        bodyWeaponObject_->SetScale({ 1.0f, 1.0f, 1.0f });
+        bodyWeaponObject_->SetRotation({ 0.0f, 0.0f, 0.0f });
+    }
+
+    const std::string wingNames[2] = { resolvedLeft, resolvedRight };
+    Model* wingModels[2] = { leftModel, rightModel };
+    const std::string tipNames[2] = { resolvedLeftTip, resolvedRightTip };
+    Model* tipModels[2] = { leftTipModel, rightTipModel };
+
+    for (int i = 0; i < 2; ++i) {
+        auto& w = wings_[i];
+        w.hasDedicatedModel = (wingModels[i] != nullptr);
+        w.hasTipModel = (tipModels[i] != nullptr);
+
+        if (w.hasDedicatedModel) {
+            if (w.modelObject) {
+                w.modelObject->SetModel(wingNames[i]);
+                w.modelObject->SetTranslate({ 0.0f, 0.0f, 0.0f });
+                w.modelObject->SetScale({ 1.0f, 1.0f, 1.0f });
+                w.modelObject->SetRotation({ 0.0f, 0.0f, 0.0f });
+            }
+            if (w.wireframeObject) {
+                w.wireframeObject->SetModel(wingNames[i]);
+                w.wireframeObject->SetTranslate({ 0.0f, 0.0f, 0.0f });
+                w.wireframeObject->SetScale({ 1.0f, 1.0f, 1.0f });
+                w.wireframeObject->SetRotation({ 0.0f, 0.0f, 0.0f });
+            }
+        } else {
+            // 専用翼.obj未配置時：破損ワイヤーフレーム演出を仮ボックス形状でプレビュー可能にする
+            if (w.wireframeObject) {
+                w.wireframeObject->SetModel("collider_cube_player.obj");
+            }
+        }
+
+        if (w.hasTipModel) {
+            if (w.tipModelObject) {
+                w.tipModelObject->SetModel(tipNames[i]);
+                w.tipModelObject->SetTranslate({ 0.0f, 0.0f, 0.0f });
+                w.tipModelObject->SetScale({ 1.0f, 1.0f, 1.0f });
+                w.tipModelObject->SetRotation({ 0.0f, 0.0f, 0.0f });
+            }
+            if (w.tipWireframeObject) {
+                w.tipWireframeObject->SetModel(tipNames[i]);
+                w.tipWireframeObject->SetTranslate({ 0.0f, 0.0f, 0.0f });
+                w.tipWireframeObject->SetScale({ 1.0f, 1.0f, 1.0f });
+                w.tipWireframeObject->SetRotation({ 0.0f, 0.0f, 0.0f });
+            }
+        }
+    }
+}
+
+void Player::SetModularPartModels(const std::string& bodyModel, const std::string& leftWingModel, const std::string& rightWingModel) {
+    bodyPartModelName_ = bodyModel;
+    leftWingModelName_ = leftWingModel;
+    rightWingModelName_ = rightWingModel;
+    ApplyModularPartModels();
+    UpdateModularWingObjectsAndColliders(0.0f);
+}
+
+void Player::SetWingModels(const std::string& leftWingModel, const std::string& rightWingModel) {
+    leftWingModelName_ = leftWingModel;
+    rightWingModelName_ = rightWingModel;
+    ApplyModularPartModels();
+    UpdateModularWingObjectsAndColliders(0.0f);
+}
+
+void Player::SetWeaponAttachmentModels(const std::string& bodyWeaponModel, const std::string& leftTipModel, const std::string& rightTipModel) {
+    bodyWeaponModelName_ = bodyWeaponModel;
+    leftWingTipModelName_ = leftTipModel;
+    rightWingTipModelName_ = rightTipModel;
+    ApplyModularPartModels();
+    UpdateModularWingObjectsAndColliders(0.0f);
+}
+
+void Player::SyncWeaponPartModels() {
+    auto* modelMgr = ModelManager::GetInstance();
+    MemoryType activeType = weaponManager_.GetCurrentType();
+    lastAppliedWeaponModelType_ = activeType;
+
+    // 武器フォルダ名・ファイル名サフィックスを決定（normal / bomb / spread / funnel / charge / laser）
+    std::string weaponKey = "normal";
+    switch (activeType) {
+    case MemoryType::BOMB:        weaponKey = "bomb";   break;
+    case MemoryType::SPREAD:      weaponKey = "spread"; break;
+    case MemoryType::CHARGE_SHOT: weaponKey = "charge"; break;
+    case MemoryType::FUNNEL:
+    case MemoryType::CYBER_BIT:   weaponKey = "funnel"; break;
+    case MemoryType::LASER_BEAM:  weaponKey = "laser";  break;
+    case MemoryType::NONE:
+    default:                      weaponKey = "normal"; break;
+    }
+
+    // player/weapon/{weaponKey}/ 以下のモデルを探索し、未配置時は normal へフォールバック
+    std::string bodyWeapon = ResolveFirstExistingModel(
+        modelMgr,
+        BuildWeaponPartCandidates(weaponKey, { "player_weapon" })
+    );
+    std::string leftTip = ResolveFirstExistingModel(
+        modelMgr,
+        BuildWeaponPartCandidates(weaponKey, { "player_wing_tip_L", "player_weapon_tip_L", "wing_tip_L" })
+    );
+    std::string rightTip = ResolveFirstExistingModel(
+        modelMgr,
+        BuildWeaponPartCandidates(weaponKey, { "player_wing_tip_R", "player_weapon_tip_R", "wing_tip_R" })
+    );
+
+    SetWeaponAttachmentModels(bodyWeapon, leftTip, rightTip);
+}
+
+void Player::EquipMemory(MemoryType type) {
+    if (type == MemoryType::NONE) {
+        PurgeMemory();
+        return;
+    }
+
+    // 翼が片方破損している間は、メモリデータのみ保持し武器は切り替えない（通常弾で攻撃可能を維持）
+    if (HasBrokenWing()) {
+        pendingMemoryType_ = type;
+        return;
+    }
+
+    pendingMemoryType_ = MemoryType::NONE;
+    weaponManager_.EquipWeapon(type);
+    SyncWeaponPartModels();
+}
+
+void Player::PurgeMemory() {
+    weaponManager_.PurgeMemory();
+    pendingMemoryType_ = MemoryType::NONE;
+    SyncWeaponPartModels();
+}
+
+Vector3 Player::GetWingRootWorldPosition(int wingIndex) const {
+    PlayerPart part = (wingIndex == 0) ? PlayerPart::LeftWing : PlayerPart::RightWing;
+    return GetPartWorldOBB(part).center;
+}
+
+bool Player::DamageWing(PlayerPart wingPart, const Vector3* hitPos) {
+    if (isGodMode_ || isDead_ || isRolling_ || isCutsceneActive_ || isExecutionMode_) return false;
+    if (wingPart != PlayerPart::LeftWing && wingPart != PlayerPart::RightWing) return false;
+
+    int idx = (wingPart == PlayerPart::LeftWing) ? 0 : 1;
+    int otherIdx = 1 - idx;
+
+    // 片翼が既に破損している場合、もう片方の翼は絶対に破損させない（飛行不能の理不尽防止）
+    if (wings_[otherIdx].state == WingState::Broken) {
+        return false;
+    }
+
+    auto& w = wings_[idx];
+    if (w.state == WingState::Broken || w.hitCooldown > 0.0f) {
+        return false;
+    }
+
+    w.hp = (std::max)(0, w.hp - 1);
+    w.hitCooldown = 50.0f; // 同一障害物との連続フレーム接触による即破損を防止
+    Vector3 fxPos = hitPos ? *hitPos : GetWingRootWorldPosition(idx);
+
+    if (w.hp == 1) {
+        // 1回目：損傷警告状態（破損演出は入れず警告色のみ）
+        w.state = WingState::Damaged;
+        w.damageFlashTimer = 0.25f;
+        SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.65f);
+    } else {
+        // 2回目：翼破損（ワイヤーフレーム露出＆三角プリズム大バースト）
+        w.state = WingState::Broken;
+        w.breakAnimTimer = 1.4f;
+        w.damageFlashTimer = 0.65f;
+        w.prismEmitTimer = 0.0f;
+        pendingWingVfxEvents_.push_back({ fxPos, true, false });
+
+        // メモリ武器を装備していた場合、翼破損の衝撃でメモリ効果を喪失（通常弾へ強制パージ）
+        if (weaponManager_.GetCurrentType() != MemoryType::NONE || pendingMemoryType_ != MemoryType::NONE) {
+            weaponManager_.PurgeMemory();
+            pendingMemoryType_ = MemoryType::NONE;
+            SyncWeaponPartModels();
+        }
+
+        // カメラを破損側へ強めにロールパンチ
+        float sign = (idx == 0) ? 1.0f : -1.0f;
+        cameraPunchAngle_ = sign * 0.11f;
+        cameraPunchVelocity_ = sign * 0.48f;
+        damageEffectTimer_ = (std::max)(damageEffectTimer_, 0.35f);
+        SoundManager::GetInstance()->PlaySE("explosion.mp3", 0.75f);
+    }
+
+    return true;
+}
+
+void Player::RepairWings() {
+    for (int i = 0; i < 2; ++i) {
+        auto& w = wings_[i];
+        w.state = WingState::Intact;
+        w.hp = WingSlot::kMaxHp;
+        w.hitCooldown = 0.0f;
+        w.breakAnimTimer = 0.0f;
+        w.damageFlashTimer = 0.0f;
+        w.prismEmitTimer = 0.0f;
+        if (w.modelObject) {
+            w.modelObject->SetColor(color_);
+        }
+        if (w.tipModelObject) {
+            w.tipModelObject->SetColor(color_);
+        }
+    }
+
+    // 翼破損中に拾ってデータ保持していたメモリがあれば、翼修復と同時に自動起動する
+    if (pendingMemoryType_ != MemoryType::NONE) {
+        MemoryType toEquip = pendingMemoryType_;
+        pendingMemoryType_ = MemoryType::NONE;
+        weaponManager_.EquipWeapon(toEquip);
+    }
+
+    SyncWeaponPartModels();
+    UpdateModularWingObjectsAndColliders(0.0f);
+}
+
+void Player::SetColor(const Vector4& color) {
+    if (object_) {
+        object_->SetColor(color);
+    }
+    if (bodyWeaponObject_) {
+        bodyWeaponObject_->SetColor(color);
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (wings_[i].modelObject) {
+            wings_[i].modelObject->SetColor(color);
+        }
+        if (wings_[i].tipModelObject) {
+            wings_[i].tipModelObject->SetColor(color);
+        }
+    }
+}
+
+void Player::SetSelectLightings(int32_t mode) {
+    if (object_) {
+        object_->SetSelectLightings(mode);
+    }
+    if (bodyWeaponObject_) {
+        bodyWeaponObject_->SetSelectLightings(mode);
+    }
+    for (int i = 0; i < 2; ++i) {
+        if (wings_[i].modelObject) {
+            wings_[i].modelObject->SetSelectLightings(mode);
+        }
+        if (wings_[i].tipModelObject) {
+            wings_[i].tipModelObject->SetSelectLightings(mode);
+        }
+    }
+}
+
+void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
+    const float dtSec = (1.0f / 60.0f) * gameSpeed;
+
+    // 胴体コライダーのサイズを胴体幅へ同期
+    if (colliderObject_) {
+        Vector3 bodyOffset{}, bodySize{};
+        GetPartLocalBox(PlayerPart::Body, bodyOffset, bodySize);
+        colliderObject_->SetScale(bodySize);
+        colliderObject_->Update();
+    }
+
+    // 親 object_ のスケールを打ち消す逆スケール（子配置するコライダー・仮ワイヤーフレーム用）
+    float invSX = (std::abs(playerScale_.x) > 0.0001f) ? (1.0f / playerScale_.x) : 1.0f;
+    float invSY = (std::abs(playerScale_.y) > 0.0001f) ? (1.0f / playerScale_.y) : 1.0f;
+    float invSZ = (std::abs(playerScale_.z) > 0.0001f) ? (1.0f / playerScale_.z) : 1.0f;
+
+    // 装備中メモリ武器に対応する発光カラー（モデルが変化する胴体武器・左右翼端のみに適用）
+    MemoryType activeMemType = weaponManager_.GetCurrentType();
+    bool hasMemoryColor = (activeMemType != MemoryType::NONE);
+    Vector4 memoryWeaponColor = color_;
+    switch (activeMemType) {
+    case MemoryType::CYBER_BIT:   memoryWeaponColor = { 1.0f, 0.65f, 0.12f, 1.0f }; break; // エレクトリックオレンジ
+    case MemoryType::CHARGE_SHOT: memoryWeaponColor = { 1.0f, 0.95f, 0.15f, 1.0f }; break; // ネオンイエロー
+    case MemoryType::BOMB:        memoryWeaponColor = { 1.0f, 0.20f, 0.20f, 1.0f }; break; // ネオンレッド
+    case MemoryType::SPREAD:      memoryWeaponColor = { 0.20f, 1.0f, 0.35f, 1.0f }; break; // ネオングリーン
+    case MemoryType::FUNNEL:      memoryWeaponColor = { 0.90f, 0.20f, 1.0f, 1.0f }; break; // ネオンマゼンタ
+    case MemoryType::LASER_BEAM:  memoryWeaponColor = { 0.20f, 0.60f, 1.0f, 1.0f }; break; // ディープブルー
+    case MemoryType::NONE:
+    default:                      memoryWeaponColor = color_;                       break;
+    }
+
+    for (int i = 0; i < 2; ++i) {
+        auto& w = wings_[i];
+        PlayerPart part = (i == 0) ? PlayerPart::LeftWing : PlayerPart::RightWing;
+        Vector3 localOffset{}, localSize{};
+        GetPartLocalBox(part, localOffset, localSize);
+
+        if (gameSpeed > 0.0f) {
+            if (w.hitCooldown > 0.0f) {
+                w.hitCooldown = (std::max)(0.0f, w.hitCooldown - gameSpeed);
+            }
+            if (w.breakAnimTimer > 0.0f) {
+                w.breakAnimTimer = (std::max)(0.0f, w.breakAnimTimer - dtSec);
+            }
+            if (w.damageFlashTimer > 0.0f) {
+                w.damageFlashTimer = (std::max)(0.0f, w.damageFlashTimer - dtSec);
+            }
+            w.glitchPhase += dtSec * 14.0f;
+
+            // 欠損状態（Broken）の翼から定期的に小さな三角プリズムを散らす（1回目損傷時は警告色のみ）
+            if (!isDead_ && !isCutsceneActive_ && w.state == WingState::Broken) {
+                w.prismEmitTimer -= dtSec;
+                if (w.prismEmitTimer <= 0.0f) {
+                    bool isBurstWindow = (w.breakAnimTimer > 0.0f);
+                    w.prismEmitTimer = isBurstWindow ? 0.045f : 0.16f;
+                    pendingWingVfxEvents_.push_back({ GetWingRootWorldPosition(i), true, true });
+                }
+            }
+        }
+
+        // 翼の先端崩壊パラメータ（通常fresnelF0=0.04と分離するため1.0加算）
+        // 1回目損傷(Damaged)は崩壊させず警告色のみ。2回目欠損(Broken)で先端側崩壊(1.35f)を適用
+        float wingDecayParam = (w.state == WingState::Broken) ? 1.35f : 0.0f;
+
+        // スタート演出・カットシーン中（またはディゾルブ透明化中）は、
+        // 胴体 object_ に設定された演出カラー（アルファ・白熱フラッシュ）＆シェーダーを全パーツへ完全同期する
+        const Vector4 bodyCurCol = object_ ? object_->GetColor() : color_;
+        const int32_t bodyCurLight = object_ ? object_->GetSelectLightings() : 8;
+        const bool isSyncingCutsceneVisual = isCutsceneActive_ || (bodyCurCol.w < 0.999f);
+
+        // 1. 胴体武器パーツ（モデルが変化する部位）のカラー＆シェーダー更新
+        if (i == 0 && bodyWeaponObject_ && hasBodyWeaponModel_) {
+            if (isSyncingCutsceneVisual) {
+                bodyWeaponObject_->SetSelectLightings(bodyCurLight);
+                bodyWeaponObject_->SetColor(bodyCurCol);
+            } else {
+                bodyWeaponObject_->SetSelectLightings(hasMemoryColor ? 11 : 8);
+                if (damageFlashTimer_ > 0.0f) {
+                    bodyWeaponObject_->SetColor({ 1.45f, 0.18f, 0.28f, 1.0f });
+                } else {
+                    bodyWeaponObject_->SetColor(hasMemoryColor ? memoryWeaponColor : color_);
+                }
+            }
+            bodyWeaponObject_->Update();
+        }
+
+        // 2. 翼本体（元の機体色を維持しつつ先端崩壊シェーダーを適用）＆翼端パーツ（変化部位のみメモリ色適用）
+        if (w.modelObject && isUsingModularParts_) {
+            if (isSyncingCutsceneVisual) {
+                w.modelObject->SetSelectLightings(bodyCurLight);
+                w.modelObject->SetColor(bodyCurCol);
+                w.modelObject->SetFresnelF0(0.0f);
+                w.modelObject->Update();
+
+                if (w.tipModelObject && w.hasTipModel) {
+                    w.tipModelObject->SetSelectLightings(bodyCurLight);
+                    w.tipModelObject->SetColor(bodyCurCol);
+                    w.tipModelObject->Update();
+                }
+            } else {
+                Vector4 wingCol = color_;
+                if (damageFlashTimer_ > 0.0f || w.damageFlashTimer > 0.0f) {
+                    wingCol = { 1.45f, 0.18f, 0.28f, 1.0f };
+                // 1回目損傷時は分かりやすい警告色（赤〜オレンジ脈動）のみ適用
+                } else if (w.state == WingState::Damaged) {
+                    float pulse = 0.5f + 0.5f * std::sinf(w.glitchPhase * 1.4f);
+                    wingCol = { 1.50f + 0.25f * pulse, 0.28f + 0.18f * pulse, 0.12f, 1.0f };
+                }
+                w.modelObject->SetSelectLightings(8);
+                w.modelObject->SetColor(wingCol);
+                w.modelObject->SetFresnelF0(wingDecayParam);
+                w.modelObject->SetShininess(w.glitchPhase);
+                w.modelObject->Update();
+
+                if (w.tipModelObject && w.hasTipModel) {
+                    w.tipModelObject->SetSelectLightings(hasMemoryColor ? 11 : 8);
+                    if (damageFlashTimer_ > 0.0f || w.damageFlashTimer > 0.0f) {
+                        w.tipModelObject->SetColor({ 1.45f, 0.18f, 0.28f, 1.0f });
+                    } else {
+                        w.tipModelObject->SetColor(hasMemoryColor ? memoryWeaponColor : wingCol);
+                    }
+                    w.tipModelObject->Update();
+                }
+            }
+        }
+
+        // 3. 破損・損傷ワイヤーフレーム（背景シアンに対して視認性が高いネオンオレンジ〜エレクトリックレッド）
+        if (w.wireframeObject) {
+            float glitchJitter = 0.0f;
+            Vector4 wireCol = { 1.0f, 0.45f, 0.08f, 1.0f };
+            if (w.state == WingState::Broken) {
+                float burstRatio = std::clamp(w.breakAnimTimer / 1.4f, 0.0f, 1.0f);
+                // 破損直後だけ軽くグリッチ振動し、その後は根元装甲とズレなく接続して見やすく維持
+                glitchJitter = (0.14f * burstRatio) * std::sinf(w.glitchPhase * 2.7f);
+                float pulse = 0.5f + 0.5f * std::sinf(w.glitchPhase * 0.9f);
+                // シアン系背景に映える鮮烈なネオンオレンジ〜エレクトリックレッド（破損直後は赤く強く点滅）
+                wireCol = {
+                    1.0f,
+                    (1.0f - burstRatio) * (0.38f + 0.26f * pulse) + burstRatio * (0.16f + 0.48f * pulse),
+                    0.06f + 0.08f * burstRatio,
+                    1.0f
+                };
+            } else if (w.state == WingState::Damaged) {
+                float pulse = 0.5f + 0.5f * std::sinf(w.glitchPhase * 1.4f);
+                glitchJitter = 0.02f * std::sinf(w.glitchPhase * 3.1f);
+                wireCol = { 1.0f, 0.55f + 0.22f * pulse, 0.08f, 1.0f };
+            }
+            w.wireframeObject->SetColor(wireCol);
+
+            if (w.hasDedicatedModel) {
+                // 装甲が残っている根元側ではワイヤーフレームを非表示にし、崩壊した先端側だけ露出させる
+                w.wireframeObject->SetFresnelF0(wingDecayParam);
+                w.wireframeObject->SetTranslate({ glitchJitter, glitchJitter * 0.4f, 0.0f });
+                w.wireframeObject->SetScale({ 1.0f, 1.0f, 1.0f });
+            } else {
+                w.wireframeObject->SetFresnelF0(0.0f);
+                w.wireframeObject->SetTranslate({
+                    (localOffset.x + glitchJitter) * invSX,
+                    (localOffset.y + glitchJitter * 0.4f) * invSY,
+                    localOffset.z * invSZ
+                });
+                w.wireframeObject->SetScale({
+                    localSize.x * invSX,
+                    localSize.y * invSY,
+                    localSize.z * invSZ
+                });
+            }
+            w.wireframeObject->Update();
+
+            if (w.tipWireframeObject && w.hasTipModel && w.hasDedicatedModel) {
+                // 翼端パーツは最先端のため全体がワイヤーフレーム露出
+                w.tipWireframeObject->SetFresnelF0(0.0f);
+                w.tipWireframeObject->SetColor(wireCol);
+                w.tipWireframeObject->Update();
+            }
+        }
+
+        // 3. 翼デバッグコライダーの更新
+        if (w.colliderObject) {
+            w.colliderObject->SetTranslate({
+                localOffset.x * invSX,
+                localOffset.y * invSY,
+                localOffset.z * invSZ
+            });
+            w.colliderObject->SetScale({
+                localSize.x * invSX,
+                localSize.y * invSY,
+                localSize.z * invSZ
+            });
+            w.colliderObject->Update();
+        }
+    }
 }
 
 // 自機の現在のワールド姿勢・位置から当たり判定用のOBBを構築して返す
@@ -410,6 +1165,10 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     UpdateReticleAndAimAssist(enemies, boss, gameSpeed);
     if (!isExecutionMode_) {
         weaponManager_.Update(gameSpeed, enemies, boss, parentCamera);
+        // 弾切れやパージで装備武器が変わった場合、胴体武器・翼端モデルを自動同期
+        if (weaponManager_.GetCurrentType() != lastAppliedWeaponModelType_) {
+            SyncWeaponPartModels();
+        }
     }
     Attack(bullets, missiles, enemies, parentCamera, gameSpeed, boss);
 
@@ -460,6 +1219,8 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
         colliderObject_->Update();
     }
 
+    UpdateModularWingObjectsAndColliders(gameSpeed);
+
     for (int i = 0; i < MAX_MISSILES; ++i) {
         if (mountedMissiles_[i]) mountedMissiles_[i]->Update();
         if (lockOnReticles_[i]) lockOnReticles_[i]->Update();
@@ -492,6 +1253,9 @@ void Player::Draw() {
     }
     
     bool shouldDrawPlayer = true;
+    if (object_ && object_->GetColor().w <= 0.001f) {
+        shouldDrawPlayer = false;
+    }
     if (!isCutsceneActive_ && invincibilityTimer_ > 0.0f) {
         if (std::fmod(invincibilityTimer_ / 4.0f, 2.0f) < 1.0f) {
             shouldDrawPlayer = false;
@@ -505,15 +1269,60 @@ void Player::Draw() {
         if (object_) {
             object_->Draw();
         }
+        // 分割パーツモード時は胴体武器および左右翼を描画
+        // 翼破損時も翼本体はシェーダー側で「根元の装甲を残し先端側だけ崩壊」させて描画する
+        if (isUsingModularParts_) {
+            if (hasBodyWeaponModel_ && bodyWeaponObject_) {
+                bodyWeaponObject_->Draw();
+            }
+            for (int i = 0; i < 2; ++i) {
+                if (wings_[i].modelObject) {
+                    wings_[i].modelObject->Draw();
+                }
+                // 先端の翼端パーツは破損時にテクスチャ完全崩壊（ワイヤーフレーム側で描画）
+                if (wings_[i].state != WingState::Broken && wings_[i].hasTipModel && wings_[i].tipModelObject) {
+                    wings_[i].tipModelObject->Draw();
+                }
+            }
+        }
         if (accessory_) {
             accessory_->Draw();
         }
         for (int i = 0; i < maxMissiles_; ++i) {
             if (mountedMissiles_[i]) {
-                if (currentWeapon_ == WeaponType::MISSILE && missileReloadTimer_ <= 0.0f) {
+                // 折れた側の翼下ミサイルは非表示にする（偶数=左翼, 奇数=右翼）
+                bool wingBroken = (i % 2 == 0) ? IsLeftWingBroken() : IsRightWingBroken();
+                if (!wingBroken && currentWeapon_ == WeaponType::MISSILE && missileReloadTimer_ <= 0.0f) {
                     mountedMissiles_[i]->Draw();
                 }
             }
+        }
+    }
+
+    // 翼欠損時のサイバーホログラム・ワイヤーフレーム描画（1回目損傷時は出さず、欠損時のみ先端側＋翼端パーツを露出）
+    if (!isDead_ && !isCutsceneActive_ && object3dCommon_) {
+        bool drawWingWire[2] = { false, false };
+        bool drawTipWire[2] = { false, false };
+        for (int i = 0; i < 2; ++i) {
+            const auto& w = wings_[i];
+            if (!w.wireframeObject) continue;
+            if (w.state == WingState::Broken) {
+                // 欠損中は常に見やすくワイヤーフレームを露出（先端側＋翼端パーツ）
+                drawWingWire[i] = true;
+                drawTipWire[i] = (w.hasTipModel && w.hasDedicatedModel && w.tipWireframeObject != nullptr);
+            }
+        }
+        if (drawWingWire[0] || drawWingWire[1]) {
+            object3dCommon_->SetWireframeDrawSetting();
+            for (int i = 0; i < 2; ++i) {
+                if (drawWingWire[i] && wings_[i].wireframeObject) {
+                    wings_[i].wireframeObject->Draw();
+                    if (drawTipWire[i]) {
+                        wings_[i].tipWireframeObject->Draw();
+                    }
+                }
+            }
+            object3dCommon_->SetCommonDrawSetting();
         }
     }
     
@@ -682,6 +1491,12 @@ void Player::UpdateRollAfterImages(float gameSpeed, Object3d* parentCamera) {
 void Player::DrawCollider() {
     if (colliderObject_) {
         colliderObject_->Draw();
+    }
+    // 破損していない翼のコライダーのみ描画（破損した翼の当たり判定消失を可視化）
+    for (int i = 0; i < 2; ++i) {
+        if (wings_[i].state != WingState::Broken && wings_[i].colliderObject) {
+            wings_[i].colliderObject->Draw();
+        }
     }
 }
 
@@ -1015,7 +1830,18 @@ void Player::Move(float gameSpeed) {
     logicalPosition_.z += (targetZ - logicalPosition_.z) * 0.1f * gameSpeed;
 
     
-    float currentSpeed = speed_;
+    // 翼破損による操作への影響（片翼破損で少し傾き・重くなる、両翼破損でさらに重く不安定に）
+    const bool leftBroken = IsLeftWingBroken();
+    const bool rightBroken = IsRightWingBroken();
+    const int brokenWingCount = (leftBroken ? 1 : 0) + (rightBroken ? 1 : 0);
+    const float wingSpeedMult = (brokenWingCount == 0) ? 1.0f : ((brokenWingCount == 1) ? 0.86f : 0.74f);
+    const float wingFollowMult = (brokenWingCount == 0) ? 1.0f : ((brokenWingCount == 1) ? 0.82f : 0.68f);
+    const float wingBankLerpMult = (brokenWingCount == 0) ? 1.0f : ((brokenWingCount == 1) ? 0.78f : 0.65f);
+    if (brokenWingCount > 0) {
+        wingInstabilityPhase_ += 0.14f * gameSpeed;
+    }
+
+    float currentSpeed = speed_ * wingSpeedMult;
     if (isBoosting_) currentSpeed *= 1.4f;
 
     // スティック / キー入力の検出（入力無効時は0、デモプレイ時は自動操縦値を使用）
@@ -1059,7 +1885,14 @@ void Player::Move(float gameSpeed) {
     // -------------------------------------------------------------
     float reticleSpeedX = currentSpeedX * 1.55f;
     float reticleSpeedY = currentSpeed * 1.55f;
-    float targetVelX = inputX * reticleSpeedX;
+    // 片翼破損時は壊れた側へごくわずかに流される（操作の違和感・重みの演出）
+    float wingDriftX = 0.0f;
+    if (leftBroken && !rightBroken) {
+        wingDriftX = -0.032f;
+    } else if (rightBroken && !leftBroken) {
+        wingDriftX = 0.032f;
+    }
+    float targetVelX = inputX * reticleSpeedX + wingDriftX;
     float targetVelY = inputY * reticleSpeedY;
 
     // 障害物・壁方向への入力遮断（ノックバック中の再突入防止）
@@ -1086,7 +1919,7 @@ void Player::Move(float gameSpeed) {
     // -------------------------------------------------------------
     // 2. 自機の遅延追従（レティクルを追いかけるスターフォックス特有の浮遊感・操作感）
     // -------------------------------------------------------------
-    float shipFollowLerp = 0.13f * gameSpeed;
+    float shipFollowLerp = 0.13f * wingFollowMult * gameSpeed;
     logicalPosition_.x += (reticlePosition_.x - logicalPosition_.x) * shipFollowLerp;
     logicalPosition_.y += (reticlePosition_.y - logicalPosition_.y) * shipFollowLerp;
     logicalPosition_.x = std::clamp(logicalPosition_.x, -playerLimitX_, playerLimitX_);
@@ -1109,8 +1942,18 @@ void Player::Move(float gameSpeed) {
         targetBank = tilt90BankAngle;    // LB長押しで左に90度傾ける
     } else if (isTiltingRight_) {
         targetBank = -tilt90BankAngle;   // RB長押しで右に90度傾ける
-    } else if (std::abs(inputX) > 0.01f) {
-        targetBank = -inputX * maxBankAngle; // 左移動(inputX < 0)で左傾斜(+)、右移動(inputX > 0)で右傾斜(-)
+    } else {
+        if (std::abs(inputX) > 0.01f) {
+            targetBank = -inputX * maxBankAngle; // 左移動(inputX < 0)で左傾斜(+)、右移動(inputX > 0)で右傾斜(-)
+        }
+        // 翼破損時の常時傾き（片翼破損で破損側へ約14度傾く／両翼破損で不安定に揺れる）
+        if (leftBroken && !rightBroken) {
+            targetBank += 0.24f;
+        } else if (rightBroken && !leftBroken) {
+            targetBank -= 0.24f;
+        } else if (leftBroken && rightBroken) {
+            targetBank += std::sinf(wingInstabilityPhase_) * 0.10f;
+        }
     }
 
     // 機体を90度傾けた状態で左右に移動する際の、機体ローカルX軸回転（ピッチ引き起こし・押し下げによる横旋回）
@@ -1139,7 +1982,7 @@ void Player::Move(float gameSpeed) {
     if (logicalPosition_.y <= playerLimitYMin_ && targetPitch > 0.0f) targetPitch = 0.0f;
 
     // 90度傾き（ナイフエッジ）へ移行する際は一瞬でパッと90度にならないよう、滑らかで重厚感のある補間速度(0.085f)にする
-    float bankLerp = ((isTiltingLeft_ || isTiltingRight_) ? 0.085f : 0.12f) * gameSpeed;
+    float bankLerp = ((isTiltingLeft_ || isTiltingRight_) ? 0.085f : 0.12f) * wingBankLerpMult * gameSpeed;
     bankLerp = std::clamp(bankLerp, 0.0f, 1.0f);
     currentBank_ += (targetBank - currentBank_) * bankLerp;
 
@@ -1252,6 +2095,21 @@ void Player::LoadSettings(const std::string& filepath) {
                 colliderObject_->SetScale(colliderSize_);
             }
         }
+        if (j.contains("bodyColliderWidth")) {
+            bodyColliderWidth_ = j["bodyColliderWidth"];
+        }
+        if (j.contains("wingColliderSize")) {
+            auto arr = j["wingColliderSize"];
+            if (arr.is_array() && arr.size() == 3) {
+                wingColliderSize_ = { arr[0], arr[1], arr[2] };
+            }
+        }
+        if (j.contains("wingColliderOffset")) {
+            auto arr = j["wingColliderOffset"];
+            if (arr.is_array() && arr.size() == 3) {
+                wingColliderOffset_ = { arr[0], arr[1], arr[2] };
+            }
+        }
         if (j.contains("hp")) {
             hp_ = j["hp"];
         }
@@ -1282,12 +2140,13 @@ void Player::LoadSettings(const std::string& filepath) {
         file.close();
         
         if (object_) {
-            object_->SetModel(modelName_);
+            ApplyModularPartModels();
             object_->SetColor(color_);
             object_->SetEnvironmentCoefficient(reflection_ ? 1.0f : 0.0f);
             if (accessory_) {
                 accessory_->SetParent(object_.get());
             }
+            UpdateModularWingObjectsAndColliders(0.0f);
         }
     }
 }
@@ -1312,6 +2171,9 @@ void Player::SaveSettings(const std::string& filepath) {
     j["modelRotOffset"] = { modelRotOffset_.x, modelRotOffset_.y, modelRotOffset_.z };
     j["playerScale"] = { playerScale_.x, playerScale_.y, playerScale_.z };
     j["colliderSize"] = { colliderSize_.x, colliderSize_.y, colliderSize_.z };
+    j["bodyColliderWidth"] = bodyColliderWidth_;
+    j["wingColliderSize"] = { wingColliderSize_.x, wingColliderSize_.y, wingColliderSize_.z };
+    j["wingColliderOffset"] = { wingColliderOffset_.x, wingColliderOffset_.y, wingColliderOffset_.z };
     j["hp"] = hp_;
     j["maxHp"] = maxHp_;
     j["terrainKnockbackPower"] = terrainKnockbackPower_;
@@ -1367,28 +2229,79 @@ void Player::DrawImGuiContent() {
         ImGui::Checkbox("ダブルショット (Double Shot)", &isDoubleShot_);
 
         ImGui::Separator();
+        ImGui::Text("【翼破損＆モジュラーパーツ (Wing Damage)】");
+        auto wingStateName = [](WingState s) -> const char* {
+            switch (s) {
+            case WingState::Intact:  return "正常 (INTACT)";
+            case WingState::Damaged: return "損傷警告 (DAMAGED)";
+            case WingState::Broken:  return "破損 (BROKEN)";
+            default:                 return "UNKNOWN";
+            }
+        };
+        ImGui::Text("モデル構成: %s", isUsingModularParts_ ? "分割パーツ (body + wing_L/R)" : "単一フォールバック (player.obj)");
+        ImGui::Text("左翼: %s [HP %d/%d] | 右翼: %s [HP %d/%d]",
+            wingStateName(wings_[0].state), wings_[0].hp, WingSlot::kMaxHp,
+            wingStateName(wings_[1].state), wings_[1].hp, WingSlot::kMaxHp);
+        if (ImGui::Button("左翼ダメージ")) {
+            wings_[0].hitCooldown = 0.0f;
+            DamageWing(PlayerPart::LeftWing);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("右翼ダメージ")) {
+            wings_[1].hitCooldown = 0.0f;
+            DamageWing(PlayerPart::RightWing);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("両翼修復 (Repair)")) {
+            RepairWings();
+        }
+
+        ImGui::Spacing();
+        ImGui::Text("■ 翼・胴体コライダー調整 (Wing Collider)");
+        bool colliderChanged = false;
+        colliderChanged |= ImGui::DragFloat("胴体幅 (Body Width)", &bodyColliderWidth_, 0.05f, 0.2f, 6.0f, "%.2f");
+        colliderChanged |= ImGui::DragFloat3("翼サイズ (W / H / D)", &wingColliderSize_.x, 0.05f, 0.1f, 8.0f, "%.2f");
+        colliderChanged |= ImGui::DragFloat3("翼オフセット (X鏡像 / Y / Z)", &wingColliderOffset_.x, 0.05f, -5.0f, 5.0f, "%.2f");
+        if (colliderChanged) {
+            UpdateModularWingObjectsAndColliders(0.0f);
+        }
+        if (ImGui::Button("翼コライダー設定を保存 (Save JSON)")) {
+            SaveSettings("resources/json/player/player_settings.json");
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("再読込 (Reload JSON)")) {
+            LoadSettings("resources/json/player/player_settings.json");
+        }
+
+        ImGui::Separator();
         ImGui::Text("【メモリ武器システム (Memory System)】");
         const char* memNames[] = { "通常弾 (NONE)", "チャージ", "ボム", "拡散弾", "ファンネル", "サイバービット", "レーザー" };
         int currentTypeIdx = static_cast<int>(weaponManager_.GetCurrentType());
         if (currentTypeIdx >= 0 && currentTypeIdx < 7) {
             ImGui::Text("現在の形態: %s", memNames[currentTypeIdx]);
         }
+        if (pendingMemoryType_ != MemoryType::NONE) {
+            int pendingIdx = static_cast<int>(pendingMemoryType_);
+            if (pendingIdx >= 0 && pendingIdx < 7) {
+                ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "保持データ(翼修復で起動): %s", memNames[pendingIdx]);
+            }
+        }
         ImGui::Text("残弾 / 状態: %s", weaponManager_.GetAmmoText().c_str());
 
         if (ImGui::Button("通常弾に戻す (Purge)")) {
-            weaponManager_.PurgeMemory();
+            PurgeMemory();
         }
         ImGui::SameLine();
         if (ImGui::Button("ボム (BOMB)")) {
-            weaponManager_.EquipWeapon(MemoryType::BOMB);
+            EquipMemory(MemoryType::BOMB);
         }
         ImGui::SameLine();
         if (ImGui::Button("拡散弾 (SPREAD)")) {
-            weaponManager_.EquipWeapon(MemoryType::SPREAD);
+            EquipMemory(MemoryType::SPREAD);
         }
         ImGui::SameLine();
         if (ImGui::Button("サイバービット (CYBER_BIT)")) {
-            weaponManager_.EquipWeapon(MemoryType::CYBER_BIT);
+            EquipMemory(MemoryType::CYBER_BIT);
         }
     }
 

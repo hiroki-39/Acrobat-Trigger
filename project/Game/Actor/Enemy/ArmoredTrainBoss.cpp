@@ -332,6 +332,7 @@ void ArmoredTrainBoss::ResetChaseState() {
     targetDynamicLeadDistance_ = desiredLeadDistance_;
     isShortDistanceOpportunity_ = false;
     leadDistanceChangeTimer_ = 3.5f;
+    criticalParticles_.clear();
 }
 
 void ArmoredTrainBoss::Update(const Vector3& cameraPos, const Vector3& playerForward, float playerSpeed, Player* player, std::list<std::unique_ptr<EnemyBullet>>& enemyBullets, float gameSpeed) {

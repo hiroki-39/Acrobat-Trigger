@@ -144,7 +144,7 @@ void ChargeShotWeapon::Attack(Input* input,
                     if (len > 0.0001f) { dir.x /= len; dir.y /= len; dir.z /= len; }
                     else { dir = forwardVec; }
 
-                    float bSpeed = 12.0f + 4.0f * chargeRatio;
+                    float bSpeed = 7.5f + 2.5f * chargeRatio;
                     Vector3 vel = { dir.x * bSpeed, dir.y * bSpeed, dir.z * bSpeed };
 
                     auto bullet = std::make_unique<PlayerBullet>();

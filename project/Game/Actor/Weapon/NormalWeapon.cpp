@@ -11,7 +11,7 @@ void NormalWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     object3dCommon_ = object3dCommon;
     attackTimer_ = 0.0f;
     attackInterval_ = 15.0f;
-    bulletSpeed_ = 8.5f;
+    bulletSpeed_ = 5.5f;
 }
 
 void NormalWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& /*enemies*/, ArmoredTrainBoss* /*boss*/, Object3d* /*parentCamera*/) {

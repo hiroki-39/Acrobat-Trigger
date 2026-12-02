@@ -38,5 +38,5 @@ private:
     int maxAmmo_ = 10;
     float attackTimer_ = 0.0f;
     float attackInterval_ = 14.0f;
-    float bulletSpeed_ = 8.5f;
+    float bulletSpeed_ = 6.0f;
 };

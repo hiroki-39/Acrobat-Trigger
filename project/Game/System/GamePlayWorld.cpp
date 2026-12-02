@@ -694,8 +694,10 @@ void GamePlayWorld::Draw(const GamePlayWorldContext& ctx)
 		}
 	}
 
-	bool drawThruster = (!ctx.isStartCutscenePhase || ctx.openingSequence->IsThrusterReady() || (ctx.player && ctx.player->IsCutsceneBoosting())) && !ctx.isGameOverPhase;
-	bool drawWind = (ctx.isPlayingPhase || (ctx.isStartCutscenePhase && ctx.openingSequence->IsThrusterReady()));
+	bool isFinisherMovie = (ctx.bossFinisherSequence && ctx.bossFinisherSequence->IsMoviePhase());
+	bool isPlayerVisible = (ctx.player && ctx.player->IsVisible());
+	bool drawThruster = (!ctx.isStartCutscenePhase || ctx.openingSequence->IsThrusterReady() || (ctx.player && ctx.player->IsCutsceneBoosting())) && !ctx.isGameOverPhase && isPlayerVisible;
+	bool drawWind = ((ctx.isPlayingPhase && !isFinisherMovie) || (ctx.isStartCutscenePhase && ctx.openingSequence->IsThrusterReady()));
 	ctx.vfx->Draw(drawThruster, drawWind, object3dCommon);
 
 	// 地形コリジョンデバッグ描画（判定の計算が行われている部分のみ描画）
@@ -950,6 +952,7 @@ void GamePlayWorld::ResetActorsForRetry(
 	if (player)
 	{
 		player->SetDead(false);
+		player->PurgeMemory();
 		player->Heal(player->GetMaxHp());
 		player->ResetBoost();
 		player->ResetPosture();

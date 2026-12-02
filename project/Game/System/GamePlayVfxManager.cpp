@@ -192,16 +192,29 @@ void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, co
 				prismBuf[damagePrismCount_].World = world;
 				prismBuf[damagePrismCount_].WVP = world * vpMatrix;
 
-				// 警告色グラデーション（白閃光 → ネオンレッド → マゼンタ減衰）
 				Vector4 col;
-				if (r < 0.12f) {
-					col = { 1.4f, 1.4f, 1.5f, 1.0f };
-				} else if (r < 0.55f) {
-					float u = (r - 0.12f) / 0.43f;
-					col = { 1.55f - 0.15f * u, 0.10f, 0.25f + 0.50f * u, 0.95f };
+				if (it->isCyberCyan) {
+					// 翼破損サイバーグラデーション（白閃光 → ネオンシアン → ネオンマゼンタ減衰）
+					if (r < 0.14f) {
+						col = { 1.45f, 1.50f, 1.60f, 1.0f };
+					} else if (r < 0.58f) {
+						float u = (r - 0.14f) / 0.44f;
+						col = { 0.15f + 0.95f * u, 1.35f - 1.05f * u, 1.55f - 0.25f * u, 0.95f };
+					} else {
+						float u = (r - 0.58f) / 0.42f;
+						col = { 1.15f, 0.18f, 1.30f, 0.95f * (1.0f - u) };
+					}
 				} else {
-					float u = (r - 0.55f) / 0.45f;
-					col = { 1.40f, 0.04f, 0.75f, 0.95f * (1.0f - u) };
+					// 警告色グラデーション（白閃光 → ネオンレッド → マゼンタ減衰）
+					if (r < 0.12f) {
+						col = { 1.4f, 1.4f, 1.5f, 1.0f };
+					} else if (r < 0.55f) {
+						float u = (r - 0.12f) / 0.43f;
+						col = { 1.55f - 0.15f * u, 0.10f, 0.25f + 0.50f * u, 0.95f };
+					} else {
+						float u = (r - 0.55f) / 0.45f;
+						col = { 1.40f, 0.04f, 0.75f, 0.95f * (1.0f - u) };
+					}
 				}
 				prismBuf[damagePrismCount_].color = col;
 				++damagePrismCount_;
@@ -411,7 +424,7 @@ void GamePlayVfxManager::UpdatePlayerVfx(float dt, Player* player, Camera* activ
 
 		bool shouldEmitThruster = false;
 
-		if (!player->IsDead() && !isGameOver)
+		if (!player->IsDead() && !isGameOver && player->IsVisible())
 		{
 			if (isStartCutscene)
 			{
@@ -462,6 +475,13 @@ void GamePlayVfxManager::UpdatePlayerVfx(float dt, Player* player, Camera* activ
 		if (player->ConsumeDamageVfxTrigger(dmgHitPos))
 		{
 			SpawnPlayerDamageParticles(dmgHitPos);
+		}
+
+		// 翼の損傷・破損トリガー検出 → サイバー三角形プリズム＆スパーク発生
+		auto wingEvents = player->ConsumeWingVfxEvents();
+		for (const auto& ev : wingEvents)
+		{
+			SpawnWingBreakParticles(ev.position, ev.isBroken, ev.isContinuous);
 		}
 
 		UpdateEffects(dt, viewMatrix, projectionMatrix, billboardMatrix);
@@ -946,6 +966,68 @@ void GamePlayVfxManager::SpawnPlayerDamageParticles(const Vector3& hitPos)
 	}
 }
 
+void GamePlayVfxManager::SpawnWingBreakParticles(const Vector3& wingPos, bool isBroken, bool isContinuous)
+{
+	// 1. 翼の損傷・破損用 3D三角形プリズム破片の放出
+	const int prismCount = isContinuous ? (isBroken ? 3 : 2) : (isBroken ? 28 : 12);
+	for (int i = 0; i < prismCount; ++i)
+	{
+		if (damagePrisms_.size() >= kMaxDamagePrisms) break;
+		float phi = static_cast<float>(std::rand() % 628) * 0.01f;
+		float cosT = (static_cast<float>(std::rand() % 200) - 100.0f) * 0.01f;
+		float sinT = std::sqrtf((std::max)(0.0f, 1.0f - cosT * cosT));
+		Vector3 dir = { sinT * std::cosf(phi), cosT, sinT * std::sinf(phi) };
+
+		float baseSpd = isContinuous ? 4.0f : (isBroken ? 9.5f : 6.5f);
+		float varSpd = isContinuous ? 5.5f : (isBroken ? 14.0f : 9.0f);
+		float spd = baseSpd + (static_cast<float>(std::rand() % 100) / 100.0f) * varSpd;
+
+		DamagePrismParticle dp;
+		dp.position = wingPos + dir * (isContinuous ? 0.25f : 0.45f);
+		dp.velocity = dir * spd;
+		dp.rotation = {
+			static_cast<float>(std::rand() % 628) * 0.01f,
+			static_cast<float>(std::rand() % 628) * 0.01f,
+			static_cast<float>(std::rand() % 628) * 0.01f,
+		};
+		dp.rotSpeed = {
+			((std::rand() % 100) - 50) * 0.42f,
+			((std::rand() % 100) - 50) * 0.42f,
+			((std::rand() % 100) - 50) * 0.42f,
+		};
+		float minSc = isContinuous ? 0.10f : (isBroken ? 0.18f : 0.13f);
+		float varSc = isContinuous ? 0.08f : (isBroken ? 0.16f : 0.10f);
+		dp.scale = minSc + (static_cast<float>(std::rand() % 100) / 100.0f) * varSc;
+		dp.life = 0.0f;
+		dp.maxLife = (isBroken && !isContinuous)
+			? (0.38f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.22f)
+			: (0.22f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.12f);
+		// 翼破損の約70%をサイバーシアン→マゼンタ、残りをネオンレッド警告色に混合
+		dp.isCyberCyan = isBroken ? ((i % 3) != 0) : ((i % 2) == 0);
+		damagePrisms_.push_back(dp);
+	}
+
+	// 2. 横長デジタルスパークの放出（継続放出時は控えめに）
+	const int sparkCount = isContinuous ? (isBroken ? 1 : 0) : (isBroken ? 8 : 4);
+	for (int i = 0; i < sparkCount; ++i)
+	{
+		if (damageSparks_.size() >= kMaxDamageSparks) break;
+		float sign = (i % 2 == 0) ? 1.0f : -1.0f;
+		DamageLineSpark sp;
+		sp.position = {
+			wingPos.x + sign * 0.25f,
+			wingPos.y + ((std::rand() % 100) - 50) * 0.02f,
+			wingPos.z + ((std::rand() % 100) - 50) * 0.02f
+		};
+		sp.velocity = { sign * (8.0f + (std::rand() % 12)), ((std::rand() % 100) - 50) * 0.06f, 0.0f };
+		sp.startScale = { (isBroken ? 1.5f : 1.0f) + (std::rand() % 5) * 0.15f, 0.08f, 1.0f };
+		sp.endScale = { isBroken ? 2.4f : 1.7f, 0.02f, 1.0f };
+		sp.life = 0.0f;
+		sp.maxLife = isBroken ? 0.25f : 0.18f;
+		damageSparks_.push_back(sp);
+	}
+}
+
 void GamePlayVfxManager::UpdatePostProcessEffects(PostProcess* pp, bool isBoosting, bool& isJustDodgeActive, float& justDodgeTimer, float justDodgeMaxTime, float damagePulse, float hpRatio, float dt)
 {
 	if (isBoosting)
@@ -1023,14 +1105,18 @@ void GamePlayVfxManager::UpdatePostProcessEffects(PostProcess* pp, bool isBoosti
 
 void GamePlayVfxManager::ResetPostProcess(PostProcess* pp)
 {
+	lowHpPulsePhase_ = 0.0f;
 	if (!pp) return;
 	pp->SetEffectActive("Grayscale", false);
-	pp->GetData()->damagePulse = 0.0f;
-	pp->GetData()->lowHpIntensity = 0.0f;
 	pp->SetEffectActive("Vignetting", false);
+	pp->SetEffectActive("RadialBlur", false);
 	pp->SetEffectActive("Random(Glitch)", false);
 	if (auto* d = pp->GetData())
 	{
+		d->damagePulse = 0.0f;
+		d->lowHpIntensity = 0.0f;
+		d->radialBlurIntensity = 0.0f;
+		d->vignetteIntensity = 0.0f;
 		d->glitchStrength = 0.0f;
 		d->noiseStrength = 0.0f;
 	}

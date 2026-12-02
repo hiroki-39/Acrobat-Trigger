@@ -205,6 +205,12 @@ void BossFinisherSequence::StartSequence(ArmoredTrainBoss* boss, Player* player)
     boss_ = boss;
     player_ = player;
 
+    // 処刑シーン突入時：戦闘中に残っていたパーティクル・武器VFX・残像・ポストエフェクトを一掃
+    player->ClearVisualEffects();
+    if (onClearCombatVfx_) {
+        onClearCombatVfx_();
+    }
+
     // 自機を処刑モードに移行（通常弾や通常特殊弾の誤発射を遮断、発射までは移動可能）
     player->SetExecutionMode(true);
     player->SetEnableInput(true);
@@ -524,6 +530,12 @@ void BossFinisherSequence::UpdatePhase2AutoLockOn(float dt, ArmoredTrainBoss* bo
 void BossFinisherSequence::FireExecutionMissiles(Player* player) {
     missiles_.clear();
     if (!player) return;
+
+    // 処刑ムービー突入直前：待機フェーズ中に出たパーティクル・スラスター・武器VFXを完全消去
+    player->ClearVisualEffects();
+    if (onClearCombatVfx_) {
+        onClearCombatVfx_();
+    }
 
     // 処刑ミサイル発射と同時にムービー突入：プレイヤーの操作をロックし、ミサイル発射シーンでは非表示にする
     // カメラワークが発射位置によってブレないよう、常に「画面中央の少し上」({0, 1.5, 0})を基準位置として固定する

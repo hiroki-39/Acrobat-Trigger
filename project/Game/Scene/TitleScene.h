@@ -32,6 +32,7 @@ private:
     float debugCameraMoveSpeed_ = 10.0f;
     std::unique_ptr<Skybox> skybox_;
     std::unique_ptr<Object3d> playerObj_;
+    std::vector<std::unique_ptr<Object3d>> playerSubParts_; // 分割パーツ（左右翼・通常武器・左右翼端）
 
     // パーティクルエフェクト（スラスターブースト・スピードライン）
     PlayerThrusterVfx playerThrusterVfx_;

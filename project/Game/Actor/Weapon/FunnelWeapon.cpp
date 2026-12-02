@@ -425,7 +425,7 @@ void FunnelWeapon::Attack(Input* input,
                           float /*gameSpeed*/) {
     // 1. ファンネルが放ったビームの実体化（敵へ向かって飛ぶ高精度レーザー）
     if (!pendingBulletMuzzles_.empty()) {
-        float fSpeed = 13.0f; // 高速で敵に着弾
+        float fSpeed = 7.5f; // 視認性と着弾のテンポを両立したファンネル弾速
         for (size_t i = 0; i < pendingBulletMuzzles_.size(); ++i) {
             Vector3 mPos = pendingBulletMuzzles_[i];
             Vector3 dir = pendingBulletDirs_[i];
@@ -469,7 +469,7 @@ void FunnelWeapon::Attack(Input* input,
             if (len > 0.0001f) { dir.x /= len; dir.y /= len; dir.z /= len; }
             else { dir = forwardVec; }
 
-            float bSpeed = 9.5f;
+            float bSpeed = owner_->GetBulletSpeed();
             Vector3 vel = { dir.x * bSpeed, dir.y * bSpeed, dir.z * bSpeed };
 
             auto bullet = std::make_unique<PlayerBullet>();

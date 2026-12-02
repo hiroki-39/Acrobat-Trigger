@@ -81,6 +81,11 @@ public:
 	void SpawnPlayerDamageParticles(const Vector3& hitPos);
 
 	/// <summary>
+	/// プレイヤー翼損傷・破損時の3D三角形プリズム＆デジタルスパーク粒子を生成
+	/// </summary>
+	void SpawnWingBreakParticles(const Vector3& wingPos, bool isBroken, bool isContinuous = false);
+
+	/// <summary>
 	/// ブースト時のRadialBlur・ジャスト回避時のVignette/Grayscale・サイバーパンク被弾＆低HPポストプロセスを更新
 	/// </summary>
 	void UpdatePostProcessEffects(class PostProcess* pp, bool isBoosting, bool& isJustDodgeActive, float& justDodgeTimer, float justDodgeMaxTime, float damagePulse = 0.0f, float hpRatio = 1.0f, float dt = 1.0f / 60.0f);
@@ -132,7 +137,7 @@ private:
 
 	std::vector<VoxelHitParticle> voxelHitParticles_;
 
-	// プレイヤー被弾時 3D三角形プリズム＆横長デジタルスパーク
+	// プレイヤー被弾時・翼破損時 3D三角形プリズム＆横長デジタルスパーク
 	struct DamagePrismParticle
 	{
 		Vector3 position;
@@ -142,6 +147,7 @@ private:
 		float scale = 0.18f;
 		float life = 0.0f;
 		float maxLife = 0.30f;
+		bool isCyberCyan = false; // true: シアン→マゼンタのサイバー翼破損グラデーション
 	};
 	struct DamageLineSpark
 	{
@@ -152,8 +158,8 @@ private:
 		float life = 0.0f;
 		float maxLife = 0.22f;
 	};
-	static constexpr uint32_t kMaxDamagePrisms = 64;
-	static constexpr uint32_t kMaxDamageSparks = 32;
+	static constexpr uint32_t kMaxDamagePrisms = 128;
+	static constexpr uint32_t kMaxDamageSparks = 48;
 	ParticleRenderer damagePrismRenderer_;
 	ParticleRenderer damageSparkRenderer_;
 	std::vector<DamagePrismParticle> damagePrisms_;

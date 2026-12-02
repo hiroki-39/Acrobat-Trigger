@@ -20,6 +20,41 @@ public:
         MISSILE
     };
 
+    /// <summary>
+    /// 自機の部位識別子（部位別OBB判定・翼破損・将来の武器パーツ換装で共通利用）
+    /// </summary>
+    enum class PlayerPart {
+        Body = 0,
+        LeftWing,
+        RightWing
+    };
+
+    /// <summary>
+    /// 翼の破損状態（2段階：正常 → 1回ヒットで損傷警告 → 2回ヒットで破損）
+    /// </summary>
+    enum class WingState {
+        Intact = 0,
+        Damaged,
+        Broken
+    };
+
+    /// <summary>
+    /// 部位別のワールド空間OBB情報
+    /// </summary>
+    struct PartOBB {
+        PlayerPart part = PlayerPart::Body;
+        OBB obb{};
+    };
+
+    /// <summary>
+    /// 翼の損傷・破損に伴う三角プリズムVFX発生リクエスト
+    /// </summary>
+    struct WingVfxEvent {
+        Vector3 position = { 0.0f, 0.0f, 0.0f };
+        bool isBroken = false;     // true: 翼破損バースト / false: 損傷ヒット
+        bool isContinuous = false; // true: 損傷・破損部の継続的な小プリズム放出
+    };
+
     
     
     
@@ -166,6 +201,7 @@ public:
                 colliderObject_->SetRotationQuaternion(object_->GetRotationQuaternion());
                 colliderObject_->Update();
             }
+            UpdateModularWingObjectsAndColliders(0.0f);
             for (int i = 0; i < 4; ++i) { 
                 if (mountedMissiles_[i]) mountedMissiles_[i]->Update();
                 if (lockOnReticles_[i]) lockOnReticles_[i]->Update();
@@ -204,9 +240,11 @@ public:
 
     WeaponManager* GetWeaponManager() { return &weaponManager_; }
     const WeaponManager* GetWeaponManager() const { return &weaponManager_; }
-    void EquipMemory(MemoryType type) { weaponManager_.EquipWeapon(type); }
-    void PurgeMemory() { weaponManager_.PurgeMemory(); }
+    void EquipMemory(MemoryType type);
+    void PurgeMemory();
     MemoryType GetEquippedMemoryType() const { return weaponManager_.GetCurrentType(); }
+    MemoryType GetPendingMemoryType() const { return pendingMemoryType_; }
+    bool HasPendingMemory() const { return pendingMemoryType_ != MemoryType::NONE; }
     int GetWeaponAmmo() const { return weaponManager_.GetAmmo(); }
     int GetWeaponMaxAmmo() const { return weaponManager_.GetMaxAmmo(); }
     std::vector<LockOnTargetHUD> GetLockOnTargets() const { return weaponManager_.GetLockOnTargets(); }
@@ -230,8 +268,8 @@ public:
     float GetLockOnMaxDistance() const { return lockOnMaxDistance_; }
     void SetLockOnMaxDistance(float dist) { lockOnMaxDistance_ = dist; }
 
-    void SetColor(const Vector4& color) { if (object_) object_->SetColor(color); }
-    void SetSelectLightings(int32_t mode) { if (object_) object_->SetSelectLightings(mode); }
+    void SetColor(const Vector4& color);
+    void SetSelectLightings(int32_t mode);
 
     bool IsBoosting() const { return isBoosting_ || isCutsceneBoosting_; }
     void SetCutsceneBoosting(bool boosting) { isCutsceneBoosting_ = boosting; }
@@ -253,16 +291,44 @@ public:
     }
 
     void OnCollision(const Vector3* hitPos = nullptr);
-    bool OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera = nullptr, const Vector3* hitPoint = nullptr);
+    bool OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera = nullptr, const Vector3* hitPoint = nullptr, PlayerPart hitPart = PlayerPart::Body);
     OBB GetWorldOBB() const;
-    void SetColliderColor(const Vector4& color) {
-        if (colliderObject_ && colliderObject_->GetModel()) {
-            colliderObject_->GetModel()->SetColor(color);
-        }
-    }
+    OBB GetPartWorldOBB(PlayerPart part) const;
+    std::vector<PartOBB> GetActivePartOBBs() const;
+    void SetColliderColor(const Vector4& color);
     float GetTerrainCollisionRadius() const { return terrainCollisionRadius_; }
     void SetTerrainCollisionRadius(float radius) { terrainCollisionRadius_ = radius; }
-    void Heal(int amount) { hp_ += amount; if (hp_ > maxHp_) hp_ = maxHp_; }
+    void Heal(int amount) { hp_ += amount; if (hp_ > maxHp_) hp_ = maxHp_; RepairWings(); }
+
+    // -------------------------------------------------------------
+    // モジュラーパーツ構造（将来の武器換装＆翼破損ギミック共通基盤）
+    // -------------------------------------------------------------
+    void SetModularPartModels(const std::string& bodyModel, const std::string& leftWingModel, const std::string& rightWingModel);
+    void SetWingModels(const std::string& leftWingModel, const std::string& rightWingModel);
+    void SetWeaponAttachmentModels(const std::string& bodyWeaponModel, const std::string& leftTipModel, const std::string& rightTipModel);
+    bool IsUsingModularParts() const { return isUsingModularParts_; }
+
+    // 翼ダメージ・破損・修復API
+    bool DamageWing(PlayerPart wingPart, const Vector3* hitPos = nullptr);
+    void RepairWings();
+    WingState GetLeftWingState() const { return wings_[0].state; }
+    WingState GetRightWingState() const { return wings_[1].state; }
+    int GetLeftWingHp() const { return wings_[0].hp; }
+    int GetRightWingHp() const { return wings_[1].hp; }
+    bool IsLeftWingBroken() const { return wings_[0].state == WingState::Broken; }
+    bool IsRightWingBroken() const { return wings_[1].state == WingState::Broken; }
+    bool HasBrokenWing() const { return IsLeftWingBroken() || IsRightWingBroken(); }
+    int GetBrokenWingCount() const {
+        int c = 0;
+        if (wings_[0].state == WingState::Broken) ++c;
+        if (wings_[1].state == WingState::Broken) ++c;
+        return c;
+    }
+    std::vector<WingVfxEvent> ConsumeWingVfxEvents() {
+        std::vector<WingVfxEvent> events = std::move(pendingWingVfxEvents_);
+        pendingWingVfxEvents_.clear();
+        return events;
+    }
     void PowerUp();
     void SetPowerUpLevel(int level);
     int GetPowerUpLevel() const { return powerUpLevel_; }
@@ -276,6 +342,7 @@ public:
     float GetDamagePulseRatio() const { return std::clamp(damageEffectTimer_ / 0.35f, 0.0f, 1.0f); }
     float GetDamageFlashRatio() const { return std::clamp(damageFlashTimer_ / 0.15f, 0.0f, 1.0f); }
     float GetCameraPunchRoll() const { return cameraPunchAngle_; }
+    void ClearVisualEffects();
     bool ConsumeDamageVfxTrigger(Vector3& outHitPos) {
         if (hasPendingDamageVfx_) {
             outHitPos = pendingDamageHitPos_;
@@ -392,6 +459,51 @@ private:
     void UpdateGroundMarker();
     void UpdateVerniers(float gameSpeed);
     void UpdateRollAfterImages(float gameSpeed, Object3d* parentCamera);
+    void InitializeModularParts();
+    void ApplyModularPartModels();
+    void SyncWeaponPartModels();
+    void UpdateModularWingObjectsAndColliders(float gameSpeed);
+    Vector3 GetWingRootWorldPosition(int wingIndex) const;
+    void GetPartLocalBox(PlayerPart part, Vector3& outLocalOffset, Vector3& outSize) const;
+
+    // -------------------------------------------------------------
+    // 翼パーツ＆武器換装スロット管理（0: 左翼, 1: 右翼）
+    // 親子階層: 本体(object_) -> 胴体武器(bodyWeaponObject_) / 左右翼(modelObject) -> 左右翼端(tipModelObject)
+    // -------------------------------------------------------------
+    struct WingSlot {
+        static constexpr int kMaxHp = 2;
+        WingState state = WingState::Intact;
+        int hp = kMaxHp;
+        float hitCooldown = 0.0f;      // 連続フレームでの多重ダメージ防止（フレーム）
+        float breakAnimTimer = 0.0f;   // 破損直後のワイヤーフレーム強調演出タイマー（秒）
+        float damageFlashTimer = 0.0f; // 損傷・破損直後の警告フラッシュタイマー（秒）
+        float glitchPhase = 0.0f;      // ワイヤーフレーム明滅・グリッチ位相
+        float prismEmitTimer = 0.0f;   // 継続三角プリズム放出タイマー（秒）
+        std::unique_ptr<Object3d> modelObject = nullptr;         // 通常翼モデル（胴体の子）
+        std::unique_ptr<Object3d> tipModelObject = nullptr;      // 翼端パーツ（翼の子・武器交換で差し替え）
+        std::unique_ptr<Object3d> wireframeObject = nullptr;     // 破損時ワイヤーフレーム演出用（翼本体）
+        std::unique_ptr<Object3d> tipWireframeObject = nullptr;  // 破損時ワイヤーフレーム演出用（翼端パーツ）
+        std::unique_ptr<Object3d> colliderObject = nullptr;      // デバッグ用翼OBB可視化
+        bool hasDedicatedModel = false; // 専用翼.objがロードされているか
+        bool hasTipModel = false;       // 翼端パーツ.objがロードされているか
+    };
+    std::array<WingSlot, 2> wings_;
+    std::unique_ptr<Object3d> bodyWeaponObject_ = nullptr; // 胴体武器パーツ（胴体の子・武器交換で差し替え）
+    bool hasBodyWeaponModel_ = false;
+    std::string bodyPartModelName_ = "player_body.obj";
+    std::string leftWingModelName_ = "player_wing_L.obj";
+    std::string rightWingModelName_ = "player_wing_R.obj";
+    std::string bodyWeaponModelName_ = "player_weapon.obj";
+    std::string leftWingTipModelName_ = "player_wing_tip_L.obj";
+    std::string rightWingTipModelName_ = "player_wing_tip_R.obj";
+    bool isUsingModularParts_ = false; // 胴体＋左右翼の3パーツが揃っている場合 true
+    float bodyColliderWidth_ = 1.3f;   // 胴体OBBの横幅
+    Vector3 wingColliderSize_ = { 1.1f, 0.85f, 2.38f };   // 左右翼OBBのサイズ (幅X, 厚みY, 奥行Z)
+    Vector3 wingColliderOffset_ = { 1.2f, 0.0f, -0.2f };  // 左右翼OBBのローカル位置オフセット (Xは左翼で反転)
+    float wingInstabilityPhase_ = 0.0f; // 翼破損時の機体不安定揺れ位相
+    MemoryType pendingMemoryType_ = MemoryType::NONE; // 翼破損中に拾ったメモリ（データ保持のみ、修復時に自動装備）
+    MemoryType lastAppliedWeaponModelType_ = MemoryType::NONE; // 武器モデル同期キャッシュ
+    std::vector<WingVfxEvent> pendingWingVfxEvents_;
 
     Object3dCommon* object3dCommon_ = nullptr; 
     Input* input_ = nullptr;
@@ -417,7 +529,7 @@ private:
     float targetLimitYMin_ = -4.0f;
     float targetLimitYMax_ = 20.0f;
     float followSpeed_ = 0.12f;
-    float bulletSpeed_ = 8.5f; // 偏差撃ち解消のため高速化 (8.5m/フレーム)
+    float bulletSpeed_ = 5.5f; // 視認性と当てやすさのバランスを取った弾速 (5.5m/フレーム)
     float terrainKnockbackPower_ = 0.35f; // 壁・地面に当たった時の反発速度
     float terrainPushMargin_ = 0.05f;     // めり込み押し戻しマージン
     float terrainCollisionRadius_ = 0.8f; // 地形・障害物との衝突判定球の半径

@@ -14,7 +14,7 @@ void SpreadWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     maxAmmo_ = 10;
     attackTimer_ = 0.0f;
     attackInterval_ = 10.0f; // 小気味よい連射テンポ（秒間6射）
-    bulletSpeed_ = 9.5f;
+    bulletSpeed_ = 6.0f;
 }
 
 void SpreadWeapon::Reset() {

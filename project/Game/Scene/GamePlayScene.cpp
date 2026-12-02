@@ -159,7 +159,12 @@ void GamePlayScene::Initialize()
 
 	gameOverSequence_.Reset(false);
 	demoController_.ResetCycle();
-	if (player_) { player_->SetVisible(true); }
+	vfx_.ClearAll();
+	vfx_.ResetPostProcess(EngineServices::GetInstance()->GetPostProcess());
+	if (player_) {
+		player_->ClearVisualEffects();
+		player_->SetVisible(true);
+	}
 
 	StartOpeningCutscene();
 	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
@@ -173,6 +178,16 @@ void GamePlayScene::Initialize()
 		bossFinisherSequence_->SetTerrainObjects(&modelInstances);
 		bossFinisherSequence_->SetOnVoxelHit([this](const Vector3& pos, int count, float minSz, float maxSz) {
 			vfx_.SpawnVoxelHitParticles(pos, activeCamera_, count, minSz, maxSz);
+		});
+		bossFinisherSequence_->SetOnClearCombatVfx([this]() {
+			enemyBullets_.clear();
+			vfx_.ClearAll();
+			vfx_.ResetPostProcess(EngineServices::GetInstance()->GetPostProcess());
+			isJustDodgeActive_ = false;
+			justDodgeTimer_ = 0.0f;
+			if (player_) {
+				player_->ClearVisualEffects();
+			}
 		});
 		bossFinisherSequence_->Reset(player_.get());
 	}
@@ -232,10 +247,24 @@ void GamePlayScene::SeamlessResetForRetry()
 {
 	bullets_.clear();
 	missiles_.clear();
+	enemyBullets_.clear();
 	hud_.ClearScorePopups();
 	openingSequence_.ClearShards();
 	vfx_.ClearAll();
+	vfx_.ResetPostProcess(EngineServices::GetInstance()->GetPostProcess());
+	isJustDodgeActive_ = false;
+	justDodgeTimer_ = 0.0f;
+	cameraShakeTimer_ = 0.0f;
+	enemyKillShakeFrames_ = 0;
 	gameOverSequence_.Reset(true);
+	if (bossFinisherSequence_)
+	{
+		bossFinisherSequence_->Reset(player_.get());
+	}
+	if (player_)
+	{
+		player_->ClearVisualEffects();
+	}
 
 	enemies_.clear();
 	obstacles_.clear();
@@ -774,6 +803,16 @@ BossBattleContext GamePlayScene::BuildBossBattleContext()
 	ctx.bossElapsedTime = &bossElapsedTime_;
 	ctx.onGameOver = [this]() { if (GetGamePhase() == GamePhase::PLAYING) StartGameOverSequence(); };
 	ctx.onClear = [this]() { StartClearSequence(); };
+	ctx.onFinisherStart = [this]() {
+		enemyBullets_.clear();
+		vfx_.ClearAll();
+		vfx_.ResetPostProcess(EngineServices::GetInstance()->GetPostProcess());
+		isJustDodgeActive_ = false;
+		justDodgeTimer_ = 0.0f;
+		if (player_) {
+			player_->ClearVisualEffects();
+		}
+	};
 	return ctx;
 }
 
