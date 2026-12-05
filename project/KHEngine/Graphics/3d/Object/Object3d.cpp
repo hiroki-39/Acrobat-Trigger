@@ -557,6 +557,7 @@ void Object3d::EnsureTriangles() const {
 			wMat = Matrix4x4::Multiply(wMat, parent_->GetmatWorld());
 		}
 		triangles_ = model->GetWorldTriangles(wMat);
+
 		if (!triangles_.empty()) {
 			hasMeshCollider_ = true;
 			broadAABB_.min = { 1e9f, 1e9f, 1e9f };
@@ -701,6 +702,7 @@ bool Object3d::CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult,
 	return false;
 }
 
+// 指定した (x, z) 座標から startY より下方向へレイを飛ばし、最も高い地面の高さ(outGroundY)と法線(outNormal)を取得する
 bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Vector3* outNormal) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();

@@ -57,5 +57,26 @@
         1.0,
         0.20000000298023224,
         1.1299999952316284
-    ]
+    ],
+    "wingShortVfx": {
+        "backSpeed": 1.2000000476837158,
+        "doubleShortChance": 0.5,
+        "drag": 4.199999809265137,
+        "emitCount": 5,
+        "lifeMax": 0.20000000298023224,
+        "lifeMin": 0.09000000357627869,
+        "playerFollowRate": 1.0,
+        "scaleMax": 0.15000000596046448,
+        "scaleMin": 0.07999999821186066,
+        "shortIntervalMax": 1.850000023841858,
+        "shortIntervalMin": 0.6499999761581421,
+        "sparkCount": 5,
+        "sparkLength": 0.8999999761581421,
+        "sparkLife": 0.10999999940395355,
+        "spawnAreaDepth": 1.0,
+        "spawnAreaHeight": 0.09000000357627869,
+        "spawnAreaWidth": 0.699999988079071,
+        "spawnOffsetX": 0.4099999964237213,
+        "spreadSpeed": 3.0
+    }
 }

@@ -9,6 +9,7 @@ TerrainCollisionDebugger* TerrainCollisionDebugger::GetInstance() {
     return &instance;
 }
 
+// デバッグ描画用のGPUリソース（動的頂点バッファ・定数バッファ）と接触点/法線マーカーを初期化
 void TerrainCollisionDebugger::Initialize(DirectXCommon* dxCommon, Object3dCommon* object3dCommon) {
     dxCommon_ = dxCommon;
     object3dCommon_ = object3dCommon;
@@ -53,6 +54,7 @@ void TerrainCollisionDebugger::Initialize(DirectXCommon* dxCommon, Object3dCommo
     normalVectorCylinder_->SetEnableLighting(false);
 }
 
+// 1フレーム分の集計カウンタと三角形リストをリセット（判定ループ開始前に呼ぶ）
 void TerrainCollisionDebugger::BeginFrame() {
     totalStageTriangles_ = 0;
     totalTestedTriangles_ = 0;
@@ -66,6 +68,7 @@ void TerrainCollisionDebugger::BeginFrame() {
     }
 }
 
+// 1オブジェクト分のメッシュ判定結果（総ポリゴン数・Mid-Phase通過三角形・衝突三角形・衝突詳細）を集計
 void TerrainCollisionDebugger::RecordCollisionCheck(
     int modelTotalTriangles,
     const std::vector<Triangle>& testedTriangles,
@@ -96,7 +99,8 @@ void TerrainCollisionDebugger::RecordCollisionCheck(
     if (result && result->isHit) {
         isHitThisFrame_ = true;
         lastHitResult_ = *result;
-        hitHoldTimer_ = 0.5f; // ヒット時は半秒間マーカーを保持して視認しやすくする
+        // ヒット時は半秒間マーカーを保持して視認しやすくする
+        hitHoldTimer_ = 0.5f; 
     }
 }
 
@@ -104,6 +108,7 @@ void TerrainCollisionDebugger::EndFrame() {
     // 必要に応じた集計後処理
 }
 
+// 記録された検査対象ポリゴン（黄）・激突ポリゴン（赤）をワイヤーフレーム描画し、接触点球と押し戻し法線矢印を表示
 void TerrainCollisionDebugger::Draw(Camera* camera) {
     if (!isDebugEnabled_ || !camera || !dxCommon_ || !object3dCommon_) return;
 
@@ -189,6 +194,7 @@ void TerrainCollisionDebugger::Draw(Camera* camera) {
     }
 }
 
+// ImGui上に総ポリゴン数・SAT精密判定数・カリング削減率(%)・めり込み深さ・法線ベクトルをリアルタイム表示
 void TerrainCollisionDebugger::DrawImGui() {
     if (!showImGuiMonitor_) return;
     if (!ImGui::GetCurrentContext() || ImGui::GetFrameCount() <= 0) return;

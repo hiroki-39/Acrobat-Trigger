@@ -178,6 +178,11 @@ void Player::ClearVisualEffects() {
     isDamageFlashing_ = false;
     hasPendingDamageVfx_ = false;
     pendingWingVfxEvents_.clear();
+    pendingWeaponTransformEvents_.clear();
+    weaponTransformAnim_.active = false;
+    weaponTransformAnim_.hasSwitchedModel = false;
+    weaponTransformAnim_.timer = 0.0f;
+    weaponTransformAnim_.emitAccum = 0.0f;
     invincibilityTimer_ = 0.0f;
     isRolling_ = false;
     rollTimer_ = 0.0f;
@@ -789,6 +794,40 @@ void Player::SyncWeaponPartModels() {
     SetWeaponAttachmentModels(bodyWeapon, leftTip, rightTip);
 }
 
+Vector4 Player::GetMemoryWeaponColor(MemoryType type) const {
+    switch (type) {
+    case MemoryType::CYBER_BIT:   return { 1.0f, 0.65f, 0.12f, 1.0f }; // エレクトリックオレンジ
+    case MemoryType::CHARGE_SHOT: return { 1.0f, 0.95f, 0.15f, 1.0f }; // ネオンイエロー
+    case MemoryType::BOMB:        return { 1.0f, 0.20f, 0.20f, 1.0f }; // ネオンレッド
+    case MemoryType::SPREAD:      return { 0.20f, 1.0f, 0.35f, 1.0f }; // ネオングリーン
+    case MemoryType::FUNNEL:      return { 0.90f, 0.20f, 1.0f, 1.0f }; // ネオンマゼンタ
+    case MemoryType::LASER_BEAM:  return { 0.20f, 0.60f, 1.0f, 1.0f }; // ディープブルー
+    case MemoryType::NONE:
+    default:                      return color_;
+    }
+}
+
+void Player::StartWeaponTransformAnim(MemoryType targetType) {
+    weaponTransformAnim_.active = true;
+    weaponTransformAnim_.hasSwitchedModel = false;
+    weaponTransformAnim_.timer = 0.0f;
+    weaponTransformAnim_.emitAccum = 0.0f;
+    weaponTransformAnim_.targetType = targetType;
+
+    // 開始直後に最初の包み込みパーティクルを即発生させる
+    WeaponTransformVfxEvent ev;
+    ev.bodyWeaponPos = GetWorldPosition();
+    ev.leftTipPos = GetLeftWingPosition();
+    ev.rightTipPos = GetRightWingPosition();
+    ev.rightAxis = GetWorldRight();
+    ev.upAxis = GetWorldUp();
+    ev.forwardAxis = GetWorldForward();
+    ev.targetColor = GetMemoryWeaponColor(targetType);
+    ev.progress = 0.0f;
+    ev.isSwitchBurst = false;
+    pendingWeaponTransformEvents_.push_back(ev);
+}
+
 void Player::EquipMemory(MemoryType type) {
     if (type == MemoryType::NONE) {
         PurgeMemory();
@@ -803,12 +842,15 @@ void Player::EquipMemory(MemoryType type) {
 
     pendingMemoryType_ = MemoryType::NONE;
     weaponManager_.EquipWeapon(type);
-    SyncWeaponPartModels();
+    // 即座にモデルを変えず、旧モデル白熱→パーティクル包み込み＆移動→新モデル切替演出を開始
+    StartWeaponTransformAnim(type);
 }
 
 void Player::PurgeMemory() {
     weaponManager_.PurgeMemory();
     pendingMemoryType_ = MemoryType::NONE;
+    weaponTransformAnim_.active = false;
+    weaponTransformAnim_.hasSwitchedModel = false;
     SyncWeaponPartModels();
 }
 
@@ -848,13 +890,18 @@ bool Player::DamageWing(PlayerPart wingPart, const Vector3* hitPos) {
         w.state = WingState::Broken;
         w.breakAnimTimer = 1.4f;
         w.damageFlashTimer = 0.65f;
-        w.prismEmitTimer = 0.0f;
-        pendingWingVfxEvents_.push_back({ fxPos, true, false });
+        w.prismEmitTimer = 0.45f; // 初期バーストの余韻後に最初のショート放電が入る
+        w.shortFlashTimer = 0.25f;
+        w.pendingBurstShorts = 1;
+        float wingSign = (idx == 0) ? -1.0f : 1.0f;
+        pendingWingVfxEvents_.push_back({ fxPos, GetWorldRight(), GetWorldForward(), wingSign, true, false, wingBreakVfxParams_ });
 
         // メモリ武器を装備していた場合、翼破損の衝撃でメモリ効果を喪失（通常弾へ強制パージ）
         if (weaponManager_.GetCurrentType() != MemoryType::NONE || pendingMemoryType_ != MemoryType::NONE) {
             weaponManager_.PurgeMemory();
             pendingMemoryType_ = MemoryType::NONE;
+            weaponTransformAnim_.active = false;
+            weaponTransformAnim_.hasSwitchedModel = false;
             SyncWeaponPartModels();
         }
 
@@ -878,6 +925,8 @@ void Player::RepairWings() {
         w.breakAnimTimer = 0.0f;
         w.damageFlashTimer = 0.0f;
         w.prismEmitTimer = 0.0f;
+        w.shortFlashTimer = 0.0f;
+        w.pendingBurstShorts = 0;
         if (w.modelObject) {
             w.modelObject->SetColor(color_);
         }
@@ -886,14 +935,15 @@ void Player::RepairWings() {
         }
     }
 
-    // 翼破損中に拾ってデータ保持していたメモリがあれば、翼修復と同時に自動起動する
+    // 翼破損中に拾ってデータ保持していたメモリがあれば、翼修復と同時に換装演出付きで自動起動する
     if (pendingMemoryType_ != MemoryType::NONE) {
         MemoryType toEquip = pendingMemoryType_;
         pendingMemoryType_ = MemoryType::NONE;
         weaponManager_.EquipWeapon(toEquip);
+        StartWeaponTransformAnim(toEquip);
+    } else {
+        SyncWeaponPartModels();
     }
-
-    SyncWeaponPartModels();
     UpdateModularWingObjectsAndColliders(0.0f);
 }
 
@@ -950,16 +1000,67 @@ void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
     // 装備中メモリ武器に対応する発光カラー（モデルが変化する胴体武器・左右翼端のみに適用）
     MemoryType activeMemType = weaponManager_.GetCurrentType();
     bool hasMemoryColor = (activeMemType != MemoryType::NONE);
-    Vector4 memoryWeaponColor = color_;
-    switch (activeMemType) {
-    case MemoryType::CYBER_BIT:   memoryWeaponColor = { 1.0f, 0.65f, 0.12f, 1.0f }; break; // エレクトリックオレンジ
-    case MemoryType::CHARGE_SHOT: memoryWeaponColor = { 1.0f, 0.95f, 0.15f, 1.0f }; break; // ネオンイエロー
-    case MemoryType::BOMB:        memoryWeaponColor = { 1.0f, 0.20f, 0.20f, 1.0f }; break; // ネオンレッド
-    case MemoryType::SPREAD:      memoryWeaponColor = { 0.20f, 1.0f, 0.35f, 1.0f }; break; // ネオングリーン
-    case MemoryType::FUNNEL:      memoryWeaponColor = { 0.90f, 0.20f, 1.0f, 1.0f }; break; // ネオンマゼンタ
-    case MemoryType::LASER_BEAM:  memoryWeaponColor = { 0.20f, 0.60f, 1.0f, 1.0f }; break; // ディープブルー
-    case MemoryType::NONE:
-    default:                      memoryWeaponColor = color_;                       break;
+    Vector4 memoryWeaponColor = GetMemoryWeaponColor(activeMemType);
+
+    // メモリー取得時の武装換装演出（白→変換先武装色のグラデーション＋奥から手前への全体スキャン→モデル切替→新メモリ色定着）
+    bool isTransformActive = weaponTransformAnim_.active && !isCutsceneActive_ && !isDead_;
+    float transformProgress = 0.0f;
+    int32_t transformPartLighting = hasMemoryColor ? 11 : 8;
+    Vector4 transformPartColor = hasMemoryColor ? memoryWeaponColor : color_;
+
+    if (isTransformActive && gameSpeed > 0.0f) {
+        weaponTransformAnim_.timer += dtSec;
+        weaponTransformAnim_.emitAccum -= dtSec;
+
+        // モデル差し替えタイミング（パーティクルがパーツを包み込んだピークで旧モデル→新モデルへ切替）
+        if (!weaponTransformAnim_.hasSwitchedModel && weaponTransformAnim_.timer >= WeaponTransformAnim::kSwitchTime) {
+            weaponTransformAnim_.hasSwitchedModel = true;
+            SyncWeaponPartModels();
+
+            // モデル切替瞬間の収束バーストVFXを発行
+            WeaponTransformVfxEvent burstEv;
+            burstEv.bodyWeaponPos = GetWorldPosition();
+            burstEv.leftTipPos = GetLeftWingPosition();
+            burstEv.rightTipPos = GetRightWingPosition();
+            burstEv.rightAxis = GetWorldRight();
+            burstEv.upAxis = GetWorldUp();
+            burstEv.forwardAxis = GetWorldForward();
+            burstEv.targetColor = GetMemoryWeaponColor(weaponTransformAnim_.targetType);
+            burstEv.progress = 1.0f;
+            burstEv.isSwitchBurst = true;
+            pendingWeaponTransformEvents_.push_back(burstEv);
+        }
+
+        // 機体の奥（機首側）から手前（機尾側）へ全体を通過するスキャン帯パーティクルを連続放出
+        if (weaponTransformAnim_.timer <= WeaponTransformAnim::kScanDuration && weaponTransformAnim_.emitAccum <= 0.0f) {
+            weaponTransformAnim_.emitAccum = 0.016f;
+            WeaponTransformVfxEvent ev;
+            ev.bodyWeaponPos = GetWorldPosition();
+            ev.leftTipPos = GetLeftWingPosition();
+            ev.rightTipPos = GetRightWingPosition();
+            ev.rightAxis = GetWorldRight();
+            ev.upAxis = GetWorldUp();
+            ev.forwardAxis = GetWorldForward();
+            ev.targetColor = GetMemoryWeaponColor(weaponTransformAnim_.targetType);
+            ev.progress = std::clamp(weaponTransformAnim_.timer / WeaponTransformAnim::kScanDuration, 0.0f, 1.0f);
+            ev.isSwitchBurst = false;
+            pendingWeaponTransformEvents_.push_back(ev);
+        }
+
+        if (weaponTransformAnim_.timer >= WeaponTransformAnim::kTotalDuration) {
+            weaponTransformAnim_.active = false;
+            isTransformActive = false;
+        }
+    }
+
+    if (isTransformActive) {
+        Vector4 targetCol = (weaponTransformAnim_.targetType != MemoryType::NONE)
+            ? GetMemoryWeaponColor(weaponTransformAnim_.targetType)
+            : Vector4{ 0.20f, 1.0f, 0.90f, 1.0f };
+        // 白色から変換する武装の色へ奥→手前＆時間経過で滑らかにグラデーション変化する専用シェーダー (case 16)
+        transformProgress = std::clamp(weaponTransformAnim_.timer / WeaponTransformAnim::kTotalDuration, 0.0f, 1.0f);
+        transformPartLighting = 16;
+        transformPartColor = targetCol;
     }
 
     for (int i = 0; i < 2; ++i) {
@@ -978,15 +1079,42 @@ void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
             if (w.damageFlashTimer > 0.0f) {
                 w.damageFlashTimer = (std::max)(0.0f, w.damageFlashTimer - dtSec);
             }
+            if (w.shortFlashTimer > 0.0f) {
+                w.shortFlashTimer = (std::max)(0.0f, w.shortFlashTimer - dtSec);
+            }
             w.glitchPhase += dtSec * 14.0f;
 
-            // 欠損状態（Broken）の翼から定期的に小さな三角プリズムを散らす（1回目損傷時は警告色のみ）
+            // 欠損状態（Broken）の翼：常時放出ではなく不定期に一瞬「バチッ！」「バチバチッ！」と回路ショート放電を起こす
             if (!isDead_ && !isCutsceneActive_ && w.state == WingState::Broken) {
                 w.prismEmitTimer -= dtSec;
                 if (w.prismEmitTimer <= 0.0f) {
-                    bool isBurstWindow = (w.breakAnimTimer > 0.0f);
-                    w.prismEmitTimer = isBurstWindow ? 0.045f : 0.16f;
-                    pendingWingVfxEvents_.push_back({ GetWingRootWorldPosition(i), true, true });
+                    auto rand01 = []() -> float { return static_cast<float>(std::rand() % 1000) * 0.001f; };
+                    float wingSign = (i == 0) ? -1.0f : 1.0f;
+                    pendingWingVfxEvents_.push_back({ GetWingRootWorldPosition(i), GetWorldRight(), GetWorldForward(), wingSign, true, true, wingBreakVfxParams_ });
+
+                    // ショート瞬間にワイヤーフレームも一瞬バチッと閃光＆微グリッチ連動
+                    w.shortFlashTimer = (std::max)(0.09f, wingBreakVfxParams_.sparkLife * 1.25f);
+
+                    if (w.pendingBurstShorts > 0) {
+                        // 2連発「バチバチッ！」用の短い追い放電間隔 (0.07s〜0.16s)
+                        --w.pendingBurstShorts;
+                        w.prismEmitTimer = 0.07f + rand01() * 0.09f;
+                    } else {
+                        // 次のショートまでの不規則な休止時間（破損直後の余韻だけ少し発生しやすい）
+                        float minGap = (std::max)(0.10f, wingBreakVfxParams_.shortIntervalMin);
+                        float maxGap = (std::max)(minGap, wingBreakVfxParams_.shortIntervalMax);
+                        float nextWait = minGap + rand01() * (maxGap - minGap);
+                        if (w.breakAnimTimer > 0.0f) {
+                            nextWait *= 0.45f;
+                        }
+                        w.prismEmitTimer = nextWait;
+
+                        // 一定確率で次回ショート時に2連発「バチバチッ！」にする
+                        float chance = std::clamp(wingBreakVfxParams_.doubleShortChance, 0.0f, 1.0f);
+                        if (rand01() < chance) {
+                            w.pendingBurstShorts = (rand01() < 0.25f) ? 2 : 1;
+                        }
+                    }
                 }
             }
         }
@@ -1003,9 +1131,14 @@ void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
 
         // 1. 胴体武器パーツ（モデルが変化する部位）のカラー＆シェーダー更新
         if (i == 0 && bodyWeaponObject_ && hasBodyWeaponModel_) {
+            bodyWeaponObject_->SetScale({ 1.0f, 1.0f, 1.0f });
             if (isSyncingCutsceneVisual) {
                 bodyWeaponObject_->SetSelectLightings(bodyCurLight);
                 bodyWeaponObject_->SetColor(bodyCurCol);
+            } else if (isTransformActive) {
+                bodyWeaponObject_->SetSelectLightings(transformPartLighting);
+                bodyWeaponObject_->SetColor(transformPartColor);
+                bodyWeaponObject_->SetShininess(transformProgress);
             } else {
                 bodyWeaponObject_->SetSelectLightings(hasMemoryColor ? 11 : 8);
                 if (damageFlashTimer_ > 0.0f) {
@@ -1017,7 +1150,7 @@ void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
             bodyWeaponObject_->Update();
         }
 
-        // 2. 翼本体（元の機体色を維持しつつ先端崩壊シェーダーを適用）＆翼端パーツ（変化部位のみメモリ色適用）
+        // 2. 翼本体（元の機体色を維持しつつ先端崩壊シェーダーを適用）＆翼端パーツ（変化部位のみメモリ色・換装演出適用）
         if (w.modelObject && isUsingModularParts_) {
             if (isSyncingCutsceneVisual) {
                 w.modelObject->SetSelectLightings(bodyCurLight);
@@ -1028,6 +1161,7 @@ void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
                 if (w.tipModelObject && w.hasTipModel) {
                     w.tipModelObject->SetSelectLightings(bodyCurLight);
                     w.tipModelObject->SetColor(bodyCurCol);
+                    w.tipModelObject->SetScale({ 1.0f, 1.0f, 1.0f });
                     w.tipModelObject->Update();
                 }
             } else {
@@ -1046,11 +1180,18 @@ void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
                 w.modelObject->Update();
 
                 if (w.tipModelObject && w.hasTipModel) {
-                    w.tipModelObject->SetSelectLightings(hasMemoryColor ? 11 : 8);
-                    if (damageFlashTimer_ > 0.0f || w.damageFlashTimer > 0.0f) {
-                        w.tipModelObject->SetColor({ 1.45f, 0.18f, 0.28f, 1.0f });
+                    w.tipModelObject->SetScale({ 1.0f, 1.0f, 1.0f });
+                    if (isTransformActive) {
+                        w.tipModelObject->SetSelectLightings(transformPartLighting);
+                        w.tipModelObject->SetColor(transformPartColor);
+                        w.tipModelObject->SetShininess(transformProgress);
                     } else {
-                        w.tipModelObject->SetColor(hasMemoryColor ? memoryWeaponColor : wingCol);
+                        w.tipModelObject->SetSelectLightings(hasMemoryColor ? 11 : 8);
+                        if (damageFlashTimer_ > 0.0f || w.damageFlashTimer > 0.0f) {
+                            w.tipModelObject->SetColor({ 1.45f, 0.18f, 0.28f, 1.0f });
+                        } else {
+                            w.tipModelObject->SetColor(hasMemoryColor ? memoryWeaponColor : wingCol);
+                        }
                     }
                     w.tipModelObject->Update();
                 }
@@ -1063,14 +1204,18 @@ void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
             Vector4 wireCol = { 1.0f, 0.45f, 0.08f, 1.0f };
             if (w.state == WingState::Broken) {
                 float burstRatio = std::clamp(w.breakAnimTimer / 1.4f, 0.0f, 1.0f);
-                // 破損直後だけ軽くグリッチ振動し、その後は根元装甲とズレなく接続して見やすく維持
-                glitchJitter = (0.14f * burstRatio) * std::sinf(w.glitchPhase * 2.7f);
+                float shortRatio = std::clamp(w.shortFlashTimer / 0.14f, 0.0f, 1.0f);
+                // 破損直後およびショート放電の瞬間だけ軽くグリッチ振動し、普段は根元装甲とズレなく接続して維持
+                glitchJitter = (0.14f * burstRatio + 0.065f * shortRatio) * std::sinf(w.glitchPhase * (shortRatio > 0.0f ? 6.5f : 2.7f));
                 float pulse = 0.5f + 0.5f * std::sinf(w.glitchPhase * 0.9f);
-                // シアン系背景に映える鮮烈なネオンオレンジ〜エレクトリックレッド（破損直後は赤く強く点滅）
+                // シアン系背景に映えるネオンオレンジ〜レッド＋ショート瞬間はエレクトリックホワイト〜シアンへ一瞬閃光
+                float baseR = 1.0f;
+                float baseG = (1.0f - burstRatio) * (0.38f + 0.26f * pulse) + burstRatio * (0.16f + 0.48f * pulse);
+                float baseB = 0.06f + 0.08f * burstRatio;
                 wireCol = {
-                    1.0f,
-                    (1.0f - burstRatio) * (0.38f + 0.26f * pulse) + burstRatio * (0.16f + 0.48f * pulse),
-                    0.06f + 0.08f * burstRatio,
+                    baseR + 0.45f * shortRatio,
+                    baseG + (1.35f - baseG) * (shortRatio * 0.85f),
+                    baseB + (1.50f - baseB) * (shortRatio * 0.90f),
                     1.0f
                 };
             } else if (w.state == WingState::Damaged) {
@@ -1165,8 +1310,8 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     UpdateReticleAndAimAssist(enemies, boss, gameSpeed);
     if (!isExecutionMode_) {
         weaponManager_.Update(gameSpeed, enemies, boss, parentCamera);
-        // 弾切れやパージで装備武器が変わった場合、胴体武器・翼端モデルを自動同期
-        if (weaponManager_.GetCurrentType() != lastAppliedWeaponModelType_) {
+        // 弾切れやパージで装備武器が変わった場合、胴体武器・翼端モデルを自動同期（換装アニメ中は待機）
+        if (!weaponTransformAnim_.active && weaponManager_.GetCurrentType() != lastAppliedWeaponModelType_) {
             SyncWeaponPartModels();
         }
     }
@@ -2110,6 +2255,28 @@ void Player::LoadSettings(const std::string& filepath) {
                 wingColliderOffset_ = { arr[0], arr[1], arr[2] };
             }
         }
+        if (j.contains("wingShortVfx") && j["wingShortVfx"].is_object()) {
+            const auto& v = j["wingShortVfx"];
+            if (v.contains("shortIntervalMin"))  wingBreakVfxParams_.shortIntervalMin = v["shortIntervalMin"];
+            if (v.contains("shortIntervalMax"))  wingBreakVfxParams_.shortIntervalMax = v["shortIntervalMax"];
+            if (v.contains("doubleShortChance")) wingBreakVfxParams_.doubleShortChance = v["doubleShortChance"];
+            if (v.contains("sparkCount"))        wingBreakVfxParams_.sparkCount = v["sparkCount"];
+            if (v.contains("sparkLength"))       wingBreakVfxParams_.sparkLength = v["sparkLength"];
+            if (v.contains("sparkLife"))         wingBreakVfxParams_.sparkLife = v["sparkLife"];
+            if (v.contains("emitCount"))         wingBreakVfxParams_.emitCount = v["emitCount"];
+            if (v.contains("scaleMin"))          wingBreakVfxParams_.scaleMin = v["scaleMin"];
+            if (v.contains("scaleMax"))          wingBreakVfxParams_.scaleMax = v["scaleMax"];
+            if (v.contains("lifeMin"))           wingBreakVfxParams_.lifeMin = v["lifeMin"];
+            if (v.contains("lifeMax"))           wingBreakVfxParams_.lifeMax = v["lifeMax"];
+            if (v.contains("backSpeed"))         wingBreakVfxParams_.backSpeed = v["backSpeed"];
+            if (v.contains("spreadSpeed"))       wingBreakVfxParams_.spreadSpeed = v["spreadSpeed"];
+            if (v.contains("drag"))              wingBreakVfxParams_.drag = v["drag"];
+            if (v.contains("playerFollowRate"))  wingBreakVfxParams_.playerFollowRate = v["playerFollowRate"];
+            if (v.contains("spawnOffsetX"))      wingBreakVfxParams_.spawnOffsetX = v["spawnOffsetX"];
+            if (v.contains("spawnAreaWidth"))    wingBreakVfxParams_.spawnAreaWidth = v["spawnAreaWidth"];
+            if (v.contains("spawnAreaDepth"))    wingBreakVfxParams_.spawnAreaDepth = v["spawnAreaDepth"];
+            if (v.contains("spawnAreaHeight"))   wingBreakVfxParams_.spawnAreaHeight = v["spawnAreaHeight"];
+        }
         if (j.contains("hp")) {
             hp_ = j["hp"];
         }
@@ -2174,6 +2341,27 @@ void Player::SaveSettings(const std::string& filepath) {
     j["bodyColliderWidth"] = bodyColliderWidth_;
     j["wingColliderSize"] = { wingColliderSize_.x, wingColliderSize_.y, wingColliderSize_.z };
     j["wingColliderOffset"] = { wingColliderOffset_.x, wingColliderOffset_.y, wingColliderOffset_.z };
+    j["wingShortVfx"] = {
+        { "shortIntervalMin", wingBreakVfxParams_.shortIntervalMin },
+        { "shortIntervalMax", wingBreakVfxParams_.shortIntervalMax },
+        { "doubleShortChance", wingBreakVfxParams_.doubleShortChance },
+        { "sparkCount", wingBreakVfxParams_.sparkCount },
+        { "sparkLength", wingBreakVfxParams_.sparkLength },
+        { "sparkLife", wingBreakVfxParams_.sparkLife },
+        { "emitCount", wingBreakVfxParams_.emitCount },
+        { "scaleMin", wingBreakVfxParams_.scaleMin },
+        { "scaleMax", wingBreakVfxParams_.scaleMax },
+        { "lifeMin", wingBreakVfxParams_.lifeMin },
+        { "lifeMax", wingBreakVfxParams_.lifeMax },
+        { "backSpeed", wingBreakVfxParams_.backSpeed },
+        { "spreadSpeed", wingBreakVfxParams_.spreadSpeed },
+        { "drag", wingBreakVfxParams_.drag },
+        { "playerFollowRate", wingBreakVfxParams_.playerFollowRate },
+        { "spawnOffsetX", wingBreakVfxParams_.spawnOffsetX },
+        { "spawnAreaWidth", wingBreakVfxParams_.spawnAreaWidth },
+        { "spawnAreaDepth", wingBreakVfxParams_.spawnAreaDepth },
+        { "spawnAreaHeight", wingBreakVfxParams_.spawnAreaHeight }
+    };
     j["hp"] = hp_;
     j["maxHp"] = maxHp_;
     j["terrainKnockbackPower"] = terrainKnockbackPower_;
@@ -2271,6 +2459,59 @@ void Player::DrawImGuiContent() {
         ImGui::SameLine();
         if (ImGui::Button("再読込 (Reload JSON)")) {
             LoadSettings("resources/json/player/player_settings.json");
+        }
+
+        ImGui::Spacing();
+        if (ImGui::TreeNode("■ 翼破損ショート演出調整 (Wing Short VFX)")) {
+            ImGui::SliderFloat("最小休止間隔 (Interval Min s)", &wingBreakVfxParams_.shortIntervalMin, 0.15f, 3.00f, "%.2f s");
+            ImGui::SliderFloat("最大休止間隔 (Interval Max s)", &wingBreakVfxParams_.shortIntervalMax, 0.25f, 5.00f, "%.2f s");
+            if (wingBreakVfxParams_.shortIntervalMax < wingBreakVfxParams_.shortIntervalMin) {
+                wingBreakVfxParams_.shortIntervalMax = wingBreakVfxParams_.shortIntervalMin;
+            }
+            ImGui::SliderFloat("連発ショート確率 (Double Chance)", &wingBreakVfxParams_.doubleShortChance, 0.0f, 1.0f, "%.2f");
+
+            ImGui::Separator();
+            ImGui::SliderInt("放電アーク本数 (Spark Count)", &wingBreakVfxParams_.sparkCount, 1, 16);
+            ImGui::SliderFloat("放電アーク長さ (Spark Length)", &wingBreakVfxParams_.sparkLength, 0.20f, 2.50f, "%.2f");
+            ImGui::SliderFloat("放電アーク寿命 (Spark Life s)", &wingBreakVfxParams_.sparkLife, 0.04f, 0.35f, "%.3f s");
+
+            ImGui::Separator();
+            ImGui::SliderInt("デジタル火花数 (Prism Count)", &wingBreakVfxParams_.emitCount, 0, 16);
+            ImGui::SliderFloat("火花 最小サイズ (Scale Min)", &wingBreakVfxParams_.scaleMin, 0.02f, 0.30f, "%.2f");
+            ImGui::SliderFloat("火花 最大サイズ (Scale Max)", &wingBreakVfxParams_.scaleMax, 0.03f, 0.45f, "%.2f");
+            if (wingBreakVfxParams_.scaleMax < wingBreakVfxParams_.scaleMin) {
+                wingBreakVfxParams_.scaleMax = wingBreakVfxParams_.scaleMin;
+            }
+            ImGui::SliderFloat("火花 最小寿命 (Life Min s)", &wingBreakVfxParams_.lifeMin, 0.04f, 0.60f, "%.2f s");
+            ImGui::SliderFloat("火花 最大寿命 (Life Max s)", &wingBreakVfxParams_.lifeMax, 0.06f, 0.80f, "%.2f s");
+            if (wingBreakVfxParams_.lifeMax < wingBreakVfxParams_.lifeMin) {
+                wingBreakVfxParams_.lifeMax = wingBreakVfxParams_.lifeMin;
+            }
+            ImGui::SliderFloat("後方流れ速度 (Back Speed)", &wingBreakVfxParams_.backSpeed, 0.0f, 8.0f, "%.2f");
+            ImGui::SliderFloat("拡散速度 (Spread Speed)", &wingBreakVfxParams_.spreadSpeed, 0.0f, 8.0f, "%.2f");
+            ImGui::SliderFloat("減速/抵抗 (Drag)", &wingBreakVfxParams_.drag, 0.0f, 8.0f, "%.2f");
+            ImGui::SliderFloat("自機追従率 (Follow Rate)", &wingBreakVfxParams_.playerFollowRate, 0.0f, 1.0f, "%.2f");
+            ImGui::SliderFloat("発生オフセットX (断面位置)", &wingBreakVfxParams_.spawnOffsetX, -1.5f, 2.0f, "%.2f");
+            ImGui::SliderFloat("発生幅 (Area Width)", &wingBreakVfxParams_.spawnAreaWidth, 0.0f, 2.5f, "%.2f");
+            ImGui::SliderFloat("発生奥行 (Area Depth)", &wingBreakVfxParams_.spawnAreaDepth, 0.0f, 3.0f, "%.2f");
+            ImGui::SliderFloat("発生高さ (Area Height)", &wingBreakVfxParams_.spawnAreaHeight, 0.0f, 1.5f, "%.2f");
+
+            if (ImGui::Button("今すぐショートテスト (Test Short)")) {
+                for (int i = 0; i < 2; ++i) {
+                    if (wings_[i].state == WingState::Broken) {
+                        wings_[i].prismEmitTimer = 0.0f;
+                    }
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("保存 (Save JSON)")) {
+                SaveSettings("resources/json/player/player_settings.json");
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("初期値に戻す (Reset)")) {
+                wingBreakVfxParams_ = WingBreakVfxParams{};
+            }
+            ImGui::TreePop();
         }
 
         ImGui::Separator();

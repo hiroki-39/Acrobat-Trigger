@@ -6,6 +6,8 @@
 #include <cmath>
 #include <algorithm>
 
+// 毎フレーム呼ばれる当たり判定の統括エントリーポイント
+// 攻撃・被弾・アイテム・地形接触の7つのフェーズを順序立てて処理する
 void CollisionManager::ProcessAllCollisions(CollisionContext& ctx)
 {
     // 1. プレイヤー攻撃 vs ザコ敵
@@ -30,6 +32,8 @@ void CollisionManager::ProcessAllCollisions(CollisionContext& ctx)
     CheckPlayerBulletsVsTerrain(ctx);
 }
 
+// プレイヤー攻撃（通常弾・ミサイル） vs ザコ敵
+// 球判定に加え、前フレーム位置からの線分レイキャストで高速弾のすり抜けを防止する
 void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
 {
     if (!ctx.enemies || !ctx.playerBullets || !ctx.playerMissiles) return;
@@ -154,6 +158,7 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
     }
 }
 
+// プレイヤー攻撃（通常弾・ミサイル） vs ボス（各車両・破壊可能部位ごとの精密判定）
 void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
 {
     if (!ctx.boss || !ctx.isBossSpawned || !ctx.playerBullets || !ctx.playerMissiles) return;
@@ -304,6 +309,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
     }
 }
 
+// 敵弾 vs 障害物・地形メッシュ・迎撃（プレイヤー攻撃）・自機（OBB判定＆ジャスト回避）
 void CollisionManager::CheckEnemyBullets(CollisionContext& ctx)
 {
     if (!ctx.enemyBullets) return;
@@ -531,6 +537,7 @@ void CollisionManager::CheckEnemyBullets(CollisionContext& ctx)
     }
 }
 
+// 強化リング・回復リング vs 自機（通過時にパワーアップまたはHP回復を発火）
 void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
 {
     if (!ctx.enhanceRings) return;
@@ -584,6 +591,7 @@ void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
     }
 }
 
+// プレイヤー攻撃（通常弾・ミサイル） vs 障害物（球判定＋すり抜け防止レイキャスト）
 void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
 {
     if (!ctx.obstacles || !ctx.playerBullets || !ctx.playerMissiles) return;
@@ -693,19 +701,24 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
     }
 }
 
+// 自機（OBB） vs 障害物・地形メッシュの衝突判定と押し戻し応答
+// 同時に TerrainCollisionDebugger へ判定対象・衝突ポリゴン数を記録し、コライダーの色を更新する
 void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
 {
     if (!ctx.player || ctx.player->IsDead()) return;
 
+    // 自機の現在有効な部位別OBB（胴体・左翼・右翼 ※破壊済みの翼は除外される）を取得
     auto activeParts = ctx.player->GetActivePartOBBs();
 
-    // 1. 障害物とのメッシュコリジョン（胴体・左翼・右翼の部位別OBB判定）
+    // 1. 障害物（obstacles）とのメッシュコリジョン（部位別OBB判定）
     if (ctx.obstacles)
     {
         for (auto& obs : *ctx.obstacles)
         {
             if (!obs || obs->IsDead()) continue;
 
+            // 1つの障害物に対して複数部位が同時に当たる場合があるため、
+            // 押し戻しに使う代表結果(bestRes)と、左右翼の個別被弾フラグを分けて記録する
             CollisionResult bestRes;
             Player::PlayerPart bestPart = Player::PlayerPart::Body;
             bool hitAny = false;
@@ -716,6 +729,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             std::vector<Triangle> totalTestedTris;
             std::vector<Triangle> totalHitTris;
 
+            // 自機の各部位OBBごとに障害物メッシュと判定（Broad -> Mid -> Narrow）
             for (const auto& partInfo : activeParts)
             {
                 CollisionResult partRes;
@@ -723,6 +737,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 std::vector<Triangle> hitTris;
                 if (obs->CheckCollisionWithOBB(partInfo.obb, &partRes, &testedTris, &hitTris))
                 {
+                    // 左右の翼が接触していた場合は、後で個別ダメージを与えるため接触座標を記録
                     if (partInfo.part == Player::PlayerPart::LeftWing)
                     {
                         hitLeftWing = true;
@@ -734,7 +749,8 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                         rightWingHitPos = partRes.hitPoint;
                     }
 
-                    // 胴体ヒットを優先しつつ、同条件なら最もめり込みが深い衝突応答を採用
+                    // 押し戻し用の代表衝突を選択：
+                    // 胴体(Body)への衝突を最優先し、同条件なら最もめり込みが深い結果を採用する
                     if (!hitAny ||
                         (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
                         (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
@@ -744,14 +760,16 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                         hitAny = true;
                     }
                 }
+                // デバッグ表示用に検査済み・衝突済み三角形を集約
                 totalTestedTris.insert(totalTestedTris.end(), testedTris.begin(), testedTris.end());
                 totalHitTris.insert(totalHitTris.end(), hitTris.begin(), hitTris.end());
             }
 
+            // いずれかの部位が衝突していた場合：押し戻しと部位ダメージを実行
             if (hitAny)
             {
                 bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
-                // 胴体と同時に翼も接触していた場合、該当翼にもダメージを反映
+                // 胴体衝突が優先されてOnTerrainCollisionが翼を処理しなかった場合も、接触した翼へ漏れなくダメージを反映
                 if (hitLeftWing && bestPart != Player::PlayerPart::LeftWing)
                 {
                     causedDamage = ctx.player->DamageWing(Player::PlayerPart::LeftWing, &leftWingHitPos) || causedDamage;
@@ -764,9 +782,11 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 {
                     *ctx.cameraShakeTimer = 20.0f;
                 }
+                // 押し戻しによる位置変化や翼破壊を反映させるため、次の判定前に部位OBBを最新化
                 activeParts = ctx.player->GetActivePartOBBs();
             }
 
+            // デバッガへこの障害物での判定統計（総ポリゴン数・検査数・衝突数・最深結果）を記録
             TerrainCollisionDebugger::GetInstance()->RecordCollisionCheck(
                 static_cast<int>(obs->GetMeshTriangleCount()),
                 totalTestedTris,
@@ -776,7 +796,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
         }
     }
 
-    // 2. 地形・背景メッシュ（terrainModels）とのメッシュコリジョン（胴体・左翼・右翼の部位別OBB判定）
+    // 2. 地形・背景メッシュ（terrainModels）とのメッシュコリジョン（障害物と同様の部位別OBB判定）
     if (ctx.terrainModels)
     {
         for (auto& modelObj : *ctx.terrainModels)
@@ -793,6 +813,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             std::vector<Triangle> totalTestedTris;
             std::vector<Triangle> totalHitTris;
 
+            // 自機の各部位OBBごとに地形メッシュと判定（Broad -> Mid -> Narrow）
             for (const auto& partInfo : activeParts)
             {
                 CollisionResult partRes;
@@ -811,6 +832,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                         rightWingHitPos = partRes.hitPoint;
                     }
 
+                    // 胴体優先・最大めり込み深さで代表衝突を決定
                     if (!hitAny ||
                         (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
                         (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
@@ -824,6 +846,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 totalHitTris.insert(totalHitTris.end(), hitTris.begin(), hitTris.end());
             }
 
+            // 衝突時は代表結果で押し戻し＋接触翼へ個別ダメージ＋部位OBBの再取得
             if (hitAny)
             {
                 bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
@@ -842,6 +865,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 activeParts = ctx.player->GetActivePartOBBs();
             }
 
+            // デバッガへこの地形オブジェクトでの判定統計を記録
             TerrainCollisionDebugger::GetInstance()->RecordCollisionCheck(
                 static_cast<int>(modelObj->GetMeshTriangleCount()),
                 totalTestedTris,
@@ -850,7 +874,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             );
         }
 
-        // 自機OBBコライダーの色更新
+        // フレーム内の衝突有無に応じて、自機デバッグ用OBBコライダーの表示色を更新
         if (TerrainCollisionDebugger::GetInstance()->IsHit())
         {
             ctx.player->SetColliderColor({ 1.0f, 0.15f, 0.15f, 1.0f }); // 衝突中: 鮮やかな赤色
@@ -862,6 +886,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
     }
 }
 
+// プレイヤー通常弾（球） vs 地形メッシュ（壁や建物に当たったら弾を消滅させて着弾VFXを出す）
 void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
 {
     if (!ctx.playerBullets || !ctx.terrainModels) return;

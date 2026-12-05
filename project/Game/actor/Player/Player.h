@@ -47,12 +47,56 @@ public:
     };
 
     /// <summary>
+    /// 翼破損時の間欠サイバー・ショート放電パラメータ（ImGui＆JSON保存対応）
+    /// </summary>
+    struct WingBreakVfxParams {
+        float shortIntervalMin = 0.65f;  // 次のショートまでの最小休止時間 (秒)
+        float shortIntervalMax = 1.85f;  // 次のショートまでの最大休止時間 (秒)
+        float doubleShortChance = 0.45f; // 「バチバチッ」と連発ショートする確率 (0.0〜1.0)
+        int sparkCount = 6;              // 1回のショートで走る放電アークの本数
+        float sparkLength = 0.90f;       // 放電アークの長さ倍率
+        float sparkLife = 0.11f;         // 放電アークが一瞬閃く寿命 (秒)
+        int emitCount = 5;               // 1回のショートで弾ける極小デジタル火花片の数
+        float scaleMin = 0.05f;          // 火花片の最小サイズ
+        float scaleMax = 0.11f;          // 火花片の最大サイズ
+        float lifeMin = 0.09f;           // 火花片の最小寿命 (秒)
+        float lifeMax = 0.20f;           // 火花片の最大寿命 (秒)
+        float backSpeed = 1.2f;          // 後方流れ速度
+        float spreadSpeed = 3.0f;        // 弾ける拡散速度
+        float drag = 4.2f;               // 急減速（断面付近でパチッと消える）
+        float playerFollowRate = 0.96f;  // 自機移動への追従率 (0.0〜1.0)
+        float spawnOffsetX = 0.25f;      // 翼根元→断面方向の発生基準オフセット
+        float spawnAreaWidth = 0.70f;    // 断面周辺の発生幅
+        float spawnAreaDepth = 0.90f;    // 断面周辺の発生奥行
+        float spawnAreaHeight = 0.30f;   // 断面周辺の発生高さ
+    };
+
+    /// <summary>
     /// 翼の損傷・破損に伴う三角プリズムVFX発生リクエスト
     /// </summary>
     struct WingVfxEvent {
         Vector3 position = { 0.0f, 0.0f, 0.0f };
+        Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
+        Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+        float wingSign = 1.0f;     // -1.0f: 左翼, +1.0f: 右翼
         bool isBroken = false;     // true: 翼破損バースト / false: 損傷ヒット
-        bool isContinuous = false; // true: 損傷・破損部の継続的な小プリズム放出
+        bool isContinuous = false; // true: 欠損部の継続的な濃密プリズム放出
+        WingBreakVfxParams params{};
+    };
+
+    /// <summary>
+    /// メモリー取得時の武装換装（白熱→パーティクル包み込み移動→モデル切替）VFXイベント
+    /// </summary>
+    struct WeaponTransformVfxEvent {
+        Vector3 bodyWeaponPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 leftTipPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 rightTipPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
+        Vector3 upAxis = { 0.0f, 1.0f, 0.0f };
+        Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+        Vector4 targetColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+        float progress = 0.0f;
+        bool isSwitchBurst = false; // true: モデル差し替え瞬間の収束バースト
     };
 
     
@@ -329,6 +373,11 @@ public:
         pendingWingVfxEvents_.clear();
         return events;
     }
+    std::vector<WeaponTransformVfxEvent> ConsumeWeaponTransformVfxEvents() {
+        std::vector<WeaponTransformVfxEvent> events = std::move(pendingWeaponTransformEvents_);
+        pendingWeaponTransformEvents_.clear();
+        return events;
+    }
     void PowerUp();
     void SetPowerUpLevel(int level);
     int GetPowerUpLevel() const { return powerUpLevel_; }
@@ -462,6 +511,8 @@ private:
     void InitializeModularParts();
     void ApplyModularPartModels();
     void SyncWeaponPartModels();
+    void StartWeaponTransformAnim(MemoryType targetType);
+    Vector4 GetMemoryWeaponColor(MemoryType type) const;
     void UpdateModularWingObjectsAndColliders(float gameSpeed);
     Vector3 GetWingRootWorldPosition(int wingIndex) const;
     void GetPartLocalBox(PlayerPart part, Vector3& outLocalOffset, Vector3& outSize) const;
@@ -478,7 +529,9 @@ private:
         float breakAnimTimer = 0.0f;   // 破損直後のワイヤーフレーム強調演出タイマー（秒）
         float damageFlashTimer = 0.0f; // 損傷・破損直後の警告フラッシュタイマー（秒）
         float glitchPhase = 0.0f;      // ワイヤーフレーム明滅・グリッチ位相
-        float prismEmitTimer = 0.0f;   // 継続三角プリズム放出タイマー（秒）
+        float prismEmitTimer = 0.0f;   // 次の間欠ショート放電までの待ちタイマー（秒）
+        float shortFlashTimer = 0.0f;  // ショート発生瞬間のワイヤーフレーム閃光＆グリッチタイマー（秒）
+        int pendingBurstShorts = 0;    // 「バチバチッ」連発ショート残り回数
         std::unique_ptr<Object3d> modelObject = nullptr;         // 通常翼モデル（胴体の子）
         std::unique_ptr<Object3d> tipModelObject = nullptr;      // 翼端パーツ（翼の子・武器交換で差し替え）
         std::unique_ptr<Object3d> wireframeObject = nullptr;     // 破損時ワイヤーフレーム演出用（翼本体）
@@ -503,7 +556,21 @@ private:
     float wingInstabilityPhase_ = 0.0f; // 翼破損時の機体不安定揺れ位相
     MemoryType pendingMemoryType_ = MemoryType::NONE; // 翼破損中に拾ったメモリ（データ保持のみ、修復時に自動装備）
     MemoryType lastAppliedWeaponModelType_ = MemoryType::NONE; // 武器モデル同期キャッシュ
+    // メモリー取得時の武装換装演出ステート（旧モデル白熱→奥から手前への全体スキャン→新モデル切替→メモリ色定着）
+    struct WeaponTransformAnim {
+        static constexpr float kSwitchTime = 0.28f;    // スキャン波が機体中央を通過→モデル差し替え時刻 (秒)
+        static constexpr float kScanDuration = 0.52f;  // 奥(+Z)から手前(-Z)へ機体全体をスキャンし終える時刻 (秒)
+        static constexpr float kTotalDuration = 0.66f; // 新モデルがメモリ色へ定着完了する時刻 (秒)
+        bool active = false;
+        bool hasSwitchedModel = false;
+        float timer = 0.0f;
+        float emitAccum = 0.0f;
+        MemoryType targetType = MemoryType::NONE;
+    };
+    WeaponTransformAnim weaponTransformAnim_;
+    WingBreakVfxParams wingBreakVfxParams_;
     std::vector<WingVfxEvent> pendingWingVfxEvents_;
+    std::vector<WeaponTransformVfxEvent> pendingWeaponTransformEvents_;
 
     Object3dCommon* object3dCommon_ = nullptr; 
     Input* input_ = nullptr;
