@@ -14,7 +14,7 @@ void SpreadWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     maxAmmo_ = 10;
     attackTimer_ = 0.0f;
     attackInterval_ = 10.0f; // 小気味よい連射テンポ（秒間6射）
-    bulletSpeed_ = 9.5f;
+    bulletSpeed_ = 6.0f;
 }
 
 void SpreadWeapon::Reset() {
@@ -37,7 +37,7 @@ void SpreadWeapon::Attack(Input* input,
                           float gameSpeed) {
     if (!input || !owner_ || ammo_ <= 0) return;
 
-    if (input->PushKey(DIK_SPACE)) {
+    if (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_B)) {
         if (attackTimer_ <= 0.0f) {
             attackTimer_ = attackInterval_;
             ammo_--;
@@ -101,7 +101,7 @@ void SpreadWeapon::Attack(Input* input,
 
                 auto bullet = std::make_unique<PlayerBullet>();
                 bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, nullptr);
-                bullet->SetDamage(1);
+                bullet->SetDamage(2.0f);
                 // ボムVFXに揃えた シアン→ブルー→マゼンタ のサイバーカラーグラデーション
                 Vector4 bulletColor = { 0.15f, 0.85f, 1.0f, 1.0f }; // 中央（0°）：シアンブルー
                 if (i == 1 || i == 2) {

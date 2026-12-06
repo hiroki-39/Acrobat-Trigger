@@ -35,8 +35,8 @@ struct BossTurretMount {
     bool canShoot = false; // 射角（左右90度以内）に入っているか
     float attackTimer = 0.0f;
     float attackInterval = 75.0f;
-    int hp = 8;
-    int maxHp = 8;
+    int hp = 7;
+    int maxHp = 7;
     float colliderRadius = 2.4f;                 // 当たり判定球半径 (m)
 };
 
@@ -56,8 +56,8 @@ struct BossMissilePodMount {
     float lockOnTimer = 0.0f;
     int burstCount = 0;     // バースト発射カウンター
     float burstTimer = 0.0f;// バースト発射間隔タイマー
-    int hp = 10;
-    int maxHp = 10;
+    int hp = 9;
+    int maxHp = 9;
     float colliderRadius = 2.4f;                 // 当たり判定球半径 (m)
 };
 
@@ -133,6 +133,13 @@ public:
     bool CheckCollision(const Sphere& bulletSphere, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr, Vector3* outHitPos = nullptr);
     bool CheckRaycast(const Ray& ray, float* outDist, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr);
     void OnDamaged(int carriageIndex, int damage = 1, BossPartType partType = BossPartType::Carriage, int partIndex = -1);
+
+    // 一定ダメージ蓄積で発生したメモリドロップ座標を取得して消費
+    std::vector<Vector3> ConsumePendingMemoryDrops() {
+        std::vector<Vector3> drops = std::move(pendingMemoryDrops_);
+        pendingMemoryDrops_.clear();
+        return drops;
+    }
 
     // 進行レール設定
     void SetRail(const Rail* rail) { rail_ = rail; }
@@ -424,9 +431,18 @@ private:
     BossMissileSequence missileSeqState_ = BossMissileSequence::IDLE;
     float missileSeqTimer_ = 0.0f;
     float missileLockOnDuration_ = 160.0f;  // 約2.6秒の長めのロックオン警告猶予
-    float missileIdleInterval_ = 180.0f;    // 全滅後の通常待機インターバル（約3.0秒）
-    int missileFiredCount_ = 0;             // 今回のバーストで発射したミサイル数 (最大6)
-    float missileFireIntervalTimer_ = 0.0f; // 1発ごとの発射間隔タイマー (約10f / 0.16s)
+    float missileIdleInterval_ = 300.0f;    // 全滅後の通常待機インターバル（約5.0秒）
+    int missileFiredCount_ = 0;             // 今回のバーストで発射したミサイル数 (最大4)
+    float missileFireIntervalTimer_ = 0.0f; // 1発ごとの発射間隔タイマー (約16f / 0.26s)
+
+    // 複数砲台の同時発射を抑える全体クールダウン
+    float turretGlobalCooldown_ = 0.0f;
+    static constexpr float kTurretGlobalCooldownDuration = 32.0f;
+
+    // 一定ダメージ蓄積によるメモリドロップ管理
+    int memoryDropDamageAccum_ = 0;
+    static constexpr int kMemoryDropDamageThreshold = 45;
+    std::vector<Vector3> pendingMemoryDrops_;
 
     std::vector<TrainCarriage> carriages_;
     float defeatTimer_ = 0.0f;

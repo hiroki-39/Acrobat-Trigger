@@ -40,6 +40,7 @@ public:
         float explodeTimer = 0.0f;
         float maxExplodeTime = 40.0f;
         float explodeDamageRadius = 45.0f; // ゲームプレイ上の敵・敵弾殲滅判定半径
+        uint32_t hitCarriageMask = 0;      // 1回の爆発で同じボス車両へ重複ヒットしないためのビットマスク
 
         std::unique_ptr<Object3d> bombObject = nullptr;     // 外枠ケージ（bom_1.obj）
         std::unique_ptr<Object3d> bombCoreObject = nullptr; // 内側多面体コア（bom_core.obj）

@@ -31,6 +31,7 @@ public:
 
     void Draw();
     void DrawUI();
+    void ClearVfx() { cyberVfx_.Clear(); }
 
     /// <summary>
     /// メモリを拾った時に通常弾を変化（上書き装備）

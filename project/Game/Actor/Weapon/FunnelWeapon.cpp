@@ -385,28 +385,32 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
         float xzLen = std::sqrtf(lookDir.x * lookDir.x + lookDir.z * lookDir.z);
         float pitch = std::atan2f(lookDir.y, xzLen);
 
-        // 1. 本体のトランスフォーム更新
+        // 1. 本体のトランスフォーム更新（クォータニオン回転）
         if (f.bodyObject) {
             f.bodyObject->SetTranslate(f.position);
-            f.bodyObject->SetRotation({ pitch, yaw, 0.0f });
+            Quaternion qRot = Quaternion::Multiply(
+                Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, yaw),
+                Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, pitch)
+            );
+            f.bodyObject->SetRotationQuaternion(qRot);
             f.bodyObject->Update();
         }
 
-        // 2. コアのトランスフォーム更新（ローカルY軸回転＋わずかなX揺らぎ）
+        // 2. コアのトランスフォーム更新（ローカルY軸回転）
         if (f.coreObject) {
-            f.coreObject->SetRotation({ 0.0f, f.coreRotY, 0.0f });
+            f.coreObject->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, f.coreRotY));
             f.coreObject->Update();
         }
 
-        // 3. リング1のトランスフォーム更新（ローカルZ軸回転＝Blenderの前後軸Y回転）
+        // 3. リング1のトランスフォーム更新（ローカルZ軸回転）
         if (f.ring1Object) {
-            f.ring1Object->SetRotation({ 0.0f, 0.0f, f.ring1RotZ });
+            f.ring1Object->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, f.ring1RotZ));
             f.ring1Object->Update();
         }
 
         // 4. リング2のトランスフォーム更新（ローカルZ軸逆回転）
         if (f.ring2Object) {
-            f.ring2Object->SetRotation({ 0.0f, 0.0f, f.ring2RotZ });
+            f.ring2Object->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, f.ring2RotZ));
             f.ring2Object->Update();
         }
     }
@@ -421,7 +425,7 @@ void FunnelWeapon::Attack(Input* input,
                           float /*gameSpeed*/) {
     // 1. ファンネルが放ったビームの実体化（敵へ向かって飛ぶ高精度レーザー）
     if (!pendingBulletMuzzles_.empty()) {
-        float fSpeed = 13.0f; // 高速で敵に着弾
+        float fSpeed = 7.5f; // 視認性と着弾のテンポを両立したファンネル弾速
         for (size_t i = 0; i < pendingBulletMuzzles_.size(); ++i) {
             Vector3 mPos = pendingBulletMuzzles_[i];
             Vector3 dir = pendingBulletDirs_[i];
@@ -443,8 +447,8 @@ void FunnelWeapon::Attack(Input* input,
         pendingBulletDirs_.clear();
     }
 
-    // 2. プレイヤー自身の主砲射撃（スペースキー長押しで手動連射可能）
-    if (input && owner_ && input->PushKey(DIK_SPACE)) {
+    // 2. プレイヤー自身の主砲射撃（スペースキーまたはBボタン長押しで手動連射可能）
+    if (input && owner_ && (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_B))) {
         if (playerAttackTimer_ <= 0.0f) {
             playerAttackTimer_ = 12.0f;
 
@@ -465,12 +469,12 @@ void FunnelWeapon::Attack(Input* input,
             if (len > 0.0001f) { dir.x /= len; dir.y /= len; dir.z /= len; }
             else { dir = forwardVec; }
 
-            float bSpeed = 9.5f;
+            float bSpeed = owner_->GetBulletSpeed();
             Vector3 vel = { dir.x * bSpeed, dir.y * bSpeed, dir.z * bSpeed };
 
             auto bullet = std::make_unique<PlayerBullet>();
             bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, nullptr);
-            bullet->SetDamage(1);
+            bullet->SetDamage(2.0f);
             bullet->SetBulletColor({ 0.62f, 0.10f, 1.0f, 1.0f }); // 濃いネオンパープル
             bullet->SetBulletScale({ 1.35f, 1.35f, 11.0f });
             bullets.push_back(std::move(bullet));

@@ -123,9 +123,10 @@ void GamePlayVfxManager::ClearAll()
 	damagePrismCount_ = 0;
 	damageSparkCount_ = 0;
 	lowHpPulsePhase_ = 0.0f;
+	hasPrevPlayerPos_ = false;
 }
 
-void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix)
+void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta)
 {
 		explosionEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		hitEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
@@ -163,7 +164,7 @@ void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, co
 		ringEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		healRingEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 
-		// 被弾用 3D三角形プリズム更新
+		// 被弾・翼破損・武器換装用 3D三角形プリズム更新
 		Matrix4x4 vpMatrix = viewMatrix * projectionMatrix;
 		damagePrismCount_ = 0;
 		auto* prismBuf = damagePrismRenderer_.GetInstancingData();
@@ -175,8 +176,13 @@ void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, co
 				it = damagePrisms_.erase(it);
 				continue;
 			}
+			// 自機追従率に応じてプレイヤーの前進・移動に追従させ、欠損部や武器パーツ周囲に濃密滞留させる
+			if (it->playerFollowRate > 0.0f)
+			{
+				it->position = it->position + playerMoveDelta * it->playerFollowRate;
+			}
 			it->position = it->position + it->velocity * dt;
-			it->velocity = it->velocity * std::max(0.0f, 1.0f - 3.2f * dt);
+			it->velocity = it->velocity * (std::max)(0.0f, 1.0f - it->drag * dt);
 			it->rotation = it->rotation + it->rotSpeed * dt;
 
 			float r = std::clamp(it->life / it->maxLife, 0.0f, 1.0f);
@@ -192,16 +198,38 @@ void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, co
 				prismBuf[damagePrismCount_].World = world;
 				prismBuf[damagePrismCount_].WVP = world * vpMatrix;
 
-				// 警告色グラデーション（白閃光 → ネオンレッド → マゼンタ減衰）
 				Vector4 col;
-				if (r < 0.12f) {
-					col = { 1.4f, 1.4f, 1.5f, 1.0f };
-				} else if (r < 0.55f) {
-					float u = (r - 0.12f) / 0.43f;
-					col = { 1.55f - 0.15f * u, 0.10f, 0.25f + 0.50f * u, 0.95f };
+				if (it->useCustomColor) {
+					float u = std::clamp(r, 0.0f, 1.0f);
+					float alphaFade = (u < 0.65f) ? 1.0f : (1.0f - (u - 0.65f) / 0.35f);
+					col = {
+						it->startColor.x + (it->endColor.x - it->startColor.x) * u,
+						it->startColor.y + (it->endColor.y - it->startColor.y) * u,
+						it->startColor.z + (it->endColor.z - it->startColor.z) * u,
+						it->startColor.w * alphaFade
+					};
+				} else if (it->isCyberCyan) {
+					// 翼破損サイバーグラデーション（白閃光 → ネオンシアン → ネオンマゼンタ減衰）
+					if (r < 0.14f) {
+						col = { 1.45f, 1.50f, 1.60f, 1.0f };
+					} else if (r < 0.58f) {
+						float u = (r - 0.14f) / 0.44f;
+						col = { 0.15f + 0.95f * u, 1.35f - 1.05f * u, 1.55f - 0.25f * u, 0.95f };
+					} else {
+						float u = (r - 0.58f) / 0.42f;
+						col = { 1.15f, 0.18f, 1.30f, 0.95f * (1.0f - u) };
+					}
 				} else {
-					float u = (r - 0.55f) / 0.45f;
-					col = { 1.40f, 0.04f, 0.75f, 0.95f * (1.0f - u) };
+					// 警告色グラデーション（白閃光 → ネオンレッド → マゼンタ減衰）
+					if (r < 0.12f) {
+						col = { 1.4f, 1.4f, 1.5f, 1.0f };
+					} else if (r < 0.55f) {
+						float u = (r - 0.12f) / 0.43f;
+						col = { 1.55f - 0.15f * u, 0.10f, 0.25f + 0.50f * u, 0.95f };
+					} else {
+						float u = (r - 0.55f) / 0.45f;
+						col = { 1.40f, 0.04f, 0.75f, 0.95f * (1.0f - u) };
+					}
 				}
 				prismBuf[damagePrismCount_].color = col;
 				++damagePrismCount_;
@@ -209,7 +237,7 @@ void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, co
 			++it;
 		}
 
-		// 被弾用 横長デジタルスパーク更新
+		// 被弾・換装用 横長デジタルスパーク更新
 		damageSparkCount_ = 0;
 		auto* sparkBuf = damageSparkRenderer_.GetInstancingData();
 		for (auto it = damageSparks_.begin(); it != damageSparks_.end();)
@@ -220,6 +248,10 @@ void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, co
 				it = damageSparks_.erase(it);
 				continue;
 			}
+			if (it->playerFollowRate > 0.0f)
+			{
+				it->position = it->position + playerMoveDelta * it->playerFollowRate;
+			}
 			it->position = it->position + it->velocity * dt;
 			float r = std::clamp(it->life / it->maxLife, 0.0f, 1.0f);
 			Vector3 sc = {
@@ -229,10 +261,33 @@ void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, co
 			};
 			if (sparkBuf && damageSparkCount_ < kMaxDamageSparks)
 			{
-				Matrix4x4 world = Matrix4x4::Scale(sc) * billboardMatrix * Matrix4x4::Translation(it->position);
+				Matrix4x4 world = Matrix4x4::Scale(sc)
+					* Matrix4x4::RotateZ(it->zRotation)
+					* billboardMatrix
+					* Matrix4x4::Translation(it->position);
 				sparkBuf[damageSparkCount_].World = world;
 				sparkBuf[damageSparkCount_].WVP = world * vpMatrix;
-				sparkBuf[damageSparkCount_].color = { 1.50f, 0.08f, 0.38f, (1.0f - r) * 0.95f };
+				float flickerMult = 1.0f;
+				if (it->flickerPhase > 0.0f)
+				{
+					// 電気ショート特有の鋭いバチバチ明滅（寿命前半は高輝度、後半で一気にスパッと消える）
+					float sWave = std::sinf(it->life * 95.0f + it->flickerPhase);
+					flickerMult = (sWave > -0.35f) ? 1.0f : 0.25f;
+				}
+				float alpha = (1.0f - r) * flickerMult;
+				if (it->useCustomColor)
+				{
+					sparkBuf[damageSparkCount_].color = {
+						it->customColor.x,
+						it->customColor.y,
+						it->customColor.z,
+						alpha * it->customColor.w
+					};
+				}
+				else
+				{
+					sparkBuf[damageSparkCount_].color = { 1.50f, 0.08f, 0.38f, alpha * 0.95f };
+				}
 				++damageSparkCount_;
 			}
 			++it;
@@ -411,7 +466,7 @@ void GamePlayVfxManager::UpdatePlayerVfx(float dt, Player* player, Camera* activ
 
 		bool shouldEmitThruster = false;
 
-		if (!player->IsDead() && !isGameOver)
+		if (!player->IsDead() && !isGameOver && player->IsVisible())
 		{
 			if (isStartCutscene)
 			{
@@ -457,6 +512,25 @@ void GamePlayVfxManager::UpdatePlayerVfx(float dt, Player* player, Camera* activ
 			playerThrusterVfx_.Clear();
 		}
 
+		// 自機の1フレーム移動量を算出（追従プリズムパーティクルの基準デルタ）
+		Vector3 playerMoveDelta = { 0.0f, 0.0f, 0.0f };
+		if (hasPrevPlayerPos_)
+		{
+			Vector3 rawDelta = {
+				worldPos.x - prevPlayerWorldPos_.x,
+				worldPos.y - prevPlayerWorldPos_.y,
+				worldPos.z - prevPlayerWorldPos_.z
+			};
+			float deltaLenSq = rawDelta.x * rawDelta.x + rawDelta.y * rawDelta.y + rawDelta.z * rawDelta.z;
+			// リトライやカットシーンワープ等の急激な瞬間移動時は追従しない
+			if (deltaLenSq < 225.0f)
+			{
+				playerMoveDelta = rawDelta;
+			}
+		}
+		prevPlayerWorldPos_ = worldPos;
+		hasPrevPlayerPos_ = true;
+
 		// 被弾トリガー検出 → 3D三角形プリズム＆横長デジタルスパーク発生
 		Vector3 dmgHitPos{};
 		if (player->ConsumeDamageVfxTrigger(dmgHitPos))
@@ -464,7 +538,47 @@ void GamePlayVfxManager::UpdatePlayerVfx(float dt, Player* player, Camera* activ
 			SpawnPlayerDamageParticles(dmgHitPos);
 		}
 
-		UpdateEffects(dt, viewMatrix, projectionMatrix, billboardMatrix);
+		// 翼の損傷・破損トリガー検出 → 破損瞬間の大バースト／欠損中の間欠サイバー・ショート放電を発生
+		auto wingEvents = player->ConsumeWingVfxEvents();
+		for (const auto& ev : wingEvents)
+		{
+			WingBreakVfxStyle style;
+			style.sparkCount       = ev.params.sparkCount;
+			style.sparkLength      = ev.params.sparkLength;
+			style.sparkLife        = ev.params.sparkLife;
+			style.emitCount        = ev.params.emitCount;
+			style.scaleMin         = ev.params.scaleMin;
+			style.scaleMax         = ev.params.scaleMax;
+			style.lifeMin          = ev.params.lifeMin;
+			style.lifeMax          = ev.params.lifeMax;
+			style.backSpeed        = ev.params.backSpeed;
+			style.spreadSpeed      = ev.params.spreadSpeed;
+			style.drag             = ev.params.drag;
+			style.playerFollowRate = ev.params.playerFollowRate;
+			style.spawnOffsetX     = ev.params.spawnOffsetX;
+			style.spawnAreaWidth   = ev.params.spawnAreaWidth;
+			style.spawnAreaDepth   = ev.params.spawnAreaDepth;
+			style.spawnAreaHeight  = ev.params.spawnAreaHeight;
+			SpawnWingBreakParticles(ev.position, ev.rightAxis, ev.forwardAxis, ev.wingSign, ev.isBroken, ev.isContinuous, &style);
+		}
+
+		// メモリー取得時の武装換装トリガー検出 → 包み込み・パーツ間移動・切替バースト粒子発生
+		auto transformEvents = player->ConsumeWeaponTransformVfxEvents();
+		for (const auto& tev : transformEvents)
+		{
+			SpawnWeaponTransformParticles(
+				tev.bodyWeaponPos,
+				tev.leftTipPos,
+				tev.rightTipPos,
+				tev.rightAxis,
+				tev.upAxis,
+				tev.forwardAxis,
+				tev.targetColor,
+				tev.progress,
+				tev.isSwitchBurst);
+		}
+
+		UpdateEffects(dt, viewMatrix, projectionMatrix, billboardMatrix, playerMoveDelta);
 
 		// 気流線（スピードライン・風の筋）エフェクトの発生
 		// プレイヤーが前進していない時（停止時・カットシーン待機・ゲームオーバー・被弾・リトライ時等）は完全消去
@@ -946,6 +1060,345 @@ void GamePlayVfxManager::SpawnPlayerDamageParticles(const Vector3& hitPos)
 	}
 }
 
+void GamePlayVfxManager::SpawnWingBreakParticles(const Vector3& wingPos, const Vector3& rightAxis, const Vector3& forwardAxis, float wingSign, bool isBroken, bool isContinuous, const WingBreakVfxStyle* style)
+{
+	auto rand01 = []() -> float { return static_cast<float>(std::rand() % 1000) * 0.001f; };
+	auto randSigned = [&]() -> float { return rand01() * 2.0f - 1.0f; };
+	WingBreakVfxStyle cfg = style ? *style : WingBreakVfxStyle{};
+
+	// 上方向ベクトル（right × forward 近似）
+	Vector3 upAxis = {
+		forwardAxis.y * rightAxis.z - forwardAxis.z * rightAxis.y,
+		forwardAxis.z * rightAxis.x - forwardAxis.x * rightAxis.z,
+		forwardAxis.x * rightAxis.y - forwardAxis.y * rightAxis.x
+	};
+	float upLen = std::sqrtf(upAxis.x * upAxis.x + upAxis.y * upAxis.y + upAxis.z * upAxis.z);
+	if (upLen > 0.0001f) { upAxis = upAxis * (1.0f / upLen); }
+	else { upAxis = { 0.0f, 1.0f, 0.0f }; }
+
+	if (isContinuous)
+	{
+		// 欠損状態の間欠サイバー・ショート放電演出（スターフォックス風の一瞬バチッとショートする火花＋サイバーアーク）
+		const float followRate = std::clamp(cfg.playerFollowRate, 0.0f, 1.0f);
+		const float arcLife = (std::max)(0.04f, cfg.sparkLife);
+		const float arcLenScale = (std::max)(0.15f, cfg.sparkLength);
+
+		// 翼断面のランダムな1点を今回のショート起点に決定（毎回少しずつ違う回路接点からバチッと放電）
+		float originAlongWing = (cfg.spawnOffsetX + randSigned() * (cfg.spawnAreaWidth * 0.5f)) * wingSign;
+		float originChord = randSigned() * (cfg.spawnAreaDepth * 0.5f);
+		float originUp = randSigned() * (cfg.spawnAreaHeight * 0.5f);
+		Vector3 shortOrigin = wingPos
+			+ rightAxis * originAlongWing
+			+ forwardAxis * originChord
+			+ upAxis * originUp;
+
+		// 1. ショート起点の瞬間クロス閃光（2本の短い白熱スパークが交差して「パチッ！」の核を作る）
+		float baseCrossAngle = rand01() * 3.14159265f;
+		for (int c = 0; c < 2; ++c)
+		{
+			if (damageSparks_.size() >= kMaxDamageSparks) break;
+			DamageLineSpark core;
+			core.position = shortOrigin;
+			core.velocity = { 0.0f, 0.0f, 0.0f };
+			core.startScale = { (0.65f + rand01() * 0.25f) * arcLenScale, 0.065f, 1.0f };
+			core.endScale = { (0.95f + rand01() * 0.25f) * arcLenScale, 0.015f, 1.0f };
+			core.life = 0.0f;
+			core.maxLife = arcLife * 0.65f;
+			core.playerFollowRate = followRate;
+			core.zRotation = baseCrossAngle + c * 1.5707963f + randSigned() * 0.28f;
+			core.flickerPhase = 1.0f + rand01() * 6.28f;
+			core.useCustomColor = true;
+			core.customColor = { 1.75f, 1.85f, 2.00f, 1.0f }; // 白熱ショート閃光
+			damageSparks_.push_back(core);
+		}
+
+		// 2. 角度付きサイバー放電アーク（エレクトリックシアン／白＋破損ワイヤーと同調するネオンオレンジが一瞬走る）
+		const int sparkCount = std::clamp(cfg.sparkCount, 0, 20);
+		for (int s = 0; s < sparkCount; ++s)
+		{
+			if (damageSparks_.size() >= kMaxDamageSparks) break;
+			float angle = rand01() * 6.2831853f;
+			float segOffset = (0.14f + rand01() * 0.34f) * arcLenScale;
+			Vector3 radialDir = rightAxis * (std::cosf(angle) * wingSign)
+				+ upAxis * std::sinf(angle)
+				+ forwardAxis * (randSigned() * 0.35f);
+
+			DamageLineSpark arc;
+			arc.position = shortOrigin + radialDir * segOffset;
+			// 断面付近に貼り付いたまま、ほんのわずかにパチッと外へ弾ける程度
+			arc.velocity = radialDir * (0.9f + rand01() * 1.8f) + forwardAxis * (-cfg.backSpeed * 0.45f);
+			float len = (0.55f + rand01() * 0.85f) * arcLenScale;
+			arc.startScale = { len, 0.032f + rand01() * 0.025f, 1.0f };
+			arc.endScale = { len * 1.25f, 0.008f, 1.0f };
+			arc.life = 0.0f;
+			arc.maxLife = arcLife * (0.70f + rand01() * 0.55f);
+			arc.playerFollowRate = followRate;
+			arc.zRotation = angle + randSigned() * 0.45f; // 折れ線・ジグザグ放電感
+			arc.flickerPhase = 1.0f + rand01() * 6.28f;
+			arc.useCustomColor = true;
+			if (s % 3 == 0) {
+				// サイバー回路電流（高輝度エレクトリックシアン〜ホワイト）
+				arc.customColor = { 0.45f, 1.75f, 2.00f, 1.0f };
+			} else if (s % 3 == 1) {
+				// 破損ワイヤーフレーム連動（鮮烈な警告ネオンオレンジ）
+				arc.customColor = { 1.85f, 0.72f, 0.14f, 1.0f };
+			} else {
+				// 高圧白熱アーク
+				arc.customColor = { 1.65f, 1.75f, 1.95f, 1.0f };
+			}
+			damageSparks_.push_back(arc);
+		}
+
+		// 3. ショート起点から一瞬だけパチッと弾けてすぐ消える極小デジタル火花片
+		const int prismCount = std::clamp(cfg.emitCount, 0, 24);
+		const float scMin = (std::max)(0.01f, cfg.scaleMin);
+		const float scMax = (std::max)(scMin, cfg.scaleMax);
+		const float lfMin = (std::max)(0.04f, cfg.lifeMin);
+		const float lfMax = (std::max)(lfMin, cfg.lifeMax);
+
+		for (int i = 0; i < prismCount; ++i)
+		{
+			if (damagePrisms_.size() >= kMaxDamagePrisms) break;
+
+			Vector3 spawnPos = shortOrigin
+				+ rightAxis * (randSigned() * 0.16f)
+				+ forwardAxis * (randSigned() * 0.18f)
+				+ upAxis * (randSigned() * 0.14f);
+
+			float backSpd = cfg.backSpeed * (0.50f + rand01() * 0.85f);
+			float driftSide = (0.20f + rand01() * 1.0f) * cfg.spreadSpeed * wingSign;
+			float driftUp = randSigned() * cfg.spreadSpeed;
+			Vector3 vel = rightAxis * driftSide + upAxis * driftUp + forwardAxis * (-backSpd);
+
+			DamagePrismParticle dp;
+			dp.position = spawnPos;
+			dp.velocity = vel;
+			dp.rotation = { rand01() * 6.28f, rand01() * 6.28f, rand01() * 6.28f };
+			dp.rotSpeed = { randSigned() * 16.0f, randSigned() * 16.0f, randSigned() * 16.0f };
+			dp.scale = scMin + rand01() * (scMax - scMin);
+			dp.life = 0.0f;
+			dp.maxLife = lfMin + rand01() * (lfMax - lfMin);
+			dp.drag = (std::max)(0.0f, cfg.drag);
+			dp.playerFollowRate = followRate;
+			dp.useCustomColor = true;
+			if (i % 2 == 0) {
+				dp.startColor = { 1.65f, 1.75f, 1.95f, 1.0f }; // 白熱 → エレクトリックシアン
+				dp.endColor   = { 0.25f, 1.35f, 1.75f, 0.0f };
+			} else {
+				dp.startColor = { 1.75f, 1.25f, 0.55f, 1.0f }; // 白黄 → 警告ネオンオレンジ
+				dp.endColor   = { 1.50f, 0.28f, 0.06f, 0.0f };
+			}
+			damagePrisms_.push_back(dp);
+		}
+		return;
+	}
+
+	// 破損した瞬間のバースト演出：滞留する濃密粒子＋勢いよく飛び散る破片の2層構成
+	const int prismCount = isBroken ? 36 : 12;
+	for (int i = 0; i < prismCount; ++i)
+	{
+		if (damagePrisms_.size() >= kMaxDamagePrisms) break;
+		float phi = rand01() * 6.2831853f;
+		float cosT = randSigned();
+		float sinT = std::sqrtf((std::max)(0.0f, 1.0f - cosT * cosT));
+		Vector3 dir = { sinT * std::cosf(phi), cosT, sinT * std::sinf(phi) };
+
+		bool isLingering = (i % 2 == 0);
+		float spd = isLingering ? (1.5f + rand01() * 3.0f) : (5.0f + rand01() * 8.5f);
+
+		DamagePrismParticle dp;
+		float alongWing = (-0.2f + rand01() * 1.0f) * wingSign;
+		dp.position = wingPos + rightAxis * alongWing + dir * 0.35f;
+		dp.velocity = dir * spd - forwardAxis * (isLingering ? 1.4f : 2.5f);
+		dp.rotation = { rand01() * 6.28f, rand01() * 6.28f, rand01() * 6.28f };
+		dp.rotSpeed = { randSigned() * 11.0f, randSigned() * 11.0f, randSigned() * 11.0f };
+		dp.scale = 0.14f + rand01() * 0.16f;
+		dp.life = 0.0f;
+		dp.maxLife = isLingering ? (0.55f + rand01() * 0.30f) : (0.35f + rand01() * 0.22f);
+		dp.drag = isLingering ? 1.5f : 2.6f;
+		dp.playerFollowRate = isLingering ? 0.88f : 0.45f;
+		dp.useCustomColor = true;
+		if (i % 3 == 0) {
+			dp.startColor = { 1.60f, 1.55f, 1.45f, 1.0f };
+			dp.endColor   = { 1.35f, 0.30f, 0.08f, 0.0f };
+		} else {
+			dp.startColor = { 1.55f, 0.65f, 0.15f, 1.0f };
+			dp.endColor   = { 1.25f, 0.10f, 0.35f, 0.0f };
+		}
+		damagePrisms_.push_back(dp);
+	}
+
+	const int sparkCount = isBroken ? 10 : 4;
+	for (int i = 0; i < sparkCount; ++i)
+	{
+		if (damageSparks_.size() >= kMaxDamageSparks) break;
+		float sign = (i % 2 == 0) ? 1.0f : -1.0f;
+		DamageLineSpark sp;
+		sp.position = wingPos + rightAxis * (sign * 0.25f) + upAxis * (randSigned() * 0.25f);
+		sp.velocity = rightAxis * (sign * (4.5f + rand01() * 6.0f)) + upAxis * (randSigned() * 1.5f);
+		sp.startScale = { 1.4f + rand01() * 0.7f, 0.08f, 1.0f };
+		sp.endScale = { 2.3f, 0.02f, 1.0f };
+		sp.life = 0.0f;
+		sp.maxLife = 0.28f;
+		sp.playerFollowRate = 0.85f;
+		sp.useCustomColor = true;
+		sp.customColor = { 1.55f, 0.45f, 0.10f, 1.0f };
+		damageSparks_.push_back(sp);
+	}
+}
+
+void GamePlayVfxManager::SpawnWeaponTransformParticles(
+	const Vector3& bodyWeaponPos,
+	const Vector3& leftTipPos,
+	const Vector3& rightTipPos,
+	const Vector3& rightAxis,
+	const Vector3& upAxis,
+	const Vector3& forwardAxis,
+	const Vector4& targetColor,
+	float progress,
+	bool isSwitchBurst)
+{
+	auto rand01 = []() -> float { return static_cast<float>(std::rand() % 1000) * 0.001f; };
+	auto randSigned = [&]() -> float { return rand01() * 2.0f - 1.0f; };
+
+	const Vector3 partPositions[3] = { bodyWeaponPos, leftTipPos, rightTipPos };
+	// メインカラー：変換する武装それぞれの鮮やかなネオン色（白っぽく薄まらないよう彩度を維持）
+	Vector4 mainColor = {
+		targetColor.x * 1.40f + 0.03f,
+		targetColor.y * 1.40f + 0.03f,
+		targetColor.z * 1.40f + 0.03f,
+		1.0f
+	};
+	Vector4 mainEndColor = {
+		targetColor.x * 1.05f,
+		targetColor.y * 1.05f,
+		targetColor.z * 1.05f,
+		1.0f
+	};
+	// サブカラー：純白（光のアクセントとして混ざるサブ色）
+	Vector4 subWhite = { 1.45f, 1.45f, 1.55f, 1.0f };
+	Vector4 subWhiteEnd = {
+		0.75f + targetColor.x * 0.30f,
+		0.75f + targetColor.y * 0.30f,
+		0.80f + targetColor.z * 0.30f,
+		1.0f
+	};
+
+	if (isSwitchBurst)
+	{
+		// モデル差し替え瞬間：メイン＝変換先武装色(約75%)・サブ＝白色(約25%)の三角プリズム＆スパークが弾ける
+		for (int p = 0; p < 3; ++p)
+		{
+			const Vector3& center = partPositions[p];
+			for (int i = 0; i < 12; ++i)
+			{
+				if (damagePrisms_.size() >= kMaxDamagePrisms) break;
+				float phi = rand01() * 6.2831853f;
+				float cosT = randSigned();
+				float sinT = std::sqrtf((std::max)(0.0f, 1.0f - cosT * cosT));
+				Vector3 dir = { sinT * std::cosf(phi), cosT, sinT * std::sinf(phi) };
+
+				bool isSubWhite = (i % 4 == 0);
+				DamagePrismParticle dp;
+				dp.position = center + dir * (0.18f + rand01() * 0.25f);
+				dp.velocity = dir * (2.5f + rand01() * 5.0f);
+				dp.rotation = { rand01() * 6.28f, rand01() * 6.28f, rand01() * 6.28f };
+				dp.rotSpeed = { randSigned() * 14.0f, randSigned() * 14.0f, randSigned() * 14.0f };
+				dp.scale = (isSubWhite ? 0.11f : 0.14f) + rand01() * 0.13f;
+				dp.life = 0.0f;
+				dp.maxLife = 0.34f + rand01() * 0.20f;
+				dp.drag = 2.4f;
+				dp.playerFollowRate = 0.88f;
+				dp.useCustomColor = true;
+				dp.startColor = isSubWhite ? subWhite : mainColor;
+				dp.endColor = isSubWhite ? subWhiteEnd : mainEndColor;
+				damagePrisms_.push_back(dp);
+			}
+
+			for (int s = 0; s < 3; ++s)
+			{
+				if (damageSparks_.size() >= kMaxDamageSparks) break;
+				float sign = (s % 2 == 0) ? 1.0f : -1.0f;
+				bool isSubWhite = (s == 1);
+				DamageLineSpark sp;
+				sp.position = center + upAxis * (randSigned() * 0.25f);
+				sp.velocity = rightAxis * (sign * (3.5f + rand01() * 5.0f)) + upAxis * (randSigned() * 1.5f);
+				sp.startScale = { 1.1f + rand01() * 0.6f, isSubWhite ? 0.05f : 0.08f, 1.0f };
+				sp.endScale = { 2.2f, 0.02f, 1.0f };
+				sp.life = 0.0f;
+				sp.maxLife = 0.24f;
+				sp.playerFollowRate = 0.90f;
+				sp.useCustomColor = true;
+				sp.customColor = isSubWhite ? subWhite : mainColor;
+				damageSparks_.push_back(sp);
+			}
+		}
+		return;
+	}
+
+	// 機体の奥（機首側 +3.2m）から手前（機尾側 -2.6m）へ移動しながら機体全体をスキャンする帯パーティクル
+	float scanT = std::clamp(progress, 0.0f, 1.0f);
+	float scanZ = 3.2f + (-2.6f - 3.2f) * scanT; // 奥(+3.2m) → 手前(-2.6m)
+
+	// 機首付近はスリム、翼のある中央〜後方は機体全幅を包み込むようにスキャン幅を広げる
+	float wingHalfSpan = 0.95f + 1.55f * std::clamp((scanT - 0.12f) / 0.45f, 0.0f, 1.0f);
+
+	// 1. スキャン断面を横一列に覆う3D三角形プリズム帯（メイン＝変換先武装色75%・サブ＝白色25%）
+	const int bandCount = 16;
+	for (int i = 0; i < bandCount; ++i)
+	{
+		if (damagePrisms_.size() >= kMaxDamagePrisms) break;
+		float u = (bandCount > 1) ? (static_cast<float>(i) / static_cast<float>(bandCount - 1)) * 2.0f - 1.0f : 0.0f;
+		float xOff = u * wingHalfSpan + randSigned() * 0.18f;
+		// 機体中央は少し高め、翼側は平たく機体輪郭に沿って包み込む
+		float heightBand = (std::abs(u) < 0.35f) ? 0.65f : 0.35f;
+		float yOff = randSigned() * heightBand;
+		float zJitter = randSigned() * 0.22f;
+
+		Vector3 spawnPos = bodyWeaponPos
+			+ rightAxis * xOff
+			+ upAxis * yOff
+			+ forwardAxis * (scanZ + zJitter);
+
+		// 自機にほぼ完全追従しつつ、手前（-forward）へ滑らかにスキャン移動する速度を付与
+		float sweepBackSpeed = 2.8f + rand01() * 2.8f;
+		bool isSubWhite = (i % 4 == 0);
+		DamagePrismParticle dp;
+		dp.position = spawnPos;
+		dp.velocity = forwardAxis * (-sweepBackSpeed) + upAxis * (randSigned() * 0.65f) + rightAxis * (randSigned() * 0.45f);
+		dp.rotation = { rand01() * 6.28f, rand01() * 6.28f, rand01() * 6.28f };
+		dp.rotSpeed = { randSigned() * 11.0f, randSigned() * 11.0f, randSigned() * 11.0f };
+		dp.scale = (isSubWhite ? 0.10f : 0.13f) + rand01() * 0.10f;
+		dp.life = 0.0f;
+		dp.maxLife = 0.20f + rand01() * 0.12f;
+		dp.drag = 1.4f;
+		dp.playerFollowRate = 0.99f;
+		dp.useCustomColor = true;
+		dp.startColor = isSubWhite ? subWhite : mainColor;
+		dp.endColor = isSubWhite ? subWhiteEnd : mainEndColor;
+		damagePrisms_.push_back(dp);
+	}
+
+	// 2. スキャン面を強調する横長のデジタルスキャンライン（メイン＝変換先武装色、サブ＝白色の芯）
+	for (int s = 0; s < 2; ++s)
+	{
+		if (damageSparks_.size() >= kMaxDamageSparks) break;
+		bool isSubWhite = (s == 1);
+		float yOff = isSubWhite ? 0.04f : 0.0f;
+		DamageLineSpark sp;
+		sp.position = bodyWeaponPos + upAxis * yOff + forwardAxis * scanZ;
+		sp.velocity = forwardAxis * (-4.5f);
+		sp.startScale = { wingHalfSpan * (isSubWhite ? 1.25f : 1.55f), isSubWhite ? 0.045f : 0.10f, 1.0f };
+		sp.endScale = { wingHalfSpan * (isSubWhite ? 1.45f : 1.85f), 0.02f, 1.0f };
+		sp.life = 0.0f;
+		sp.maxLife = 0.15f;
+		sp.playerFollowRate = 0.99f;
+		sp.useCustomColor = true;
+		sp.customColor = isSubWhite ? subWhite : mainColor;
+		damageSparks_.push_back(sp);
+	}
+}
+
 void GamePlayVfxManager::UpdatePostProcessEffects(PostProcess* pp, bool isBoosting, bool& isJustDodgeActive, float& justDodgeTimer, float justDodgeMaxTime, float damagePulse, float hpRatio, float dt)
 {
 	if (isBoosting)
@@ -1023,14 +1476,18 @@ void GamePlayVfxManager::UpdatePostProcessEffects(PostProcess* pp, bool isBoosti
 
 void GamePlayVfxManager::ResetPostProcess(PostProcess* pp)
 {
+	lowHpPulsePhase_ = 0.0f;
 	if (!pp) return;
 	pp->SetEffectActive("Grayscale", false);
-	pp->GetData()->damagePulse = 0.0f;
-	pp->GetData()->lowHpIntensity = 0.0f;
 	pp->SetEffectActive("Vignetting", false);
+	pp->SetEffectActive("RadialBlur", false);
 	pp->SetEffectActive("Random(Glitch)", false);
 	if (auto* d = pp->GetData())
 	{
+		d->damagePulse = 0.0f;
+		d->lowHpIntensity = 0.0f;
+		d->radialBlurIntensity = 0.0f;
+		d->vignetteIntensity = 0.0f;
 		d->glitchStrength = 0.0f;
 		d->noiseStrength = 0.0f;
 	}

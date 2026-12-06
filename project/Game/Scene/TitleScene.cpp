@@ -33,14 +33,21 @@ void TitleScene::Initialize()
     auto services = Services();
     if (!services) return;
 
-    // 前シーン（ゲームオーバー等）のグリッチノイズが残存しないよう完全に無効化
+    // 前シーン（ゲームオーバー等）のポストエフェクトが残存しないよう完全に無効化
     if (auto pp = services->GetPostProcess())
     {
         pp->SetEffectActive("Random(Glitch)", false);
+        pp->SetEffectActive("Grayscale", false);
+        pp->SetEffectActive("Vignetting", false);
+        pp->SetEffectActive("RadialBlur", false);
         if (auto* d = pp->GetData())
         {
             d->glitchStrength = 0.0f;
             d->noiseStrength = 0.0f;
+            d->damagePulse = 0.0f;
+            d->lowHpIntensity = 0.0f;
+            d->radialBlurIntensity = 0.0f;
+            d->vignetteIntensity = 0.0f;
         }
     }
 
@@ -96,7 +103,16 @@ void TitleScene::Initialize()
         modelManager->LoadModel("under_building.obj");
         modelManager->LoadModel("wall.obj");
 
-        // 2. プレイヤー・敵・弾・障害物モデル
+        // 2. プレイヤー（分割パーツ＋旧モデルフォールバック）・敵・弾・障害物モデル
+        modelManager->LoadModel("player/player_body/player_body.obj");
+        modelManager->LoadModel("player/player_wing_L/player_wing_L.obj");
+        modelManager->LoadModel("player/player_wing_R/player_wing_R.obj");
+        modelManager->LoadModel("player/weapon/normal/player_weapon/player_weapon.obj");
+        modelManager->LoadModel("player/weapon/normal/player_weapon_normal.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_L/player_wing_tip_L.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_L_normal.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_R/player_wing_tip_R.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_R_normal.obj");
         modelManager->LoadModel("player.obj");
         modelManager->LoadModel("cube.obj");
         modelManager->LoadModel("plane.obj");
@@ -283,9 +299,28 @@ void TitleScene::Initialize()
     // -------------------------------------------------------------
     if (object3dCommon)
     {
+        auto* modelMgr = ModelManager::GetInstance();
+        auto resolveTitleModel = [modelMgr](const std::vector<std::string>& cands) -> std::string {
+            if (!modelMgr) return "";
+            for (const auto& c : cands) {
+                modelMgr->LoadModel(c);
+                if (modelMgr->FindModel(c) != nullptr) return c;
+            }
+            return "";
+        };
+
+        std::string bodyModel = resolveTitleModel({
+            "player/player_body/player_body.obj",
+            "player/player_body.obj",
+            "player_body.obj",
+            "player.obj"
+        });
+
         playerObj_ = std::make_unique<Object3d>();
         playerObj_->Initialize(object3dCommon);
-        playerObj_->SetModel("player.obj");
+        if (!bodyModel.empty()) {
+            playerObj_->SetModel(bodyModel);
+        }
 
         // プレイヤー設定ファイルからスケールとカラーを読み込み
         std::ifstream file("resources/json/player/player_settings.json");
@@ -334,6 +369,38 @@ void TitleScene::Initialize()
         playerObj_->SetTranslate(playerPos_);
         playerObj_->SetRotation(playerRot_);
         playerObj_->Update();
+
+        // 分割パーツ（左右翼・通常武器・左右翼端）を胴体の子オブジェクトとして組み立てる
+        playerSubParts_.clear();
+        if (bodyModel != "player.obj") {
+            const std::vector<std::vector<std::string>> subPartCands = {
+                { "player/player_wing_L/player_wing_L.obj", "player/player_wing_L.obj", "player_wing_L.obj" },
+                { "player/player_wing_R/player_wing_R.obj", "player/player_wing_R.obj", "player_wing_R.obj" },
+                { "player/weapon/normal/player_weapon_normal.obj", "player/weapon/normal/player_weapon/player_weapon.obj", "player/weapon/normal/player_weapon.obj" },
+                { "player/weapon/normal/player_wing_tip_L_normal.obj", "player/weapon/normal/player_wing_tip_L/player_wing_tip_L.obj", "player/weapon/normal/player_wing_tip_L.obj" },
+                { "player/weapon/normal/player_wing_tip_R_normal.obj", "player/weapon/normal/player_wing_tip_R/player_wing_tip_R.obj", "player/weapon/normal/player_wing_tip_R.obj" }
+            };
+            for (const auto& cands : subPartCands) {
+                std::string resolved = resolveTitleModel(cands);
+                if (resolved.empty()) continue;
+                auto part = std::make_unique<Object3d>();
+                part->Initialize(object3dCommon);
+                part->SetModel(resolved);
+                part->SetParent(playerObj_.get());
+                part->SetTranslate({ 0.0f, 0.0f, 0.0f });
+                part->SetRotation({ 0.0f, 0.0f, 0.0f });
+                part->SetScale({ 1.0f, 1.0f, 1.0f });
+                part->SetColor(playerColor_);
+                part->SetSelectLightings(8);
+                if (skybox_) {
+                    part->SetEnvironmentTextureIndex(skybox_->GetCubemapSrvIndex());
+                }
+                part->SetEnvironmentCoefficient(0.0f);
+                part->SetEnableLighting(true);
+                part->Update();
+                playerSubParts_.push_back(std::move(part));
+            }
+        }
     }
 
     // -------------------------------------------------------------
@@ -394,7 +461,7 @@ void TitleScene::Initialize()
     dissolveProgress_ = 0.0f;
 
     // タイトルBGMの再生（ループ再生、音量0.25）
-    SoundManager::GetInstance()->PlayBGM("tileBGM.mp3", 0.25f, true);
+    SoundManager::GetInstance()->PlayBGM("tileBGM.mp3", 0.125f, true);
 }
 
 void TitleScene::UpdateDebugCamera(float dt)
@@ -1618,6 +1685,15 @@ void TitleScene::Update()
         playerObj_->SetColor(playerColor_);
         playerObj_->SetEnvironmentCoefficient(envCoefficient_);
         playerObj_->Update();
+
+        // 分割パーツにもカラー（ディゾルブ用アルファ含む）・環境係数を同期して更新
+        for (auto& part : playerSubParts_)
+        {
+            if (!part) continue;
+            part->SetColor(playerColor_);
+            part->SetEnvironmentCoefficient(envCoefficient_);
+            part->Update();
+        }
     }
 
     // -------------------------------------------------------------
@@ -2251,6 +2327,10 @@ void TitleScene::Draw()
     if (playerObj_ && playerColor_.w > 0.001f)
     {
         playerObj_->Draw();
+        for (auto& part : playerSubParts_)
+        {
+            if (part) part->Draw();
+        }
     }
 
     Camera* activeCamera = (isDebugCamera_ && debugCamera_) ? debugCamera_.get() : camera_.get();
@@ -2289,6 +2369,7 @@ void TitleScene::Finalize()
     SoundManager::GetInstance()->StopBGM();
 
     titleMapNodes_.clear();
+    playerSubParts_.clear();
     playerObj_.reset();
     skybox_.reset();
     debugCamera_.reset();

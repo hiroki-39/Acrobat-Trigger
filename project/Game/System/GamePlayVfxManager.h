@@ -68,7 +68,7 @@ public:
 	/// <summary>
 	/// スラスター・ウィンド以外のエフェクトおよびボクセル粒子の更新
 	/// </summary>
-	void UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix);
+	void UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta = { 0.0f, 0.0f, 0.0f });
 
 	/// <summary>
 	/// 自機スラスター・ウィンド・全VFXの毎フレーム更新
@@ -79,6 +79,48 @@ public:
 	/// プレイヤー被弾時の3D三角形プリズム＆デジタルスパーク粒子を生成
 	/// </summary>
 	void SpawnPlayerDamageParticles(const Vector3& hitPos);
+
+	/// <summary>
+	/// 翼破損時の間欠サイバー・ショート放電パラメータ
+	/// </summary>
+	struct WingBreakVfxStyle
+	{
+		int sparkCount = 6;
+		float sparkLength = 0.90f;
+		float sparkLife = 0.11f;
+		int emitCount = 5;
+		float scaleMin = 0.05f;
+		float scaleMax = 0.11f;
+		float lifeMin = 0.09f;
+		float lifeMax = 0.20f;
+		float backSpeed = 1.2f;
+		float spreadSpeed = 3.0f;
+		float drag = 4.2f;
+		float playerFollowRate = 0.96f;
+		float spawnOffsetX = 0.25f;
+		float spawnAreaWidth = 0.70f;
+		float spawnAreaDepth = 0.90f;
+		float spawnAreaHeight = 0.30f;
+	};
+
+	/// <summary>
+	/// プレイヤー翼損傷・破損時の3D三角形プリズム＆デジタルスパーク粒子を生成（自機追従＋欠損部滞留＋ImGui調整対応）
+	/// </summary>
+	void SpawnWingBreakParticles(const Vector3& wingPos, const Vector3& rightAxis, const Vector3& forwardAxis, float wingSign, bool isBroken, bool isContinuous = false, const WingBreakVfxStyle* style = nullptr);
+
+	/// <summary>
+	/// メモリー取得時の武装換装演出パーティクル（白熱包み込み・パーツ間移動・モデル切替バースト）を生成
+	/// </summary>
+	void SpawnWeaponTransformParticles(
+		const Vector3& bodyWeaponPos,
+		const Vector3& leftTipPos,
+		const Vector3& rightTipPos,
+		const Vector3& rightAxis,
+		const Vector3& upAxis,
+		const Vector3& forwardAxis,
+		const Vector4& targetColor,
+		float progress,
+		bool isSwitchBurst);
 
 	/// <summary>
 	/// ブースト時のRadialBlur・ジャスト回避時のVignette/Grayscale・サイバーパンク被弾＆低HPポストプロセスを更新
@@ -132,7 +174,7 @@ private:
 
 	std::vector<VoxelHitParticle> voxelHitParticles_;
 
-	// プレイヤー被弾時 3D三角形プリズム＆横長デジタルスパーク
+	// プレイヤー被弾時・翼破損時・武器換装時 3D三角形プリズム＆横長デジタルスパーク
 	struct DamagePrismParticle
 	{
 		Vector3 position;
@@ -142,6 +184,12 @@ private:
 		float scale = 0.18f;
 		float life = 0.0f;
 		float maxLife = 0.30f;
+		float drag = 3.2f;
+		float playerFollowRate = 0.0f; // 自機移動量への追従率 (0.0=ワールド固定, ~0.95=自機周囲に滞留)
+		bool isCyberCyan = false;      // true: シアン→マゼンタのサイバー翼破損グラデーション
+		bool useCustomColor = false;   // true: startColor → endColor のカスタム色を使用
+		Vector4 startColor = { 1.45f, 1.45f, 1.55f, 1.0f };
+		Vector4 endColor = { 1.0f, 0.35f, 0.08f, 0.0f };
 	};
 	struct DamageLineSpark
 	{
@@ -151,9 +199,14 @@ private:
 		Vector3 endScale;
 		float life = 0.0f;
 		float maxLife = 0.22f;
+		float playerFollowRate = 0.0f;
+		float zRotation = 0.0f;      // ビルボード面内回転角 (rad) — 放電アークのランダム角度表現用
+		float flickerPhase = 0.0f;   // 0より大きい時、電気ショート風の瞬間明滅を適用
+		bool useCustomColor = false;
+		Vector4 customColor = { 1.50f, 0.08f, 0.38f, 0.95f };
 	};
-	static constexpr uint32_t kMaxDamagePrisms = 64;
-	static constexpr uint32_t kMaxDamageSparks = 32;
+	static constexpr uint32_t kMaxDamagePrisms = 320;
+	static constexpr uint32_t kMaxDamageSparks = 96;
 	ParticleRenderer damagePrismRenderer_;
 	ParticleRenderer damageSparkRenderer_;
 	std::vector<DamagePrismParticle> damagePrisms_;
@@ -161,4 +214,6 @@ private:
 	uint32_t damagePrismCount_ = 0;
 	uint32_t damageSparkCount_ = 0;
 	float lowHpPulsePhase_ = 0.0f;
+	Vector3 prevPlayerWorldPos_ = { 0.0f, 0.0f, 0.0f };
+	bool hasPrevPlayerPos_ = false;
 };

@@ -606,11 +606,14 @@ Model::Node Model::ReadNode(aiNode* node)
 	return result;
 }
 
+// モデルが保持するローカル頂点・インデックスデータにワールド行列を適用し、
+// 当たり判定用の「ワールド座標系 Triangle 配列（3頂点＋面法線）」を生成して返す
 std::vector<Triangle> Model::GetWorldTriangles(const Matrix4x4& worldMat) const {
 	std::vector<Triangle> triangles;
 	const auto& vertices = modelData.vertices;
 	const auto& indices = modelData.indices;
 
+	// 同次座標での行列変換（w除算まで行い、ワールド空間の3D座標を得る）
 	auto TransformPos = [&](const Vector4& p) -> Vector3 {
 		float x = p.x * worldMat.m[0][0] + p.y * worldMat.m[1][0] + p.z * worldMat.m[2][0] + worldMat.m[3][0];
 		float y = p.x * worldMat.m[0][1] + p.y * worldMat.m[1][1] + p.z * worldMat.m[2][1] + worldMat.m[3][1];
@@ -622,6 +625,7 @@ std::vector<Triangle> Model::GetWorldTriangles(const Matrix4x4& worldMat) const 
 		return { x, y, z };
 	};
 
+	// インデックスバッファがある場合は3インデックスごとに1枚の三角形を組み立てる
 	if (!indices.empty()) {
 		triangles.reserve(indices.size() / 3);
 		for (size_t i = 0; i + 2 < indices.size(); i += 3) {
@@ -634,6 +638,7 @@ std::vector<Triangle> Model::GetWorldTriangles(const Matrix4x4& worldMat) const 
 				tri.p1 = TransformPos(vertices[i1].position);
 				tri.p2 = TransformPos(vertices[i2].position);
 
+				// 2辺ベクトル e1, e2 の外積から、ワールド空間における三角形の面法線を算出
 				Vector3 e1 = { tri.p1.x - tri.p0.x, tri.p1.y - tri.p0.y, tri.p1.z - tri.p0.z };
 				Vector3 e2 = { tri.p2.x - tri.p0.x, tri.p2.y - tri.p0.y, tri.p2.z - tri.p0.z };
 				Vector3 normal = {

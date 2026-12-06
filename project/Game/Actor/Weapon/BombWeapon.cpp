@@ -751,6 +751,7 @@ void BombWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>
             if (hitEnemy || b.flightDistance >= b.maxFlightDistance) {
                 b.isExploding = true;
                 b.explodeTimer = 0.0f;
+                b.hitCarriageMask = 0;
                 TriggerExplosionVfx(b.position);
                 SoundManager::GetInstance()->PlaySE("explosion.mp3", 1.0f);
             }
@@ -787,13 +788,16 @@ void BombWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>
 
             if (boss && boss->IsActive()) {
                 const auto& carriages = boss->GetCarriages();
-                for (size_t i = 0; i < carriages.size(); ++i) {
-                    if (!carriages[i].isDestroyed) {
+                for (size_t i = 0; i < carriages.size() && i < 32; ++i) {
+                    const uint32_t carBit = (1u << i);
+                    if (!carriages[i].isDestroyed && (b.hitCarriageMask & carBit) == 0) {
                         float dx = carriages[i].position.x - b.position.x;
                         float dy = carriages[i].position.y - b.position.y;
                         float dz = carriages[i].position.z - b.position.z;
                         if (dx * dx + dy * dy + dz * dz <= rSq) {
-                            boss->OnDamaged(static_cast<int>(i), 3);
+                            // 1回の爆発につき各車両へ1回のみ大ダメージを適用
+                            b.hitCarriageMask |= carBit;
+                            boss->OnDamaged(static_cast<int>(i), 25);
                         }
                     }
                 }
@@ -819,7 +823,7 @@ void BombWeapon::Attack(Input* input,
                         float /*gameSpeed*/) {
     if (!input || !owner_) return;
 
-    bool triggerBomb = input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_B);
+    bool triggerBomb = input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_B) || input->TriggerPadButton(XINPUT_GAMEPAD_B);
 
     if (triggerBomb) {
         // 1. 飛行中の未起爆ボムがあれば任意起爆
@@ -827,6 +831,7 @@ void BombWeapon::Attack(Input* input,
             if (b.isActive && !b.isExploding && b.armingTimer <= 0.0f) {
                 b.isExploding = true;
                 b.explodeTimer = 0.0f;
+                b.hitCarriageMask = 0;
                 TriggerExplosionVfx(b.position);
                 SoundManager::GetInstance()->PlaySE("explosion.mp3", 1.0f);
                 return;

@@ -89,7 +89,7 @@ public:
 	/// <summary>
 	/// BGM再生（既存BGMがあれば停止して新BGMを開始）
 	/// </summary>
-	void PlayBGM(const std::string& filename, float volume = 0.25f, bool loop = true);
+	void PlayBGM(const std::string& filename, float volume = 0.125f, bool loop = true);
 
 	/// <summary>
 	/// BGM停止
@@ -194,13 +194,13 @@ private:
 	// BGM用ボイスと再生中ファイル名
 	IXAudio2SourceVoice* bgmVoice_ = nullptr;
 	std::string currentBgmName_;
-	float bgmVolume_ = 0.25f;
+	float bgmVolume_ = 0.125f;
 
 	// 保留中BGM情報と一時停止状態
 	struct PendingBGM
 	{
 		std::string filename;
-		float volume = 0.25f;
+		float volume = 0.125f;
 		bool loop = true;
 		bool hasPending = false;
 	};

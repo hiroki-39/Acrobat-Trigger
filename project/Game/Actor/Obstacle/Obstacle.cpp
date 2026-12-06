@@ -147,6 +147,7 @@ void Obstacle::SetTexturePath(const std::string& path) {
     }
 }
 
+// 障害物モデルからワールド座標系の三角形配列と全体AABBを初回判定時のみ遅延生成してキャッシュする
 void Obstacle::EnsureTriangles() const {
     if (isTrianglesInitialized_) return;
     isTrianglesInitialized_ = true;
@@ -171,6 +172,8 @@ void Obstacle::EnsureTriangles() const {
     }
 }
 
+// 球体（弾など）との衝突判定
+// 3Dモデルから三角形が取得できている場合はメッシュコリジョンを優先し、ない場合は簡易コライダー（SPHERE/OBB）で判定する
 bool Obstacle::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult) const {
     if (isDead_) return false;
     EnsureTriangles();
@@ -251,6 +254,8 @@ bool Obstacle::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* o
     return false;
 }
 
+// OBB（自機など）との衝突判定
+// メッシュコリジョン有効時は「全体AABBで除外 → 全三角形とSAT判定 → 最も深いめり込み結果を採用」の順で処理する
 bool Obstacle::CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult, std::vector<Triangle>* outTestedTriangles, std::vector<Triangle>* outHitTriangles) const {
     if (isDead_) return false;
     EnsureTriangles();
@@ -337,6 +342,7 @@ bool Obstacle::CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult,
     return false;
 }
 
+// 弾（球体）との簡易衝突判定（メッシュコリジョンがあればそちらに委譲）
 bool Obstacle::CheckCollision(const Sphere& bulletSphere) const {
     if (isDead_) return false;
     EnsureTriangles();
@@ -375,6 +381,7 @@ bool Obstacle::CheckCollision(const Sphere& bulletSphere) const {
     return false;
 }
 
+// 高速移動する弾・ミサイルのすり抜け防止用レイキャスト判定（簡易コライダーの形状に応じて判定）
 bool Obstacle::CheckRaycast(const Ray& ray, float* outDist) const {
     if (isDead_) return false;
 

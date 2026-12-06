@@ -92,7 +92,7 @@ void DemoPlayController::Update(
 						Vector3 targetPos = boss->GetCarriagePosition(0) + Vector3{ 0.0f, 7.0f, 0.0f };
 						Vector3 dir = targetPos - pPos;
 						float len = dir.Length();
-						Vector3 vel = (len > 0.001f) ? (dir / len) * 12.0f : Vector3{ 0.0f, 0.0f, 12.0f };
+						Vector3 vel = (len > 0.001f) ? (dir / len) * 6.5f : Vector3{ 0.0f, 0.0f, 6.5f };
 						auto b = std::make_unique<PlayerBullet>();
 						b->Initialize(services->GetObject3dCommon(), pPos, vel, nullptr);
 						bullets.push_back(std::move(b));

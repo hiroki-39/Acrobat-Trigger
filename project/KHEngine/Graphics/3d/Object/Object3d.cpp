@@ -208,6 +208,19 @@ void Object3d::SetShininess(float shininess)
 	}
 }
 
+void Object3d::SetFresnelF0(float fresnelF0)
+{
+	if (!materialResource_ && dxCommon)
+	{
+		SetColor(GetColor());
+	}
+	if (materialData_)
+	{
+		materialData_->fresnelF0 = fresnelF0;
+		hasCustomMaterial_ = true;
+	}
+}
+
 int32_t Object3d::GetSelectLightings() const
 {
 	if (hasCustomMaterial_ && materialData_)
@@ -249,9 +262,13 @@ void Object3d::SetModel(const std::string& filePath)
 	{
 		Vector4 curColor = materialData_->color;
 		int32_t curSelect = materialData_->selectLightings;
+		float curFresnelF0 = materialData_->fresnelF0;
+		float curShininess = materialData_->shininess;
 		*materialData_ = *model->GetMaterialData();
 		materialData_->color = curColor; // 設定したカラーを保持
 		materialData_->selectLightings = curSelect;
+		materialData_->fresnelF0 = curFresnelF0;
+		materialData_->shininess = curShininess;
 	}
 }
 
@@ -540,6 +557,7 @@ void Object3d::EnsureTriangles() const {
 			wMat = Matrix4x4::Multiply(wMat, parent_->GetmatWorld());
 		}
 		triangles_ = model->GetWorldTriangles(wMat);
+
 		if (!triangles_.empty()) {
 			hasMeshCollider_ = true;
 			broadAABB_.min = { 1e9f, 1e9f, 1e9f };
@@ -684,6 +702,7 @@ bool Object3d::CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult,
 	return false;
 }
 
+// 指定した (x, z) 座標から startY より下方向へレイを飛ばし、最も高い地面の高さ(outGroundY)と法線(outNormal)を取得する
 bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Vector3* outNormal) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();

@@ -11,7 +11,7 @@ void NormalWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     object3dCommon_ = object3dCommon;
     attackTimer_ = 0.0f;
     attackInterval_ = 15.0f;
-    bulletSpeed_ = 8.5f;
+    bulletSpeed_ = 5.5f;
 }
 
 void NormalWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& /*enemies*/, ArmoredTrainBoss* /*boss*/, Object3d* /*parentCamera*/) {
@@ -29,7 +29,7 @@ void NormalWeapon::Attack(Input* input,
                           float /*gameSpeed*/) {
     if (!input || !owner_) return;
 
-    if (attackTimer_ <= 0.0f && input->PushKey(DIK_SPACE)) {
+    if (attackTimer_ <= 0.0f && (input->PushKey(DIK_SPACE) || input->PushPadButton(XINPUT_GAMEPAD_B))) {
         attackTimer_ = attackInterval_;
 
         Object3d* playerObj = owner_->GetObject3d();
@@ -79,10 +79,12 @@ void NormalWeapon::Attack(Input* input,
 
             auto rightBullet = std::make_unique<PlayerBullet>();
             rightBullet->Initialize(object3dCommon_, rightOffset, rightVelocity, parentCamera, hoverEnemy);
+            rightBullet->SetDamage(2.0f);
             bullets.push_back(std::move(rightBullet));
 
             auto leftBullet = std::make_unique<PlayerBullet>();
             leftBullet->Initialize(object3dCommon_, leftOffset, leftVelocity, parentCamera, hoverEnemy);
+            leftBullet->SetDamage(2.0f);
             bullets.push_back(std::move(leftBullet));
 
             if (GetVfxSystem()) {
@@ -111,6 +113,7 @@ void NormalWeapon::Attack(Input* input,
 
             auto newBullet = std::make_unique<PlayerBullet>();
             newBullet->Initialize(object3dCommon_, muzzlePos, velocity, parentCamera, hoverEnemy);
+            newBullet->SetDamage(2.0f);
             bullets.push_back(std::move(newBullet));
 
             if (GetVfxSystem()) {

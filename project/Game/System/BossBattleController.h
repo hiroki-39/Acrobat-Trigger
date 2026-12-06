@@ -37,6 +37,7 @@ struct BossBattleContext
 	float* bossElapsedTime = nullptr;
 	std::function<void()> onGameOver;
 	std::function<void()> onClear;
+	std::function<void()> onFinisherStart;
 };
 
 /// <summary>

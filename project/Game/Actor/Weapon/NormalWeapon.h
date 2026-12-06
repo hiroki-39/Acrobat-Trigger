@@ -30,5 +30,5 @@ private:
 
     float attackTimer_ = 0.0f;
     float attackInterval_ = 15.0f;
-    float bulletSpeed_ = 8.5f;
+    float bulletSpeed_ = 5.5f;
 };

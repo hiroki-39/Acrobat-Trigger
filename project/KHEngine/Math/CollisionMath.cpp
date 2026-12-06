@@ -4,6 +4,7 @@
 
 namespace CollisionMath {
 
+    // 球 vs 球 の交差判定（中心間距離の2乗と半径和の2乗を比較し、平方根計算を省略）
     bool IsCollision(const Sphere& s1, const Sphere& s2) {
         float dx = s1.center.x - s2.center.x;
         float dy = s1.center.y - s2.center.y;
@@ -13,6 +14,7 @@ namespace CollisionMath {
         return distanceSq <= (radiusSum * radiusSum);
     }
 
+    // 球 vs AABB の交差判定（AABB上で球中心に最も近い点をクランプで求め、半径以内か判定）
     bool IsCollision(const Sphere& sphere, const AABB& aabb) {
         // AABB上の球の中心に最も近い点を求める
         Vector3 closestPoint;
@@ -29,6 +31,7 @@ namespace CollisionMath {
         return distanceSq <= (sphere.radius * sphere.radius);
     }
 
+    // 球 vs OBB の交差判定（球中心をOBBの各ローカル軸へ射影・クランプしてOBB上の最近接点を求める）
     bool IsCollision(const Sphere& sphere, const OBB& obb) {
         // 球の中心からOBBの中心へのベクトル
         Vector3 d = {
@@ -63,6 +66,7 @@ namespace CollisionMath {
         return distanceSq <= (sphere.radius * sphere.radius);
     }
 
+    // 中心座標・全体サイズ・純粋な回転行列から OBB（有向境界ボックス）を構築する
     OBB CreateOBB(const Vector3& center, const Vector3& size, const Matrix4x4& rotateMatrix) {
         OBB obb;
         obb.center = center;
@@ -75,6 +79,7 @@ namespace CollisionMath {
         return obb;
     }
 
+    // レイ vs 球 の交差判定（2次方程式の判別式で交差を判定し、最小の正の交点距離を返す）
     bool Raycast(const Ray& ray, const Sphere& sphere, float* outDistance) {
         Vector3 m = { ray.origin.x - sphere.center.x, ray.origin.y - sphere.center.y, ray.origin.z - sphere.center.z };
         float b = m.x * ray.direction.x + m.y * ray.direction.y + m.z * ray.direction.z;
@@ -96,6 +101,7 @@ namespace CollisionMath {
         return true;
     }
 
+    // レイ vs AABB の交差判定（スラブ法：X/Y/Z各軸の平行スラブとの交差区間 tmin〜tmax の重なりを判定）
     bool Raycast(const Ray& ray, const AABB& aabb, float* outDistance) {
         float tmin = 0.0f;
         float tmax = 100000.0f; // 十分に大きな値
@@ -124,6 +130,7 @@ namespace CollisionMath {
         return true;
     }
 
+    // レイ vs OBB の交差判定（OBBの3つのローカル軸方向をスラブとして交差区間を求める）
     bool Raycast(const Ray& ray, const OBB& obb, float* outDistance) {
         float tmin = 0.0f;
         float tmax = 100000.0f;
@@ -226,6 +233,7 @@ namespace CollisionMath {
         return false;
     }
 
+    // 回転した OBB を隙間なく包み込むワールド座標系の外接 AABB を計算する（Broad/Mid-Phase カリング用）
     AABB GetBoundingAABB(const OBB& obb) {
         float rx = obb.halfExtents.x * std::abs(obb.orientations[0].x) +
                    obb.halfExtents.y * std::abs(obb.orientations[1].x) +
@@ -242,6 +250,7 @@ namespace CollisionMath {
         };
     }
 
+    // OBB vs AABB の高速交差判定（OBBの外接AABB同士で重なりを判定する Broad-Phase 用簡易判定）
     bool IsCollision(const OBB& obb, const AABB& aabb) {
         AABB bAABB = GetBoundingAABB(obb);
         return (bAABB.min.x <= aabb.max.x && bAABB.max.x >= aabb.min.x) &&

@@ -447,6 +447,10 @@ void BossBattleController::BattleState::Update(BossBattleController& ctrl, float
 		{
 			(*ctx.bullets).clear();
 			(*ctx.missiles).clear();
+			if (ctx.onFinisherStart)
+			{
+				ctx.onFinisherStart();
+			}
 			ctx.bossFinisherSequence->StartSequence(ctx.armoredTrainBoss, ctx.player);
 		}
 	}

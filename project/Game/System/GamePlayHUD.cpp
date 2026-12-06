@@ -277,8 +277,27 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 					break;
 				case MemoryType::NONE:
 				default:
-					snprintf(weaponStr, sizeof(weaponStr), "通常弾: ∞/∞");
-					weaponColor = { 0.4f, 0.9f, 1.0f, 1.0f }; // ネオンシアン
+					if (player->HasPendingMemory())
+					{
+						const char* pendingName = "メモリ";
+						switch (player->GetPendingMemoryType())
+						{
+						case MemoryType::BOMB:        pendingName = "ボム"; break;
+						case MemoryType::CYBER_BIT:
+						case MemoryType::FUNNEL:      pendingName = "ファンネル"; break;
+						case MemoryType::SPREAD:      pendingName = "拡散弾"; break;
+						case MemoryType::CHARGE_SHOT: pendingName = "チャージ"; break;
+						case MemoryType::LASER_BEAM:  pendingName = "レーザー"; break;
+						default: break;
+						}
+						snprintf(weaponStr, sizeof(weaponStr), "通常弾 [待機:%s]", pendingName);
+						weaponColor = { 1.0f, 0.72f, 0.22f, 1.0f }; // 翼修復待ちの警告オレンジ
+					}
+					else
+					{
+						snprintf(weaponStr, sizeof(weaponStr), "通常弾: ∞/∞");
+						weaponColor = { 0.4f, 0.9f, 1.0f, 1.0f }; // ネオンシアン
+					}
 					break;
 				}
 			}

@@ -40,10 +40,10 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         t.baseLocalPos = lPos;
         t.baseLocalRot = lRot;
         t.currentRot = lRot;
-        t.attackInterval = 85.0f;
-        t.attackTimer = static_cast<float>((car.turrets.size() * 23) % 85);
-        t.hp = 8;
-        t.maxHp = 8;
+        t.attackInterval = 180.0f;
+        t.attackTimer = static_cast<float>((car.turrets.size() * 37) % 180);
+        t.hp = 7;
+        t.maxHp = 7;
         t.colliderRadius = 2.4f;
 
         t.object = std::make_unique<Object3d>();
@@ -74,8 +74,8 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         p.baseLocalRot = lRot;
         p.attackInterval = 130.0f;
         p.attackTimer = static_cast<float>((car.missilePods.size() * 30) % 90);
-        p.hp = 10;
-        p.maxHp = 10;
+        p.hp = 9;
+        p.maxHp = 9;
         p.colliderRadius = 2.4f;
 
         p.object = std::make_unique<Object3d>();
@@ -148,8 +148,8 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.color = { 1.0f, 1.0f, 1.0f, 1.0f };
         car.baseLengthOffset = -38.0f;
         car.lengthOffset = car.baseLengthOffset;
-        car.hp = 60;
-        car.maxHp = 60;
+        car.hp = 70;
+        car.maxHp = 70;
         car.attackInterval = 120.0f;
         car.collider.type = "BOX";
         car.baseColliderCenter = { 0.0f, 6.0f, 0.0f };
@@ -193,8 +193,8 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.color = { 1.0f, 1.0f, 1.0f, 1.0f };
         car.baseLengthOffset = -72.0f;
         car.lengthOffset = car.baseLengthOffset;
-        car.hp = 80;
-        car.maxHp = 80;
+        car.hp = 85;
+        car.maxHp = 85;
         car.attackInterval = 150.0f;
         car.collider.type = "BOX";
         car.baseColliderCenter = { 0.0f, 8.0f, 0.0f };
@@ -256,8 +256,8 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.color = { 1.0f, 1.0f, 1.0f, 1.0f };
         car.baseLengthOffset = -105.0f;
         car.lengthOffset = car.baseLengthOffset;
-        car.hp = 60;
-        car.maxHp = 60;
+        car.hp = 70;
+        car.maxHp = 70;
         car.attackInterval = 75.0f;
         car.collider.type = "BOX";
         car.baseColliderCenter = { 0.0f, 6.0f, 0.0f };
@@ -332,6 +332,7 @@ void ArmoredTrainBoss::ResetChaseState() {
     targetDynamicLeadDistance_ = desiredLeadDistance_;
     isShortDistanceOpportunity_ = false;
     leadDistanceChangeTimer_ = 3.5f;
+    criticalParticles_.clear();
 }
 
 void ArmoredTrainBoss::Update(const Vector3& cameraPos, const Vector3& playerForward, float playerSpeed, Player* player, std::list<std::unique_ptr<EnemyBullet>>& enemyBullets, float gameSpeed) {
@@ -743,6 +744,10 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
         };
     };
 
+    if (turretGlobalCooldown_ > 0.0f) {
+        turretGlobalCooldown_ = (std::max)(0.0f, turretGlobalCooldown_ - gameSpeed);
+    }
+
     for (size_t carIdx = 0; carIdx < carriages_.size(); ++carIdx) {
         auto& car = carriages_[carIdx];
         if (car.isDestroyed) continue;
@@ -755,8 +760,9 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
 
             if (turret.canShoot) {
                 turret.attackTimer += gameSpeed;
-                if (turret.attackTimer >= turret.attackInterval) {
+                if (turret.attackTimer >= turret.attackInterval && turretGlobalCooldown_ <= 0.0f) {
                     turret.attackTimer = 0.0f;
+                    turretGlobalCooldown_ = kTurretGlobalCooldownDuration;
 
                     const Matrix4x4& tMat = turret.object->GetmatWorld();
 
@@ -768,7 +774,8 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                     } else {
                         fireDir = { 0.0f, 0.0f, -1.0f };
                     }
-                    Vector3 bulletVel = fireDir * 2.5f;
+                    const float turretBulletSpeed = 2.0f;
+                    Vector3 bulletVel = fireDir * turretBulletSpeed;
 
                     // 2連装砲身の先端オフセット (X=5.10m, Y=0.325m, Z=±0.67m)
                     Vector3 leftTipLocal  = { 5.10f, 0.325f, -0.67f };
@@ -782,10 +789,10 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                     Vector3 toTargetR = { playerPos.x - rightTipWorld.x, playerPos.y - rightTipWorld.y, playerPos.z - rightTipWorld.z };
 
                     float lenL = toTargetL.Length();
-                    Vector3 bulletVelL = (lenL > 0.001f) ? (toTargetL / lenL) * 2.5f : bulletVel;
+                    Vector3 bulletVelL = (lenL > 0.001f) ? (toTargetL / lenL) * turretBulletSpeed : bulletVel;
 
                     float lenR = toTargetR.Length();
-                    Vector3 bulletVelR = (lenR > 0.001f) ? (toTargetR / lenR) * 2.5f : bulletVel;
+                    Vector3 bulletVelR = (lenR > 0.001f) ? (toTargetR / lenR) * turretBulletSpeed : bulletVel;
 
                     // 左砲身から発射
                     auto bulletL = std::make_unique<EnemyBullet>();
@@ -850,7 +857,7 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
 
                 case BossMissileSequence::FIRING:
                     missileFireIntervalTimer_ -= gameSpeed;
-                    if (missileFireIntervalTimer_ <= 0.0f && missileFiredCount_ < 6) {
+                    if (missileFireIntervalTimer_ <= 0.0f && missileFiredCount_ < 4) {
                         // 生きているポッドから順番に選定して発射
                         size_t chosenPodIdx = alivePodIndices[missileFiredCount_ % alivePodIndices.size()];
                         auto& pod = car.missilePods[chosenPodIdx];
@@ -882,9 +889,9 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                         enemyBullets.push_back(std::move(missile));
 
                         missileFiredCount_++;
-                        missileFireIntervalTimer_ = 11.0f;
+                        missileFireIntervalTimer_ = 16.0f;
 
-                        if (missileFiredCount_ >= 6) {
+                        if (missileFiredCount_ >= 4) {
                             missileSeqState_ = BossMissileSequence::WAIT_ALL_CLEAR;
                             missileSeqTimer_ = 0.0f;
                         }
@@ -910,7 +917,7 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
         // ----------------------------------------------------
         if (carIdx == 0 && isCoreExposed_) {
             car.attackTimer += gameSpeed;
-            if (car.attackTimer >= 100.0f) {
+            if (car.attackTimer >= 150.0f) {
                 car.attackTimer = 0.0f;
                 Vector3 carPos = car.object ? car.object->GetTranslate() : position_;
                 Vector3 toPlayer = { playerPos.x - carPos.x, playerPos.y - carPos.y, playerPos.z - carPos.z };
@@ -920,7 +927,7 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                 for (float spread = -0.2f; spread <= 0.21f; spread += 0.2f) {
                     auto bullet = std::make_unique<EnemyBullet>();
                     Vector3 spawnP = { carPos.x, carPos.y + (5.0f * scaleMultiplier_), carPos.z + (12.0f * scaleMultiplier_) };
-                    Vector3 vel = { (toPlayer.x + spread) * 2.6f, toPlayer.y * 2.6f, toPlayer.z * 2.6f };
+                    Vector3 vel = { (toPlayer.x + spread) * 2.1f, toPlayer.y * 2.1f, toPlayer.z * 2.1f };
                     bullet->Initialize(object3dCommon_, spawnP, vel, false, player);
                     enemyBullets.push_back(std::move(bullet));
                 }
@@ -1240,11 +1247,22 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
     auto& car = carriages_[carriageIndex];
     if (car.isDestroyed) return;
 
+    auto accumulateMemoryDrop = [&](int appliedDamage) {
+        if (appliedDamage <= 0) return;
+        memoryDropDamageAccum_ += appliedDamage;
+        while (memoryDropDamageAccum_ >= kMemoryDropDamageThreshold) {
+            memoryDropDamageAccum_ -= kMemoryDropDamageThreshold;
+            Vector3 dropPos = { car.position.x, car.position.y + 7.0f * scaleMultiplier_, car.position.z };
+            pendingMemoryDrops_.push_back(dropPos);
+        }
+    };
+
     // 1. 砲台の部位破壊処理
     if (partType == BossPartType::Turret && partIndex >= 0 && partIndex < static_cast<int>(car.turrets.size())) {
         auto& turret = car.turrets[partIndex];
         if (!turret.isDestroyed) {
             turret.hp -= damage;
+            accumulateMemoryDrop(damage);
             if (turret.hp <= 0) {
                 turret.hp = 0;
                 turret.isDestroyed = true;
@@ -1264,6 +1282,7 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
         auto& pod = car.missilePods[partIndex];
         if (!pod.isDestroyed) {
             pod.hp -= damage;
+            accumulateMemoryDrop(damage);
             if (pod.hp <= 0) {
                 pod.hp = 0;
                 pod.isDestroyed = true;
@@ -1290,6 +1309,7 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
     }
 
     car.hp -= damage;
+    accumulateMemoryDrop(damage);
     // ダメージ計算後も処刑待機中ならHP1で耐える
     if (carriageIndex == 0 && isCoreExposed_ && car.hp <= 1) {
         car.hp = 1;
@@ -1529,10 +1549,10 @@ void ArmoredTrainBoss::AddTurret(int carriageIndex, const Vector3& localPos, con
     t.baseLocalPos = localPos;
     t.baseLocalRot = localRot;
     t.currentRot = localRot;
-    t.attackInterval = 85.0f;
-    t.attackTimer = static_cast<float>((car.turrets.size() * 23) % 85);
-    t.hp = 8;
-    t.maxHp = 8;
+    t.attackInterval = 180.0f;
+    t.attackTimer = static_cast<float>((car.turrets.size() * 37) % 180);
+    t.hp = 7;
+    t.maxHp = 7;
     t.colliderRadius = 2.4f;
 
     t.object = std::make_unique<Object3d>();
@@ -1572,8 +1592,8 @@ void ArmoredTrainBoss::AddMissilePod(int carriageIndex, const Vector3& localPos,
     p.baseLocalRot = localRot;
     p.attackInterval = 130.0f;
     p.attackTimer = static_cast<float>((car.missilePods.size() * 30) % 90);
-    p.hp = 10;
-    p.maxHp = 10;
+    p.hp = 9;
+    p.maxHp = 9;
     p.colliderRadius = 2.4f;
 
     p.object = std::make_unique<Object3d>();

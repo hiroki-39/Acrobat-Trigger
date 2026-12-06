@@ -169,6 +169,12 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 			ring->Update();
 		}
 
+		// 処刑フィニッシャー中はフィールド上の通常メモリドロップを全消去（演出の邪魔を防止）
+		if (ctx.bossFinisherSequence && ctx.bossFinisherSequence->IsActive())
+		{
+			ctx.memoryItems->clear();
+		}
+
 		// メモリドロップアイテムの更新・マグネット吸引・回収判定
 		for (auto it = (*ctx.memoryItems).begin(); it != (*ctx.memoryItems).end(); )
 		{
@@ -242,7 +248,7 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 			{
 				ctx.bossBattle->SetDefeated();
 				(*ctx.score) += 5000; // ボス撃破ボーナス
-				SoundManager::GetInstance()->PlaySE("explosion.mp3", 1.0f);
+				// SoundManager::GetInstance()->PlaySE("explosion.mp3", 1.0f);
 				(*ctx.cameraShakeTimer) = 1.0f;
 			}
 		};
@@ -273,6 +279,34 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 		if (ctx.collisionManager)
 		{
 			ctx.collisionManager->ProcessAllCollisions(colCtx);
+		}
+
+		// ボスへの一定ダメージ蓄積でメモリをドロップ（雑魚敵と同じ3種・出現直後から自機へ吸引）
+		if (ctx.armoredTrainBoss && ctx.memoryItems)
+		{
+			auto bossDrops = ctx.armoredTrainBoss->ConsumePendingMemoryDrops();
+			bool isFinisherActive = (ctx.bossFinisherSequence && ctx.bossFinisherSequence->IsActive());
+			if (!bossDrops.empty() && !isFinisherActive)
+			{
+				static std::mt19937 bossMemRng(2026);
+				static int lastDropIdx = -1;
+				const MemoryType kBossDropTypes[] = {
+					MemoryType::CYBER_BIT,
+					MemoryType::BOMB,
+					MemoryType::SPREAD,
+				};
+				std::uniform_int_distribution<int> typeDist(0, 2);
+				for (const auto& dropPos : bossDrops)
+				{
+					int idx = typeDist(bossMemRng);
+					if (idx == lastDropIdx)
+					{
+						idx = (idx + 1) % 3;
+					}
+					lastDropIdx = idx;
+					SpawnMemoryItem(dropPos, kBossDropTypes[idx], (*ctx.memoryItems), true);
+				}
+			}
 		}
 
 		TerrainCollisionDebugger::GetInstance()->EndFrame();
@@ -694,8 +728,10 @@ void GamePlayWorld::Draw(const GamePlayWorldContext& ctx)
 		}
 	}
 
-	bool drawThruster = (!ctx.isStartCutscenePhase || ctx.openingSequence->IsThrusterReady() || (ctx.player && ctx.player->IsCutsceneBoosting())) && !ctx.isGameOverPhase;
-	bool drawWind = (ctx.isPlayingPhase || (ctx.isStartCutscenePhase && ctx.openingSequence->IsThrusterReady()));
+	bool isFinisherMovie = (ctx.bossFinisherSequence && ctx.bossFinisherSequence->IsMoviePhase());
+	bool isPlayerVisible = (ctx.player && ctx.player->IsVisible());
+	bool drawThruster = (!ctx.isStartCutscenePhase || ctx.openingSequence->IsThrusterReady() || (ctx.player && ctx.player->IsCutsceneBoosting())) && !ctx.isGameOverPhase && isPlayerVisible;
+	bool drawWind = ((ctx.isPlayingPhase && !isFinisherMovie) || (ctx.isStartCutscenePhase && ctx.openingSequence->IsThrusterReady()));
 	ctx.vfx->Draw(drawThruster, drawWind, object3dCommon);
 
 	// 地形コリジョンデバッグ描画（判定の計算が行われている部分のみ描画）
@@ -722,11 +758,15 @@ void GamePlayWorld::Draw(const GamePlayWorldContext& ctx)
 }
 
 
-void GamePlayWorld::SpawnMemoryItem(const Vector3& pos, MemoryType type, std::list<std::unique_ptr<MemoryItem>>& memoryItems)
+void GamePlayWorld::SpawnMemoryItem(const Vector3& pos, MemoryType type, std::list<std::unique_ptr<MemoryItem>>& memoryItems, bool immediateAttract)
 {
 	auto object3dCommon = EngineServices::GetInstance()->GetObject3dCommon();
 	auto item = std::make_unique<MemoryItem>();
 	item->Initialize(object3dCommon, pos, type);
+	if (immediateAttract)
+	{
+		item->StartImmediateAttraction();
+	}
 	memoryItems.push_back(std::move(item));
 }
 void GamePlayWorld::UpdateCameraFovAndRail(const GamePlayWorldContext& ctx, const Vector3& clearStartPlayerPos)
@@ -950,6 +990,7 @@ void GamePlayWorld::ResetActorsForRetry(
 	if (player)
 	{
 		player->SetDead(false);
+		player->PurgeMemory();
 		player->Heal(player->GetMaxHp());
 		player->ResetBoost();
 		player->ResetPosture();

@@ -21,6 +21,12 @@ public:
     MemoryType GetMemoryType() const { return memoryType_; }
     const Vector3& GetPosition() const { return position_; }
 
+    // ボスドロップ等、遠距離から出現直後に自機へ吸い寄せるための即吸引モード
+    void StartImmediateAttraction(float initialSpeed = 1.6f) {
+        isAttracting_ = true;
+        attractSpeed_ = initialSpeed;
+    }
+
     // デバッグ・調整用グローバル設定アクセサ
     static float GetScaleMultiplier() { return s_ScaleMultiplier; }
     static void SetScaleMultiplier(float multiplier) { s_ScaleMultiplier = multiplier; }

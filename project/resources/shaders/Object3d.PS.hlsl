@@ -472,6 +472,49 @@ PixelShaderOutput main(VertexShaderOutput input)
                 output.color.rgb = shipGlow * gMaterial.color.rgb;
                 output.color.a = 1.0f;
 
+                // ===== 翼破損時の先端デジタル崩壊（根元側は装甲を残し、先端側だけ剥がしてワイヤーフレームを露出） =====
+                // gMaterial.fresnelF0: 1.01以上でのみ有効（通常のデフォルト0.04と完全分離）
+                //   wingDecay = fresnelF0 - 1.0 (0.35=1回目損傷で先端が欠け始め, 1.0=破損で先端約60%が崩壊)
+                // gMaterial.shininess: グリッチ時間位相
+                if (gMaterial.fresnelF0 > 1.01f)
+                {
+                    float wingDecay = saturate(gMaterial.fresnelF0 - 1.0f);
+                    float glitchTime = gMaterial.shininess;
+
+                    // 翼ローカルX座標: 根元(|X|<=1.05) -> 0.0、先端(|X|>=3.64) -> 1.0
+                    float absX = abs(input.localPosition.x);
+                    float tipRatio = saturate((absX - 1.05f) / 2.59f);
+
+                    // モデル空間ベースのデジタルブロックノイズでギザギザした剥がれ境界を生成
+                    float3 blockCell = floor(input.localPosition * 4.8f);
+                    float blockNoise = frac(sin(dot(blockCell, float32_t3(12.9898f, 78.233f, 45.164f))) * 43758.5453f);
+                    float timeTick = floor(glitchTime * 10.0f);
+                    float flicker = frac(sin(dot(blockCell.xz, float2(39.346f, 11.135f)) + timeTick * 0.43f) * 24634.6345f);
+
+                    // 根元から先端への崩壊判定値（先端ほど大きく、ブロックごとにランダムにギザつく）
+                    float decayMetric = tipRatio + (blockNoise - 0.5f) * 0.24f + (flicker > 0.86f ? 0.07f : 0.0f);
+                    // 崩壊境界しきい値: 1回目損傷では先端寄り(0.75)、2回目破損では中ほど(0.36)から先端側が崩壊
+                    float cutoff = lerp(0.96f, 0.36f, wingDecay);
+
+                    if (decayMetric > cutoff)
+                    {
+                        discard;
+                    }
+
+                    // 装甲が剥がれた境界エッジ（焼け目）を高輝度ネオンオレンジ〜レッドで発光させる
+                    float edgeDist = cutoff - decayMetric;
+                    if (edgeDist < 0.16f)
+                    {
+                        float edgeFactor = saturate(1.0f - edgeDist / 0.16f);
+                        float hotCore = pow(edgeFactor, 3.0f);
+                        float32_t3 burnOrange = float32_t3(1.0f, 0.42f, 0.06f);
+                        float32_t3 burnRed    = float32_t3(1.0f, 0.12f, 0.18f);
+                        float32_t3 burnWhite  = float32_t3(1.0f, 0.92f, 0.65f);
+                        output.color.rgb = lerp(output.color.rgb, burnOrange * 1.4f, edgeFactor * 0.65f);
+                        output.color.rgb += lerp(burnRed, burnOrange, blockNoise) * (edgeFactor * 2.2f) + burnWhite * (hotCore * 2.4f);
+                    }
+                }
+
                 // ===== 繧ｭ繝･繝ｼ繝匁・闖ｯ繝ｻ蝙ら峩繧ｹ繧ｭ繝｣繝ｳ繝ｩ繧､繝ｳ繝・ぅ繧ｾ繝ｫ繝匁ｶ域ｻ・=====
                 // ===== Voxel Dissolve & Vertical Scanline =====
                 if (gMaterial.color.a < 0.999f)
@@ -848,10 +891,53 @@ PixelShaderOutput main(VertexShaderOutput input)
                 output.color.a = gMaterial.color.a;
             }
             break;
+        case 16:
+            {
+                // ===== 武装換装演出専用シェーダー（変換する武装の色 → 白色へのグラデーション変化） =====
+                // gMaterial.color.rgb : 変換後の武装カラー
+                // gMaterial.shininess : 換装進捗 progress (0.0 -> 1.0)
+                float32_t progress = saturate(gMaterial.shininess);
+                float32_t NdotV = saturate(abs(dot(normal, toEye)));
+                float32_t rim = pow(1.0f - NdotV, 2.0f);
+                float32_t NdotL = dot(normal, -gDirectionlLight.direction);
+                float32_t shade = 0.45f + 0.55f * saturate(NdotL * 0.5f + 0.5f);
+
+                // モデルローカルZ（奥=機首側+2.4 -> 手前=機尾側-3.2）に沿って奥から手前へスキャン進行
+                float32_t zNorm = saturate((2.4f - input.localPosition.z) / 5.6f);
+                float32_t scanFront = lerp(-0.35f, 1.35f, progress);
+
+                // スキャン波に沿った空間グラデーション（奥側=白色, 手前側=武装色）と時間グラデーションを合成
+                float32_t spatialGrad = smoothstep(scanFront + 0.42f, scanFront - 0.42f, zNorm);
+                float32_t timeGrad = smoothstep(0.06f, 0.85f, progress);
+                float32_t colorGrad = saturate(lerp(spatialGrad, timeGrad, 0.35f));
+
+                // 鮮やかな武装色発光（開始側）から白色発光（変換先）へ滑らかにグラデーション補間
+                float32_t3 weaponNeon = gMaterial.color.rgb * (0.95f + 0.60f * shade + rim * 1.35f);
+                float32_t3 endWhite = float32_t3(1.18f, 1.18f, 1.24f) * (0.95f + 0.25f * NdotV);
+                float32_t3 gradGlow = lerp(weaponNeon, endWhite, colorGrad);
+
+                // スキャン境界付近に細く鋭い武装色〜白色のハイライトラインを走らせる
+                float32_t frontier = exp(-pow((zNorm - scanFront) * 4.5f, 2.0f)) * (1.0f - smoothstep(0.82f, 1.0f, progress));
+                gradGlow += lerp(float32_t3(1.0f, 1.0f, 1.0f), gMaterial.color.rgb, 0.55f) * (frontier * 0.75f);
+
+                // 終盤は装備定着状態（case 11 のサイバー武装シェーダー）へシームレスに遷移
+                float32_t3 darkHull = float32_t3(0.055f, 0.085f, 0.16f);
+                float2 uvGrid = abs(frac(input.texcoord * 8.0f - 0.5f) - 0.5f);
+                float circuitLine = 1.0f - saturate(min(uvGrid.x, uvGrid.y) * 9.0f);
+                float bodyBand = pow(saturate(sin(input.texcoord.y * 18.0f)), 4.0f);
+                float32_t3 settledCol = (darkHull * shade)
+                                      + gMaterial.color.rgb * (rim * 2.2f + circuitLine * 0.85f + bodyBand * 0.75f + 0.25f)
+                                      + float32_t3(0.92f, 0.98f, 1.0f) * (pow(rim, 3.0f) * 0.65f);
+
+                float32_t settleBlend = smoothstep(0.74f, 1.0f, progress);
+                output.color.rgb = lerp(gradGlow, settledCol, settleBlend);
+                output.color.a = gMaterial.color.a;
+            }
+            break;
     }
 
-    // 環境マッピング（仮想空間シェーダー case 7〜15 時は独自のホログラム発光を維持するため除外）
-    if (gMaterial.environmentCoefficient > 0.0f && gMaterial.selectLightings != 7 && gMaterial.selectLightings != 8 && gMaterial.selectLightings != 9 && gMaterial.selectLightings != 10 && gMaterial.selectLightings != 11 && gMaterial.selectLightings != 12 && gMaterial.selectLightings != 13 && gMaterial.selectLightings != 14 && gMaterial.selectLightings != 15)
+    // 環境マッピング（仮想空間シェーダー case 7〜16 時は独自のホログラム発光を維持するため除外）
+    if (gMaterial.environmentCoefficient > 0.0f && gMaterial.selectLightings != 7 && gMaterial.selectLightings != 8 && gMaterial.selectLightings != 9 && gMaterial.selectLightings != 10 && gMaterial.selectLightings != 11 && gMaterial.selectLightings != 12 && gMaterial.selectLightings != 13 && gMaterial.selectLightings != 14 && gMaterial.selectLightings != 15 && gMaterial.selectLightings != 16)
     {
         // 視線ベクトル（表面からカメラへ）
         float32_t3 toEye = normalize(gCamera.worldPosition - input.worldPosition);
