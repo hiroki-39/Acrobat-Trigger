@@ -385,9 +385,9 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
         wingDamaged = DamageWing(hitPart, hitPoint);
     }
 
-    // ダメージ＆無敵時間
+    // ダメージ＆無敵時間（処刑モード・カットシーン中は地形ダメージも完全無敵）
     bool causedDamage = wingDamaged;
-    if (!isGodMode_ && invincibilityTimer_ <= 0.0f) {
+    if (!isGodMode_ && !isExecutionMode_ && !isCutsceneActive_ && invincibilityTimer_ <= 0.0f) {
         int terrainDamage = (hitPart == PlayerPart::Body) ? 1000 : 500;
         hp_ -= terrainDamage;
         TriggerDamageFeedback(hitPoint);
@@ -829,6 +829,11 @@ void Player::StartWeaponTransformAnim(MemoryType targetType) {
 }
 
 void Player::EquipMemory(MemoryType type) {
+    // 処刑モード・カットシーン中は新規メモリー装備を受け付けない
+    if (isExecutionMode_ || isCutsceneActive_) {
+        return;
+    }
+
     if (type == MemoryType::NONE) {
         PurgeMemory();
         return;
@@ -1407,8 +1412,10 @@ void Player::Draw() {
         }
     }
     
-    // 武器・発射エフェクト・ファンネル等は自機の被弾点滅に巻き込まれないよう常時描画する
-    weaponManager_.Draw();
+    // 武器・発射エフェクト・ファンネル等は自機の被弾点滅に巻き込まれないよう常時描画する（処刑モード中は非表示）
+    if (!isExecutionMode_) {
+        weaponManager_.Draw();
+    }
 
     if (shouldDrawPlayer) {
         if (object_) {

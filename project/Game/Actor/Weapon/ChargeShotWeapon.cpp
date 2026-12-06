@@ -152,14 +152,14 @@ void ChargeShotWeapon::Attack(Input* input,
 
                     // フルチャージ（0.9以上）は特大貫通スナイパー弾！
                     if (chargeRatio >= 0.9f) {
-                        bullet->SetDamage(6);
+                        bullet->SetDamage(18.0f);
                         bullet->SetPenetrating(true, 10);
                         // 超特大の長大貫通レーザービーム（直径3.4m、長さ26m！）
                         bullet->SetBulletScale({ 3.4f, 3.4f, 26.0f });
                         bullet->SetBulletColor({ 1.0f, 0.95f, 0.30f, 1.0f }); // 眩いホワイトゴールド
                         SoundManager::GetInstance()->PlaySE("launcher.mp3", 1.0f);
                     } else {
-                        bullet->SetDamage(2);
+                        bullet->SetDamage(6.0f);
                         bullet->SetPenetrating(true, 2);
                         bullet->SetBulletScale({ 2.0f, 2.0f, 16.0f });
                         bullet->SetBulletColor({ 1.0f, 0.65f, 0.15f, 1.0f }); // ネオンオレンジ

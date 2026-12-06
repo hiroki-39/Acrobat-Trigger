@@ -148,5 +148,5 @@ public:
 	/// <summary>
 	/// メモリドロップアイテムの生成
 	/// </summary>
-	void SpawnMemoryItem(const Vector3& pos, MemoryType type, std::list<std::unique_ptr<MemoryItem>>& memoryItems);
+	void SpawnMemoryItem(const Vector3& pos, MemoryType type, std::list<std::unique_ptr<MemoryItem>>& memoryItems, bool immediateAttract = false);
 };

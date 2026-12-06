@@ -474,7 +474,7 @@ void FunnelWeapon::Attack(Input* input,
 
             auto bullet = std::make_unique<PlayerBullet>();
             bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, nullptr);
-            bullet->SetDamage(1);
+            bullet->SetDamage(2.0f);
             bullet->SetBulletColor({ 0.62f, 0.10f, 1.0f, 1.0f }); // 濃いネオンパープル
             bullet->SetBulletScale({ 1.35f, 1.35f, 11.0f });
             bullets.push_back(std::move(bullet));

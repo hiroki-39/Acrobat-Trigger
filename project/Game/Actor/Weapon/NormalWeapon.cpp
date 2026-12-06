@@ -79,10 +79,12 @@ void NormalWeapon::Attack(Input* input,
 
             auto rightBullet = std::make_unique<PlayerBullet>();
             rightBullet->Initialize(object3dCommon_, rightOffset, rightVelocity, parentCamera, hoverEnemy);
+            rightBullet->SetDamage(2.0f);
             bullets.push_back(std::move(rightBullet));
 
             auto leftBullet = std::make_unique<PlayerBullet>();
             leftBullet->Initialize(object3dCommon_, leftOffset, leftVelocity, parentCamera, hoverEnemy);
+            leftBullet->SetDamage(2.0f);
             bullets.push_back(std::move(leftBullet));
 
             if (GetVfxSystem()) {
@@ -111,6 +113,7 @@ void NormalWeapon::Attack(Input* input,
 
             auto newBullet = std::make_unique<PlayerBullet>();
             newBullet->Initialize(object3dCommon_, muzzlePos, velocity, parentCamera, hoverEnemy);
+            newBullet->SetDamage(2.0f);
             bullets.push_back(std::move(newBullet));
 
             if (GetVfxSystem()) {

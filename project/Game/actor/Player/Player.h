@@ -471,7 +471,15 @@ public:
     bool IsInputEnabled() const { return isInputEnabled_; }
 
     // 処刑フィニッシャーモード設定（通常弾を抑制し、処刑ミサイル発射に専念）
-    void SetExecutionMode(bool active) { isExecutionMode_ = active; }
+    void SetExecutionMode(bool active) {
+        bool wasExecution = isExecutionMode_;
+        isExecutionMode_ = active;
+        // 処刑モード突入時：装備中メモリーと武器VFX（ビット・ボム・ファンネル等）を即座に解除・消去
+        if (active && !wasExecution) {
+            PurgeMemory();
+            weaponManager_.ClearVfx();
+        }
+    }
     bool IsExecutionMode() const { return isExecutionMode_; }
 
 private:

@@ -192,19 +192,17 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 		if (!EngineServices::GetInstance()->GetEditorMode())
 #endif
 		{
-			// フルスクリーンプレイ時: ForegroundDrawListでバッジを描画
+			// フルスクリーンプレイ時: デモプレイ中のみ控えめなバッジを描画（通常プレイ時は非表示）
 			auto drawList = ImGui::GetForegroundDrawList();
 			auto services = EngineServices::GetInstance();
-			if (drawList && services && UITextManager::GetInstance()->GetHudAlpha() > 0.05f)
+			if (drawList && services && services->IsDemoMode() && UITextManager::GetInstance()->GetHudAlpha() > 0.05f)
 			{
-				// Use 24px high-visibility font (English_FiraMono)
+				// 控えめで見やすいサイズ（18px）の等幅フォントを使用
 				ImFont* font = imguiManager_ ? imguiManager_->GetFont(ImGuiManager::FontType::English_FiraMono) : nullptr;
-				const float fontSize = 24.0f;
+				const float fontSize = 18.0f;
 
-				bool isDemo = services->IsDemoMode();
-				const char* badgeText = isDemo ? "DEMO PLAY MODE | Press [1] to Play" : "PLAY MODE (MANUAL) | Press [1] for Demo";
+				const char* badgeText = "DEMO PLAY | Press [1] to Play";
 
-				// Calculate badge size with 24px font
 				ImVec2 textSize;
 				if (font)
 				{
@@ -217,10 +215,10 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 
 				float badgeX = 20.0f;
 				float badgeY = 20.0f;
-				float padX = 18.0f;
-				float padY = 8.0f;
-				float dotRadius = 5.0f;
-				float dotSpacing = 16.0f;
+				float padX = 14.0f;
+				float padY = 6.0f;
+				float dotRadius = 4.0f;
+				float dotSpacing = 14.0f;
 
 				float badgeWidth = textSize.x + padX * 2.0f + dotSpacing;
 				float badgeHeight = textSize.y + padY * 2.0f;
@@ -230,49 +228,26 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 				pulseTimer += dt * 3.5f;
 				float pulse = (sinf(pulseTimer) * 0.5f + 0.5f);
 
-				if (isDemo)
+				// デモプレイ中バッジ（サイバーブルー・控えめな点滅）
+				drawList->AddRectFilled(ImVec2(badgeX - 1.5f, badgeY - 1.5f), ImVec2(badgeX + badgeWidth + 1.5f, badgeY + badgeHeight + 1.5f), IM_COL32(0, 180, 255, static_cast<int>(20 + pulse * 35)), 7.0f);
+				drawList->AddRectFilled(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(6, 16, 28, 210), 6.0f);
+				drawList->AddRect(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(0, 220, 255, static_cast<int>(160 + pulse * 60)), 6.0f, 0, 1.5f);
+
+				// 点滅インジケータードット
+				float dotCenterX = badgeX + padX + dotRadius;
+				float dotCenterY = badgeY + badgeHeight * 0.5f;
+				drawList->AddCircleFilled(ImVec2(dotCenterX, dotCenterY), dotRadius, IM_COL32(0, 240, 255, static_cast<int>(170 + pulse * 85)));
+				drawList->AddCircle(ImVec2(dotCenterX, dotCenterY), dotRadius + 1.2f, IM_COL32(0, 200, 255, static_cast<int>(90 + pulse * 90)), 0, 1.0f);
+
+				// テキスト描画
+				ImVec2 textPos(dotCenterX + dotRadius + 7.0f, badgeY + padY);
+				if (font)
 				{
-					// Demo play mode badge (cyber blue neon, large size)
-					drawList->AddRectFilled(ImVec2(badgeX - 2.0f, badgeY - 2.0f), ImVec2(badgeX + badgeWidth + 2.0f, badgeY + badgeHeight + 2.0f), IM_COL32(0, 180, 255, static_cast<int>(30 + pulse * 45)), 8.0f);
-					drawList->AddRectFilled(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(6, 16, 28, 235), 7.0f);
-					drawList->AddRect(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(0, 220, 255, static_cast<int>(200 + pulse * 55)), 7.0f, 0, 2.0f);
-
-					// Blinking indicator dot
-					float dotCenterX = badgeX + padX + dotRadius;
-					float dotCenterY = badgeY + badgeHeight * 0.5f;
-					drawList->AddCircleFilled(ImVec2(dotCenterX, dotCenterY), dotRadius, IM_COL32(0, 240, 255, static_cast<int>(180 + pulse * 75)));
-					drawList->AddCircle(ImVec2(dotCenterX, dotCenterY), dotRadius + 1.5f, IM_COL32(0, 200, 255, static_cast<int>(100 + pulse * 100)), 0, 1.2f);
-
-					// Text (24px font)
-					ImVec2 textPos(dotCenterX + dotRadius + 8.0f, badgeY + padY);
-					if (font)
-					{
-						drawList->AddText(font, fontSize, textPos, IM_COL32(0, 240, 255, 255), badgeText);
-					}
-					else
-					{
-						drawList->AddText(textPos, IM_COL32(0, 240, 255, 255), badgeText);
-					}
+					drawList->AddText(font, fontSize, textPos, IM_COL32(0, 240, 255, 235), badgeText);
 				}
 				else
 				{
-					// Manual play mode badge (emerald green, larger)
-					drawList->AddRectFilled(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(6, 22, 14, 210), 7.0f);
-					drawList->AddRect(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(50, 220, 130, 200), 7.0f, 0, 1.5f);
-
-					float dotCenterX = badgeX + padX + dotRadius;
-					float dotCenterY = badgeY + badgeHeight * 0.5f;
-					drawList->AddCircleFilled(ImVec2(dotCenterX, dotCenterY), dotRadius, IM_COL32(60, 240, 140, 240));
-
-					ImVec2 textPos(dotCenterX + dotRadius + 8.0f, badgeY + padY);
-					if (font)
-					{
-						drawList->AddText(font, fontSize, textPos, IM_COL32(80, 255, 160, 240), badgeText);
-					}
-					else
-					{
-						drawList->AddText(textPos, IM_COL32(80, 255, 160, 240), badgeText);
-					}
+					drawList->AddText(textPos, IM_COL32(0, 240, 255, 235), badgeText);
 				}
 			}
 		}

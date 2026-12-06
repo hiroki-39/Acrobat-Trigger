@@ -211,7 +211,9 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
             }
             else
             {
-                ctx.boss->OnDamaged(hitCarIdx, 1, hitPartType, hitPartIdx);
+                // 各武器（通常弾・チャージショット・スプレッド等）のダメージ値を反映
+                int bulletDamage = (std::max)(1, static_cast<int>(std::round(bullet->GetDamage())));
+                ctx.boss->OnDamaged(hitCarIdx, bulletDamage, hitPartType, hitPartIdx);
             }
             if (ctx.onSpawnBulletHit)
             {
@@ -266,7 +268,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
         if (isHit)
         {
             missile->OnCollision();
-            ctx.boss->OnDamaged(hitCarIdx, 4, hitPartType, hitPartIdx);
+            ctx.boss->OnDamaged(hitCarIdx, 6, hitPartType, hitPartIdx);
             // 巨大ボス車体に埋もれて見えないのを防ぐため、着弾時のミサイル位置からカメラ方向・上方向へ引き出す
             Vector3 fxPos = (hitPartType == BossPartType::Carriage) ? missile->GetPreviousPosition() : hitPos;
             if (ctx.cameraObject)
@@ -705,7 +707,7 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
 // 同時に TerrainCollisionDebugger へ判定対象・衝突ポリゴン数を記録し、コライダーの色を更新する
 void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
 {
-    if (!ctx.player || ctx.player->IsDead()) return;
+    if (!ctx.player || ctx.player->IsDead() || ctx.player->IsExecutionMode() || ctx.player->IsCutsceneActive()) return;
 
     // 自機の現在有効な部位別OBB（胴体・左翼・右翼 ※破壊済みの翼は除外される）を取得
     auto activeParts = ctx.player->GetActivePartOBBs();

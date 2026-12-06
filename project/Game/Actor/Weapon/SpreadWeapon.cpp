@@ -101,7 +101,7 @@ void SpreadWeapon::Attack(Input* input,
 
                 auto bullet = std::make_unique<PlayerBullet>();
                 bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, nullptr);
-                bullet->SetDamage(1);
+                bullet->SetDamage(2.0f);
                 // ボムVFXに揃えた シアン→ブルー→マゼンタ のサイバーカラーグラデーション
                 Vector4 bulletColor = { 0.15f, 0.85f, 1.0f, 1.0f }; // 中央（0°）：シアンブルー
                 if (i == 1 || i == 2) {

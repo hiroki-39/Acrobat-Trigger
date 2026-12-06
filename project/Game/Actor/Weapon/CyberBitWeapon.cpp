@@ -173,7 +173,7 @@ public:
                     weapon.GetVfxSystem()->TriggerBulletHit(closestPt, b.velocity);
                 }
                 if (b.targetBoss && boss) {
-                    boss->OnDamaged(b.targetCarriageIndex, 3);
+                    boss->OnDamaged(b.targetCarriageIndex, 7);
                 } else if (b.targetEnemy) {
                     b.targetEnemy->Kill();
                 }
