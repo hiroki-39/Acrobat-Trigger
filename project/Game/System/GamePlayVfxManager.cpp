@@ -17,6 +17,7 @@ void GamePlayVfxManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvMana
 	thrusterEffect_.Initialize(dxCommon, srvManager);
 	thrusterEffect_.LoadFromJson("thruster.json");
 	playerThrusterVfx_.Initialize(dxCommon, srvManager);
+	weaponPurgeVfx_.Initialize(dxCommon, srvManager);
 
 	explosionEffect_.Initialize(dxCommon, srvManager);
 	explosionEffect_.LoadFromJson("explosion.json");
@@ -109,6 +110,7 @@ void GamePlayVfxManager::ClearAll()
 {
 	thrusterEffect_.ClearParticles();
 	playerThrusterVfx_.Clear();
+	weaponPurgeVfx_.Clear();
 	explosionEffect_.ClearParticles();
 	voxelHitParticles_.clear();
 	hitEffect_.ClearParticles();
@@ -122,17 +124,20 @@ void GamePlayVfxManager::ClearAll()
 	damageSparks_.clear();
 	damagePrismCount_ = 0;
 	damageSparkCount_ = 0;
+	bulletHitSpawnCountThisFrame_ = 0;
 	lowHpPulsePhase_ = 0.0f;
 	hasPrevPlayerPos_ = false;
 }
 
 void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta)
 {
+		bulletHitSpawnCountThisFrame_ = 0;
 		explosionEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		hitEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		dodgeEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		trailEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		missileSmokeEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
+		weaponPurgeVfx_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix, playerMoveDelta);
 		for (auto it = voxelHitParticles_.begin(); it != voxelHitParticles_.end(); )
 		{
 			auto& vp = *it;
@@ -332,6 +337,7 @@ void GamePlayVfxManager::Draw(bool drawThruster, bool drawWind, Object3dCommon* 
 			damagePrismRenderer_.Draw(damagePrismCount_, texMgr->GetSrvIndex("sprites/white.png"), BlendMode::Additive);
 		}
 	}
+	weaponPurgeVfx_.Draw(object3dCommon);
 	if (drawWind)
 	{
 		windEffect_.Draw();
@@ -575,7 +581,21 @@ void GamePlayVfxManager::UpdatePlayerVfx(float dt, Player* player, Camera* activ
 				tev.forwardAxis,
 				tev.targetColor,
 				tev.progress,
-				tev.isSwitchBurst);
+				tev.isSwitchBurst,
+				tev.isRevert,
+				tev.isDepleted);
+		}
+
+		// 手動パージ・弾切れ時の3Dパーツ分離＆パーティクル演出トリガー検出
+		auto purgeEvents = player->ConsumeWeaponPurgeVfxEvents();
+		if (!purgeEvents.empty())
+		{
+			auto* services = EngineServices::GetInstance();
+			Object3dCommon* object3dCommon = services ? services->GetObject3dCommon() : nullptr;
+			for (const auto& pev : purgeEvents)
+			{
+				weaponPurgeVfx_.Spawn(pev, object3dCommon);
+			}
 		}
 
 		UpdateEffects(dt, viewMatrix, projectionMatrix, billboardMatrix, playerMoveDelta);
@@ -625,8 +645,13 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 	Object3dCommon* object3dCommon = services ? services->GetObject3dCommon() : nullptr;
 	if (!object3dCommon) return;
 
+	// 拡散弾の同時ヒット時に1フレーム内でObject3dを大量生成するスパイクを防止
+	constexpr int kMaxBulletHitSpawnsPerFrame = 2;
+	if (bulletHitSpawnCountThisFrame_ >= kMaxBulletHitSpawnsPerFrame) return;
+
 	// 連射・拡散ヒット時でも重くならず画面を埋めないよう総数を制限
 	if (voxelHitParticles_.size() > 120) return;
+	++bulletHitSpawnCountThisFrame_;
 
 	Vector3 backDir = { 0.0f, 0.0f, -1.0f };
 	float velLen = bulletVel.Length();
@@ -1256,7 +1281,9 @@ void GamePlayVfxManager::SpawnWeaponTransformParticles(
 	const Vector3& forwardAxis,
 	const Vector4& targetColor,
 	float progress,
-	bool isSwitchBurst)
+	bool isSwitchBurst,
+	bool isRevert,
+	bool isDepleted)
 {
 	auto rand01 = []() -> float { return static_cast<float>(std::rand() % 1000) * 0.001f; };
 	auto randSigned = [&]() -> float { return rand01() * 2.0f - 1.0f; };
@@ -1275,14 +1302,18 @@ void GamePlayVfxManager::SpawnWeaponTransformParticles(
 		targetColor.z * 1.05f,
 		1.0f
 	};
-	// サブカラー：純白（光のアクセントとして混ざるサブ色）
-	Vector4 subWhite = { 1.45f, 1.45f, 1.55f, 1.0f };
-	Vector4 subWhiteEnd = {
-		0.75f + targetColor.x * 0.30f,
-		0.75f + targetColor.y * 0.30f,
-		0.80f + targetColor.z * 0.30f,
-		1.0f
-	};
+	// サブカラー：通常・手動パージ時は純白、弾切れ解除時は枯渇ショートオレンジ
+	Vector4 subWhite = isDepleted
+		? Vector4{ 1.55f, 0.45f, 0.10f, 1.0f }
+		: Vector4{ 1.45f, 1.45f, 1.55f, 1.0f };
+	Vector4 subWhiteEnd = isDepleted
+		? Vector4{ 1.10f, 0.22f, 0.05f, 0.0f }
+		: Vector4{
+			0.75f + targetColor.x * 0.30f,
+			0.75f + targetColor.y * 0.30f,
+			0.80f + targetColor.z * 0.30f,
+			1.0f
+		};
 
 	if (isSwitchBurst)
 	{
@@ -1336,14 +1367,16 @@ void GamePlayVfxManager::SpawnWeaponTransformParticles(
 		return;
 	}
 
-	// 機体の奥（機首側 +3.2m）から手前（機尾側 -2.6m）へ移動しながら機体全体をスキャンする帯パーティクル
-	float scanT = std::clamp(progress, 0.0f, 1.0f);
-	float scanZ = 3.2f + (-2.6f - 3.2f) * scanT; // 奥(+3.2m) → 手前(-2.6m)
+	// 取得時：奥(+3.2m) → 手前(-2.6m) / 解除時：手前(-2.6m) → 奥(+3.2m) へ機体全体を逆スキャンする帯パーティクル
+	float rawT = std::clamp(progress, 0.0f, 1.0f);
+	float scanT = isRevert ? (1.0f - rawT) : rawT;
+	float scanZ = 3.2f + (-2.6f - 3.2f) * scanT; // scanT=0で奥(+3.2m), scanT=1で手前(-2.6m)
+	float sweepDir = isRevert ? 1.0f : -1.0f;
 
 	// 機首付近はスリム、翼のある中央〜後方は機体全幅を包み込むようにスキャン幅を広げる
 	float wingHalfSpan = 0.95f + 1.55f * std::clamp((scanT - 0.12f) / 0.45f, 0.0f, 1.0f);
 
-	// 1. スキャン断面を横一列に覆う3D三角形プリズム帯（メイン＝変換先武装色75%・サブ＝白色25%）
+	// 1. スキャン断面を横一列に覆う3D三角形プリズム帯（メイン＝武装色・サブ＝白または枯渇オレンジ）
 	const int bandCount = 16;
 	for (int i = 0; i < bandCount; ++i)
 	{
@@ -1360,12 +1393,12 @@ void GamePlayVfxManager::SpawnWeaponTransformParticles(
 			+ upAxis * yOff
 			+ forwardAxis * (scanZ + zJitter);
 
-		// 自機にほぼ完全追従しつつ、手前（-forward）へ滑らかにスキャン移動する速度を付与
-		float sweepBackSpeed = 2.8f + rand01() * 2.8f;
-		bool isSubWhite = (i % 4 == 0);
+		// 自機にほぼ完全追従しつつ、スキャン進行方向（取得=-forward / 解除=+forward）へ滑らかに移動
+		float sweepSpeed = 2.8f + rand01() * 2.8f;
+		bool isSubWhite = isDepleted ? (i % 3 == 0) : (i % 4 == 0);
 		DamagePrismParticle dp;
 		dp.position = spawnPos;
-		dp.velocity = forwardAxis * (-sweepBackSpeed) + upAxis * (randSigned() * 0.65f) + rightAxis * (randSigned() * 0.45f);
+		dp.velocity = forwardAxis * (sweepDir * sweepSpeed) + upAxis * (randSigned() * 0.65f) + rightAxis * (randSigned() * 0.45f);
 		dp.rotation = { rand01() * 6.28f, rand01() * 6.28f, rand01() * 6.28f };
 		dp.rotSpeed = { randSigned() * 11.0f, randSigned() * 11.0f, randSigned() * 11.0f };
 		dp.scale = (isSubWhite ? 0.10f : 0.13f) + rand01() * 0.10f;
@@ -1379,7 +1412,7 @@ void GamePlayVfxManager::SpawnWeaponTransformParticles(
 		damagePrisms_.push_back(dp);
 	}
 
-	// 2. スキャン面を強調する横長のデジタルスキャンライン（メイン＝変換先武装色、サブ＝白色の芯）
+	// 2. スキャン面を強調する横長のデジタルスキャンライン
 	for (int s = 0; s < 2; ++s)
 	{
 		if (damageSparks_.size() >= kMaxDamageSparks) break;
@@ -1387,7 +1420,7 @@ void GamePlayVfxManager::SpawnWeaponTransformParticles(
 		float yOff = isSubWhite ? 0.04f : 0.0f;
 		DamageLineSpark sp;
 		sp.position = bodyWeaponPos + upAxis * yOff + forwardAxis * scanZ;
-		sp.velocity = forwardAxis * (-4.5f);
+		sp.velocity = forwardAxis * (sweepDir * 4.5f);
 		sp.startScale = { wingHalfSpan * (isSubWhite ? 1.25f : 1.55f), isSubWhite ? 0.045f : 0.10f, 1.0f };
 		sp.endScale = { wingHalfSpan * (isSubWhite ? 1.45f : 1.85f), 0.02f, 1.0f };
 		sp.life = 0.0f;

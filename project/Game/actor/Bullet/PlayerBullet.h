@@ -32,7 +32,7 @@ public:
     // デッドフラグ
     bool IsDead() const override { return isDead_; }
 
-    const Vector3& GetPosition() const override { return object_ ? object_->GetTranslate() : velocity_; }
+    const Vector3& GetPosition() const override { return logicalPosition_; }
     const Vector3& GetPreviousPosition() const override { return previousPosition_; }
     const Vector3& GetVelocity() const { return velocity_; }
 
@@ -61,9 +61,10 @@ public:
     }
 
     void SetBulletScale(const Vector3& scale) {
-        if (object_) object_->SetScale(scale);
-        if (trailObject_) trailObject_->SetScale({ scale.x * 0.8f, scale.y * 0.8f, scale.z * 1.3f });
+        targetScale_ = scale;
+        targetTrailScale_ = { scale.x * 0.8f, scale.y * 0.8f, scale.z * 1.3f };
         if (colliderObject_) colliderObject_->SetScale({ scale.x * 2.8f, scale.y * 2.8f, scale.z * 0.8f });
+        UpdateVisualTransform();
     }
 
     void SetBulletColor(const Vector4& color) {
@@ -72,12 +73,21 @@ public:
     }
 
 private:
+    /// <summary>
+    /// 発射直後にビーム後端が銃口より後方（自機モデル側）へはみ出さないよう、
+    /// 累積飛行距離に応じて見た目スケールと配置オフセットを更新する
+    /// </summary>
+    void UpdateVisualTransform();
+
     std::unique_ptr<Object3d> object_ = nullptr; // 高エネルギーレーザービーム本体
     std::unique_ptr<Object3d> trailObject_ = nullptr; // 光の尾（ビームトレイル）
     std::unique_ptr<Object3d> colliderObject_ = nullptr;
+    Vector3 logicalPosition_ = { 0.0f, 0.0f, 0.0f }; // 当たり判定・弾道計算用の基準位置（弾先端）
     Vector3 velocity_ = { 0.0f, 0.0f, 1.5f }; // 速度ベクトル
     Vector3 rotation_ = { 0.0f, 0.0f, 0.0f }; // 進行方向への向き
     Vector3 previousPosition_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 targetScale_ = { 2.0f, 2.0f, 10.0f };      // メインビームの目標スケール
+    Vector3 targetTrailScale_ = { 1.4f, 1.4f, 14.0f }; // トレイルの目標スケール
     bool isDead_ = false;
     float deathTimer_ = 180.0f; // 寿命（フレーム）
     float traveledDistance_ = 0.0f; // 累積飛行距離

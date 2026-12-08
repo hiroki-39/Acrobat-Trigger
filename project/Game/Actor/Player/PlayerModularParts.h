@@ -23,8 +23,10 @@ public:
 
     static Vector4 GetMemoryWeaponColor(const Player& player, MemoryType type);
     static void StartWeaponTransformAnim(Player& player, MemoryType targetType);
+    static void StartWeaponRevertAnim(Player& player, MemoryType previousType, bool isDepleted);
     static void EquipMemory(Player& player, MemoryType type);
     static void PurgeMemory(Player& player);
+    static void ProcessWeaponPurgeEvents(Player& player);
 
     static Vector3 GetWingRootWorldPosition(const Player& player, int wingIndex);
     static bool DamageWing(Player& player, Player::PlayerPart wingPart, const Vector3* hitPos = nullptr);

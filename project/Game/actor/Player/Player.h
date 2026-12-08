@@ -4,6 +4,7 @@
 #include "Game/Actor/Bullet/PlayerBullet.h"
 #include "Game/Actor/Bullet/PlayerMissile.h"
 #include "Game/Actor/Weapon/WeaponManager.h"
+#include "Game/System/WeaponPurgeVfx.h"
 #include <memory>
 #include <list>
 #include <vector>
@@ -100,6 +101,8 @@ public:
         Vector4 targetColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         float progress = 0.0f;
         bool isSwitchBurst = false; // true: モデル差し替え瞬間の収束バースト
+        bool isRevert = false;      // true: 変身解除（手前→奥の逆スキャン）
+        bool isDepleted = false;    // true: 弾切れによる解除（ショート火花混在）
     };
 
     
@@ -381,6 +384,11 @@ public:
         pendingWeaponTransformEvents_.clear();
         return events;
     }
+    std::vector<WeaponPurgeVfx::SpawnRequest> ConsumeWeaponPurgeVfxEvents() {
+        std::vector<WeaponPurgeVfx::SpawnRequest> events = std::move(pendingWeaponPurgeEvents_);
+        pendingWeaponPurgeEvents_.clear();
+        return events;
+    }
     void PowerUp();
     void SetPowerUpLevel(int level);
     int GetPowerUpLevel() const { return powerUpLevel_; }
@@ -567,21 +575,28 @@ private:
     float wingInstabilityPhase_ = 0.0f; // 翼破損時の機体不安定揺れ位相
     MemoryType pendingMemoryType_ = MemoryType::NONE; // 翼破損中に拾ったメモリ（データ保持のみ、修復時に自動装備）
     MemoryType lastAppliedWeaponModelType_ = MemoryType::NONE; // 武器モデル同期キャッシュ
-    // メモリー取得時の武装換装演出ステート（旧モデル白熱→奥から手前への全体スキャン→新モデル切替→メモリ色定着）
+    // メモリー取得時の武装換装＆パージ/弾切れ時の変身解除演出ステート
     struct WeaponTransformAnim {
-        static constexpr float kSwitchTime = 0.28f;    // スキャン波が機体中央を通過→モデル差し替え時刻 (秒)
-        static constexpr float kScanDuration = 0.52f;  // 奥(+Z)から手前(-Z)へ機体全体をスキャンし終える時刻 (秒)
-        static constexpr float kTotalDuration = 0.66f; // 新モデルがメモリ色へ定着完了する時刻 (秒)
+        static constexpr float kSwitchTime = 0.28f;          // 取得時：スキャン波が機体中央を通過→モデル差し替え時刻 (秒)
+        static constexpr float kScanDuration = 0.52f;        // 取得時：奥(+Z)から手前(-Z)へ機体全体をスキャンし終える時刻 (秒)
+        static constexpr float kTotalDuration = 0.66f;       // 取得時：新モデルがメモリ色へ定着完了する時刻 (秒)
+        static constexpr float kRevertSwitchTime = 0.16f;    // 解除時：逆スキャンが中央を通過→旧パーツ分離＆通常モデル復帰時刻 (秒)
+        static constexpr float kRevertScanDuration = 0.34f;  // 解除時：手前(-Z)から奥(+Z)へスキャンし終える時刻 (秒)
+        static constexpr float kRevertTotalDuration = 0.46f; // 解除時：通常色へ定着完了する時刻 (秒)
         bool active = false;
         bool hasSwitchedModel = false;
+        bool isRevert = false;
+        bool isDepleted = false;
         float timer = 0.0f;
         float emitAccum = 0.0f;
         MemoryType targetType = MemoryType::NONE;
+        MemoryType sourceType = MemoryType::NONE;
     };
     WeaponTransformAnim weaponTransformAnim_;
     WingBreakVfxParams wingBreakVfxParams_;
     std::vector<WingVfxEvent> pendingWingVfxEvents_;
     std::vector<WeaponTransformVfxEvent> pendingWeaponTransformEvents_;
+    std::vector<WeaponPurgeVfx::SpawnRequest> pendingWeaponPurgeEvents_;
 
     Object3dCommon* object3dCommon_ = nullptr; 
     Input* input_ = nullptr;

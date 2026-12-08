@@ -219,7 +219,7 @@
                     2.0,
                     2.0
                 ],
-                "text": "",
+                "text": "SCORE: 002800",
                 "underlineColor": [
                     0.9200000166893005,
                     0.11999999731779099,
@@ -264,7 +264,7 @@
                     2.0,
                     2.0
                 ],
-                "text": "",
+                "text": "通常弾: ∞/∞",
                 "underlineColor": [
                     0.9200000166893005,
                     0.11999999731779099,
@@ -309,7 +309,7 @@
                     2.0,
                     2.0
                 ],
-                "text": "",
+                "text": "HP: 4500 / 10000",
                 "underlineColor": [
                     0.9200000166893005,
                     0.11999999731779099,
@@ -373,13 +373,13 @@
                     1.0,
                     1.0
                 ],
-                "fontSize": 28.899999618530273,
+                "fontSize": 32.0,
                 "fontType": 1,
                 "hasOutline": true,
                 "hasShadow": false,
                 "hasUnderline": false,
                 "id": "operetion",
-                "isVisible": true,
+                "isVisible": false,
                 "outlineColor": [
                     0.0,
                     0.0,
@@ -387,8 +387,8 @@
                     1.0
                 ],
                 "outlineThickness": 2.0,
-                "posX": 570.0,
-                "posY": 680.0,
+                "posX": 490.0,
+                "posY": 659.0,
                 "shadowColor": [
                     0.0,
                     0.0,
@@ -1174,6 +1174,96 @@
                 "underlineOffsetY": 46.0,
                 "underlineThickness": 2.5,
                 "underlineWidth": 480.0
+            },
+            {
+                "align": 0,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 30.100000381469727,
+                "fontType": 1,
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "Operation_controller",
+                "isVisible": true,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 490.0,
+                "posY": 639.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "左スティック/移動　Bボタン/射撃　Yボタン武器を捨てる　Aボタン/ブースト　",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 0,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 32.0,
+                "fontType": 1,
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "Operation_controller2",
+                "isVisible": true,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 610.0,
+                "posY": 678.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "LB,RT/機体の傾け　LB,RT2回押し/回避",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             }
         ],
         "TITLE": [
@@ -1244,7 +1334,7 @@
                     1.0
                 ],
                 "outlineThickness": 2.0,
-                "posX": 640.0,
+                "posX": 621.0,
                 "posY": 543.0,
                 "shadowColor": [
                     0.0,
@@ -1256,7 +1346,7 @@
                     2.0,
                     2.0
                 ],
-                "text": "PRESS SPACE TO START",
+                "text": "PRESS SPACE OR A TO START",
                 "underlineColor": [
                     0.9200000166893005,
                     0.11999999731779099,

@@ -4,6 +4,7 @@
 #include "Game/Sequence/BossFinisherSequence.h"
 #include "Game/Actor/Weapon/MemoryType.h"
 #include "KHEngine/Core/Services/EngineServices.h"
+#include "KHEngine/Input/Input.h"
 #include "KHEngine/Graphics/2d/SpriteCommon.h"
 #include "KHEngine/Graphics/3d/Camera/Camera.h"
 #include "KHEngine/UI/UITextManager.h"
@@ -217,6 +218,17 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 	else
 	{
 		UITextManager::GetInstance()->SetHudAlpha(1.0f);
+	}
+
+	// 操作デバイス（キーボード / コントローラー）に応じて操作説明UIの表示を切り替え
+	{
+		auto* services = EngineServices::GetInstance();
+		Input* input = services ? services->GetInput() : nullptr;
+		const bool useGamepad = (input != nullptr) && input->IsUsingGamepad();
+		auto* uiText = UITextManager::GetInstance();
+		uiText->SetVisible("operetion", !useGamepad, "GAMEPLAY");
+		uiText->SetVisible("Operation_controller", useGamepad, "GAMEPLAY");
+		uiText->SetVisible("Operation_controller2", useGamepad, "GAMEPLAY");
 	}
 
 	// UIテキストの動的更新 (スコア、ロックオン数、HP)

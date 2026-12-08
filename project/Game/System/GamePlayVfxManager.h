@@ -1,6 +1,7 @@
 #pragma once
 #include "KHEngine/Graphics/3d/Particle/ParticleEffect.h"
 #include "Game/System/PlayerThrusterVfx.h"
+#include "Game/System/WeaponPurgeVfx.h"
 #include "KHEngine/Graphics/3d/Object/Object3d.h"
 #include "KHEngine/Math/Vector3.h"
 #include "KHEngine/Math/Vector4.h"
@@ -120,7 +121,9 @@ public:
 		const Vector3& forwardAxis,
 		const Vector4& targetColor,
 		float progress,
-		bool isSwitchBurst);
+		bool isSwitchBurst,
+		bool isRevert = false,
+		bool isDepleted = false);
 
 	/// <summary>
 	/// ブースト時のRadialBlur・ジャスト回避時のVignette/Grayscale・サイバーパンク被弾＆低HPポストプロセスを更新
@@ -163,6 +166,7 @@ private:
 
 	ParticleEffect thrusterEffect_;
 	PlayerThrusterVfx playerThrusterVfx_;
+	WeaponPurgeVfx weaponPurgeVfx_;
 	ParticleEffect explosionEffect_;
 	ParticleEffect hitEffect_;
 	ParticleEffect dodgeEffect_;
@@ -216,4 +220,5 @@ private:
 	float lowHpPulsePhase_ = 0.0f;
 	Vector3 prevPlayerWorldPos_ = { 0.0f, 0.0f, 0.0f };
 	bool hasPrevPlayerPos_ = false;
+	int bulletHitSpawnCountThisFrame_ = 0; // 1フレーム内の着弾ボクセル生成回数上限用カウンタ
 };
