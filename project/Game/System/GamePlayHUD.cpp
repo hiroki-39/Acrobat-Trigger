@@ -13,13 +13,7 @@ namespace {
 constexpr int kExecutionMaxAmmo = 4;
 constexpr Vector4 kHudColorWhite     = { 1.0f, 1.0f, 1.0f, 1.0f };
 constexpr Vector4 kHudColorExecution = { 1.0f, 0.15f, 0.35f, 1.0f };
-constexpr Vector4 kHudColorBomb      = { 1.0f, 0.2f, 0.2f, 1.0f };
-constexpr Vector4 kHudColorFunnel    = { 1.0f, 0.65f, 0.12f, 1.0f };
-constexpr Vector4 kHudColorSpread    = { 0.2f, 1.0f, 0.35f, 1.0f };
-constexpr Vector4 kHudColorCharge    = { 1.0f, 0.95f, 0.15f, 1.0f };
-constexpr Vector4 kHudColorLaser     = { 0.2f, 0.6f, 1.0f, 1.0f };
 constexpr Vector4 kHudColorPending   = { 1.0f, 0.72f, 0.22f, 1.0f };
-constexpr Vector4 kHudColorNormal    = { 0.4f, 0.9f, 1.0f, 1.0f };
 } // namespace
 #include "KHEngine/UI/UITextManager.h"
 #include "KHEngine/Math/Matrix4x4.h"
@@ -275,56 +269,25 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 			else
 			{
 				MemoryType memType = player->GetEquippedMemoryType();
-				int currentAmmo = player->GetWeaponAmmo();
-				int maxAmmo = player->GetWeaponMaxAmmo();
+				const MemoryTypeInfo& memInfo = GetMemoryTypeInfo(memType);
 
-				switch (memType)
+				if (memType != MemoryType::NONE)
 				{
-				case MemoryType::BOMB:
-					snprintf(weaponStr, sizeof(weaponStr), "ボム: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = kHudColorBomb;
-					break;
-				case MemoryType::CYBER_BIT:
-				case MemoryType::FUNNEL:
-					snprintf(weaponStr, sizeof(weaponStr), "ファンネル: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = kHudColorFunnel;
-					break;
-				case MemoryType::SPREAD:
-					snprintf(weaponStr, sizeof(weaponStr), "拡散弾: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = kHudColorSpread;
-					break;
-				case MemoryType::CHARGE_SHOT:
-					snprintf(weaponStr, sizeof(weaponStr), "チャージ: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = kHudColorCharge;
-					break;
-				case MemoryType::LASER_BEAM:
-					snprintf(weaponStr, sizeof(weaponStr), "レーザー: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = kHudColorLaser;
-					break;
-				case MemoryType::NONE:
-				default:
-					if (player->HasPendingMemory())
-					{
-						const char* pendingName = "メモリ";
-						switch (player->GetPendingMemoryType())
-						{
-						case MemoryType::BOMB:        pendingName = "ボム"; break;
-						case MemoryType::CYBER_BIT:
-						case MemoryType::FUNNEL:      pendingName = "ファンネル"; break;
-						case MemoryType::SPREAD:      pendingName = "拡散弾"; break;
-						case MemoryType::CHARGE_SHOT: pendingName = "チャージ"; break;
-						case MemoryType::LASER_BEAM:  pendingName = "レーザー"; break;
-						default: break;
-						}
-						snprintf(weaponStr, sizeof(weaponStr), "通常弾 [待機:%s]", pendingName);
-						weaponColor = kHudColorPending;
-					}
-					else
-					{
-						snprintf(weaponStr, sizeof(weaponStr), "通常弾: ∞/∞");
-						weaponColor = kHudColorNormal;
-					}
-					break;
+					int currentAmmo = player->GetWeaponAmmo();
+					int maxAmmo = player->GetWeaponMaxAmmo();
+					snprintf(weaponStr, sizeof(weaponStr), "%s: %d/%d", memInfo.displayName, currentAmmo, maxAmmo);
+					weaponColor = memInfo.hudColor;
+				}
+				else if (player->HasPendingMemory())
+				{
+					const MemoryTypeInfo& pendingInfo = GetMemoryTypeInfo(player->GetPendingMemoryType());
+					snprintf(weaponStr, sizeof(weaponStr), "通常弾 [待機:%s]", pendingInfo.displayName);
+					weaponColor = kHudColorPending;
+				}
+				else
+				{
+					snprintf(weaponStr, sizeof(weaponStr), "通常弾: ∞/∞");
+					weaponColor = memInfo.hudColor;
 				}
 			}
 

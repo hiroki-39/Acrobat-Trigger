@@ -23,30 +23,11 @@ void MemoryItem::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, 
     isAttracting_ = false;
     attractSpeed_ = 0.25f;
 
-    // メモリ種類に応じたカラー設定
-    switch (type) {
-    case MemoryType::CYBER_BIT:
-        // 地形のシアン・ブルー系背景に対して最大の補色コントラストを発揮するエレクトリックオレンジ
+    // メモリ種類に応じたカラー設定（データテーブル参照、CYBER_BITのみカスタム色を優先）
+    if (type == MemoryType::CYBER_BIT) {
         itemColor_ = s_CustomBitColor;
-        break;
-    case MemoryType::CHARGE_SHOT:
-        itemColor_ = { 1.0f, 0.95f, 0.15f, 1.0f }; // ネオンイエロー
-        break;
-    case MemoryType::BOMB:
-        itemColor_ = { 1.0f, 0.2f, 0.2f, 1.0f }; // ネオンレッド
-        break;
-    case MemoryType::SPREAD:
-        itemColor_ = { 0.2f, 1.0f, 0.35f, 1.0f }; // ネオングリーン
-        break;
-    case MemoryType::FUNNEL:
-        itemColor_ = { 0.9f, 0.2f, 1.0f, 1.0f }; // ネオンマゼンタ
-        break;
-    case MemoryType::LASER_BEAM:
-        itemColor_ = { 0.2f, 0.6f, 1.0f, 1.0f }; // ディープブルー
-        break;
-    default:
-        itemColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
-        break;
+    } else {
+        itemColor_ = GetMemoryTypeInfo(type).weaponColor;
     }
 
     ModelManager::GetInstance()->LoadModel("memory/memory_core/memory_core.obj");

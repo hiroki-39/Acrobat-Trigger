@@ -387,17 +387,7 @@ void PlayerModularParts::SyncWeaponPartModels(Player& player) {
     MemoryType activeType = player.weaponManager_.GetCurrentType();
     player.lastAppliedWeaponModelType_ = activeType;
 
-    std::string weaponKey = "normal";
-    switch (activeType) {
-    case MemoryType::BOMB:        weaponKey = "bomb";   break;
-    case MemoryType::SPREAD:      weaponKey = "spread"; break;
-    case MemoryType::CHARGE_SHOT: weaponKey = "charge"; break;
-    case MemoryType::FUNNEL:
-    case MemoryType::CYBER_BIT:   weaponKey = "funnel"; break;
-    case MemoryType::LASER_BEAM:  weaponKey = "laser";  break;
-    case MemoryType::NONE:
-    default:                      weaponKey = "normal"; break;
-    }
+    const std::string weaponKey = GetMemoryTypeInfo(activeType).weaponModelKey;
 
     std::string bodyWeapon = ResolveFirstExistingModel(
         modelMgr,
@@ -416,16 +406,10 @@ void PlayerModularParts::SyncWeaponPartModels(Player& player) {
 }
 
 Vector4 PlayerModularParts::GetMemoryWeaponColor(const Player& player, MemoryType type) {
-    switch (type) {
-    case MemoryType::CYBER_BIT:   return { 1.0f, 0.65f, 0.12f, 1.0f };
-    case MemoryType::CHARGE_SHOT: return { 1.0f, 0.95f, 0.15f, 1.0f };
-    case MemoryType::BOMB:        return { 1.0f, 0.20f, 0.20f, 1.0f };
-    case MemoryType::SPREAD:      return { 0.20f, 1.0f, 0.35f, 1.0f };
-    case MemoryType::FUNNEL:      return { 0.90f, 0.20f, 1.0f, 1.0f };
-    case MemoryType::LASER_BEAM:  return { 0.20f, 0.60f, 1.0f, 1.0f };
-    case MemoryType::NONE:
-    default:                      return player.color_;
+    if (type == MemoryType::NONE) {
+        return player.color_;
     }
+    return GetMemoryTypeInfo(type).weaponColor;
 }
 
 // メモリ換装時の機体パーツ変形アニメーション＆VFXイベントを開始する

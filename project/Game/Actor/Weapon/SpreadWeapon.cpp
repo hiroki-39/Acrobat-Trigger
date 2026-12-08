@@ -14,13 +14,22 @@ constexpr float kSpreadBulletSpeed = 6.0f;
 constexpr float kSpreadBulletDamage = 2.0f;
 constexpr float kSpreadMuzzleForwardOffset = 4.5f;
 constexpr int kSpreadWayCount = 5;
-constexpr float kSpreadAnglesDeg[kSpreadWayCount] = { 0.0f, -7.0f, 7.0f, -14.0f, 14.0f };
 constexpr float kDegToRad = 3.14159265f / 180.0f;
 constexpr Vector3 kSpreadBulletScale = { 1.25f, 1.25f, 10.0f };
-constexpr Vector4 kSpreadCenterColor = { 0.15f, 0.85f, 1.0f, 1.0f };
-constexpr Vector4 kSpreadInnerColor = { 0.45f, 0.35f, 1.0f, 1.0f };
-constexpr Vector4 kSpreadOuterColor = { 0.85f, 0.08f, 0.92f, 1.0f };
 constexpr float kSpreadSeVolume = 0.8f;
+
+// 扇状5方向スプレッドの角度・カラー定義テーブル（データドリブン）
+struct SpreadShotSpec {
+    float angleDeg;
+    Vector4 color;
+};
+constexpr SpreadShotSpec kSpreadShots[kSpreadWayCount] = {
+    {   0.0f, { 0.15f, 0.85f, 1.0f,  1.0f } }, // 中央（0°）：シアンブルー
+    {  -7.0f, { 0.45f, 0.35f, 1.0f,  1.0f } }, // 内側（-7°）：バイオレットブルー
+    {   7.0f, { 0.45f, 0.35f, 1.0f,  1.0f } }, // 内側（+7°）：バイオレットブルー
+    { -14.0f, { 0.85f, 0.08f, 0.92f, 1.0f } }, // 外側（-14°）：ネオンマゼンタ
+    {  14.0f, { 0.85f, 0.08f, 0.92f, 1.0f } }, // 外側（+14°）：ネオンマゼンタ
+};
 } // namespace
 
 void SpreadWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
@@ -93,9 +102,9 @@ void SpreadWeapon::Attack(Input* input,
                 right = { 1.0f, 0.0f, 0.0f };
             }
 
-            // 扇状5方向の射出角度（度数法: -14, -7, 0, +7, +14）
-            for (int i = 0; i < kSpreadWayCount; ++i) {
-                float rad = kSpreadAnglesDeg[i] * kDegToRad;
+            // 扇状5方向の射出（データテーブル駆動で角度とカラーを一括適用）
+            for (const auto& shot : kSpreadShots) {
+                float rad = shot.angleDeg * kDegToRad;
                 float cosA = std::cosf(rad);
                 float sinA = std::sinf(rad);
 
@@ -115,14 +124,7 @@ void SpreadWeapon::Attack(Input* input,
                 auto bullet = std::make_unique<PlayerBullet>();
                 bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, nullptr);
                 bullet->SetDamage(kSpreadBulletDamage);
-                // ボムVFXに揃えた シアン→ブルー→マゼンタ のサイバーカラーグラデーション
-                Vector4 bulletColor = kSpreadCenterColor; // 中央（0°）：シアンブルー
-                if (i == 1 || i == 2) {
-                    bulletColor = kSpreadInnerColor; // 内側（±7°）：バイオレットブルー
-                } else if (i >= 3) {
-                    bulletColor = kSpreadOuterColor; // 外側（±14°）：ネオンマゼンタ
-                }
-                bullet->SetBulletColor(bulletColor);
+                bullet->SetBulletColor(shot.color);
                 bullet->SetBulletScale(kSpreadBulletScale);
                 bullets.push_back(std::move(bullet));
             }
