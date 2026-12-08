@@ -17,16 +17,19 @@ namespace KHEngine
 
 				void CrashDump::Install()
 				{
+					// 未処理例外フィルタを登録し、元のフィルタを復元用に退避
 					sPreviousFilter = SetUnhandledExceptionFilter(ExportDump);
 				}
 
 				void CrashDump::Uninstall()
 				{
+					// 登録前の例外フィルタへ復元
 					SetUnhandledExceptionFilter(sPreviousFilter);
 				}
 
 				LONG WINAPI CrashDump::ExportDump(EXCEPTION_POINTERS* exception)
 				{
+					// 現在時刻・プロセスID・スレッドIDから一意なダンプファイル名を生成
 					SYSTEMTIME time;
 					::GetLocalTime(&time);
 
@@ -37,11 +40,13 @@ namespace KHEngine
 						time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond,
 						::GetCurrentProcessId(), ::GetCurrentThreadId());
 
+					// ミニダンプ出力先ファイルを作成
 					HANDLE dumpFileHandle = ::CreateFileW(filePath, GENERIC_WRITE, FILE_SHARE_WRITE | FILE_SHARE_READ,
 						nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
 
 					if (dumpFileHandle != INVALID_HANDLE_VALUE)
 					{
+						// 例外コンテキストを設定してミニダンプを書き出す
 						MINIDUMP_EXCEPTION_INFORMATION info{};
 						info.ThreadId = ::GetCurrentThreadId();
 						info.ExceptionPointers = exception;
@@ -54,6 +59,7 @@ namespace KHEngine
 
 						if (ok)
 						{
+							// ログ出力用にUTF-16パスをUTF-8文字列へ変換
 							int utf8Size = ::WideCharToMultiByte(CP_UTF8, 0, filePath, -1, nullptr, 0, nullptr, nullptr);
 							std::string path;
 							if (utf8Size > 1)
@@ -73,6 +79,7 @@ namespace KHEngine
 						Logger::Log("Failed to create dump file handle.");
 					}
 
+					// 例外処理完了としてOSへ制御を返す
 					return EXCEPTION_EXECUTE_HANDLER;
 				}
 			}

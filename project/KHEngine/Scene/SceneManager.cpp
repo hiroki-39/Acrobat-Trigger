@@ -111,6 +111,7 @@ void SceneManager::LoadingTransitionState::Update(SceneManager& mgr, float /*dt*
 
 void SceneManager::FadeInWaitTransitionState::Update(SceneManager& mgr, float /*dt*/)
 {
+	// ロード直後の初回フレームのスパイクを避けるため、2フレーム待機してからフェードインを開始
 	mgr.transitionProgress_ = 0.0f;
 	mgr.UpdateCurrentScene();
 
@@ -125,12 +126,14 @@ void SceneManager::FadeInWaitTransitionState::Update(SceneManager& mgr, float /*
 
 void SceneManager::FadeInTransitionState::Update(SceneManager& mgr, float dt)
 {
+	// 新シーンを稼働させつつ、SmoothStep補間でフェードインを進行
 	mgr.UpdateCurrentScene();
 
 	mgr.fadeTimer_ += dt;
 	float t = std::clamp(mgr.fadeTimer_ / mgr.fadeDuration_, 0.0f, 1.0f);
 	mgr.transitionProgress_ = SmoothStep(t);
 
+	// 遷移完了後にパラメータを初期化して通常状態へ戻す
 	if (mgr.fadeTimer_ >= mgr.fadeDuration_)
 	{
 		mgr.ResetTransitionParamsAfterComplete();
@@ -194,12 +197,14 @@ void SceneManager::UpdateCurrentScene()
 
 void SceneManager::PerformSceneLoad()
 {
+	// 旧シーンの終了処理を実行してリソースを確実に解放
 	if (scene_)
 	{
 		scene_->Finalize();
 		scene_.reset();
 	}
 
+	// ファクトリ経由で次シーンを生成し、マネージャー参照を設定
 	assert(sceneFactory_);
 	scene_ = sceneFactory_->CreateScene(nextSceneName_);
 	if (scene_)
@@ -215,6 +220,7 @@ void SceneManager::PerformSceneLoad()
 		}
 #endif
 
+		// 新シーンの初期化とUIテキスト管理の対象シーン切替を実施
 		scene_->Initialize();
 		UITextManager::GetInstance()->SetCurrentScene(currentSceneName_);
 	}

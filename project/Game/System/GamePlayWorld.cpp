@@ -161,11 +161,7 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 			}
 		}
 #endif
-		for (auto& bullet : (*ctx.enemyBullets))
-		{
-			// bullet->Update(ctx.gameSpeed);
-		}
-
+		// 強化・回復リングのアニメーション更新
 		for (auto& ring : (*ctx.enhanceRings))
 		{
 			ring->Update();
@@ -250,7 +246,6 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 			{
 				ctx.bossBattle->SetDefeated();
 				(*ctx.score) += 5000; // ボス撃破ボーナス
-				// SoundManager::GetInstance()->PlaySE("explosion.mp3", 1.0f);
 				(*ctx.cameraShakeTimer) = 1.0f;
 			}
 		};

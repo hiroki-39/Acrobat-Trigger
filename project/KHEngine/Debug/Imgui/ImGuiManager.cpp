@@ -143,9 +143,7 @@ void ImGuiManager::Draw()
 {
 #ifdef USE_IMGUI
 
-	// デスクリプタヒープの設定
-	//ID3D12DescriptorHeap* ppHeaps[] = { srvHeap_.get()};
-	//dxCommon_->GetCommandList()->SetDescriptorHeaps(_countof(ppHeaps), ppHeaps);
+	// ImGuiの描画コマンドをDirectX 12コマンドリストへ発行
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon_->GetCommandList());
 
 #endif // USE_IMGUI

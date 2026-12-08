@@ -1271,7 +1271,6 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
                 if (turret.object) {
                     turret.object->SetColor({ 0.15f, 0.15f, 0.15f, 1.0f }); // 煤けた黒焦げ
                 }
-                // SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.9f);
                 // 車両本体にも誘爆連鎖ダメージ
                 car.hp = (std::max)(0, car.hp - 3);
             }
@@ -1291,7 +1290,6 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
                 if (pod.object) {
                     pod.object->SetColor({ 0.15f, 0.15f, 0.15f, 1.0f }); // 煤けた黒焦げ
                 }
-                // SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.9f);
                 // 車両本体にも誘爆連鎖ダメージ
                 car.hp = (std::max)(0, car.hp - 4);
             }

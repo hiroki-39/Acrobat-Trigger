@@ -618,15 +618,7 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
 void Player::Draw() {
     if (!isVisible_) return;
 
-    // カットシーン演出中は照準UIを非表示にして映画的没入感を高める
-    if (!isCutsceneActive_) {
-        // 奥照準・手前照準ともに、GamePlayScene::DrawUI（最前面2D UIオーバーレイ）で
-        // スターフォックス風のデュアル・スクエア・レティクルとして描画（地形潜り込み・Z遮蔽・解像度低下を完全解消）
-        // reticle_->Draw();
-        // if (frontReticle_) {
-        //     frontReticle_->Draw();
-        // }
-    }
+    // 照準レティクルはGamePlayScene::DrawUIの2Dオーバーレイで描画するため3D描画は行わない
 
     // 接地マーカー（プロジェクションシャドウ）描画（自機生存時かつ自機が表示されている時）
     if (!isDead_ && groundMarkerObject_) {

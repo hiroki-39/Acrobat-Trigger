@@ -114,6 +114,7 @@ void GamePlayScene::SetGamePhase(GamePhase phase)
 
 void GamePlayScene::Initialize()
 {
+	// ロード時間計測開始およびエンジン各サブシステムの取得
 	auto initStartTime = std::chrono::high_resolution_clock::now();
 	auto services = EngineServices::GetInstance();
 	auto object3dCommon = services->GetObject3dCommon();
@@ -121,12 +122,15 @@ void GamePlayScene::Initialize()
 	auto srvManager = services->GetSrvManager();
 	auto spriteCommon = services->GetSpriteCommon();
 
+	// デモ制御と当たり判定マネージャを初期化
 	demoController_.ResetAll();
 	collisionManager_ = std::make_unique<CollisionManager>();
 
+	// カメラ群およびスカイボックスを初期化
 	float skyboxMs = 0.0f;
 	world_.InitializeCamerasAndSkybox(camera_, debugCamera_, activeCamera_, skybox_, skyboxMs);
 
+	// ステージ共通アセットを先行読み込みし、UI用テクスチャインデックスを取得
 	levelManager_.PreloadResources();
 	auto texManager = TextureManager::GetInstance();
 	uint32_t whiteTex = texManager->GetTextureIndexByFilePath("sprites/white.png");
@@ -135,17 +139,21 @@ void GamePlayScene::Initialize()
 	ringIconOutlineTex_ = texManager->GetTextureIndexByFilePath("sprites/UI/ringGet_icon_outline.png");
 	ringIconTex_ = texManager->GetTextureIndexByFilePath("sprites/UI/ringGet_icon.png");
 
+	// HUDおよびボス戦進行コントローラを初期化
 	hud_.Initialize(spriteCommon, whiteTexIndex_, ringIconTex_, ringIconOutlineTex_);
 	bossBattle_.Initialize(object3dCommon, spriteCommon, whiteTexIndex_);
 
+	// レベルJSONから地形・レール・敵・障害物を構築
 	auto tLevel0 = std::chrono::high_resolution_clock::now();
 	ReloadLevel();
 	auto tLevel1 = std::chrono::high_resolution_clock::now();
 	float levelMs = std::chrono::duration<float, std::milli>(tLevel1 - tLevel0).count();
 
+	// プレイヤー・レールカメラ・ボスおよびVFXマネージャを初期化
 	world_.InitializeActors(cameraObject_, player_, railCameraController_, armoredTrainBoss_, isBossSpawned_, activeCamera_, skybox_.get(), mainRails_, modelInstances_);
 	vfx_.Initialize(dxCommon, srvManager);
 
+	// 遅延バッチされていたテクスチャをまとめてGPUへアップロードし、中間バッファを解放
 	auto tUp0 = std::chrono::high_resolution_clock::now();
 	texManager->ExecuteUploadCommands();
 	texManager->ClearIntermediateResources();
@@ -153,12 +161,14 @@ void GamePlayScene::Initialize()
 	float uploadMs = std::chrono::duration<float, std::milli>(tUp1 - tUp0).count();
 	lastLoadTimeMs_ = std::chrono::duration<float, std::milli>(std::chrono::high_resolution_clock::now() - initStartTime).count();
 
+	// ロード内訳をデバッグ出力へ記録
 	char logBuf[512];
 	snprintf(logBuf, sizeof(logBuf),
 		"\n========================================\n[Load Profiler Breakdown]\n  - Skybox Load:         %8.2f ms\n  - ReloadLevel (Map):   %8.2f ms\n  - GPU Texture Upload:  %8.2f ms\n  - TOTAL Initialize:    %8.2f ms (%.3f s)\n========================================\n\n",
 		skyboxMs, levelMs, uploadMs, lastLoadTimeMs_, lastLoadTimeMs_ / 1000.0f);
 	OutputDebugStringA(logBuf);
 
+	// シーケンス・VFX・ポストプロセス・自機表示を初期状態へリセット
 	gameOverSequence_.Reset(false);
 	demoController_.ResetCycle();
 	vfx_.ClearAll();
@@ -168,10 +178,12 @@ void GamePlayScene::Initialize()
 		player_->SetVisible(true);
 	}
 
+	// オープニングカットシーンとBGMを開始し、既定UIテキストを登録
 	StartOpeningCutscene();
 	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
 	hud_.RegisterDefaultTexts();
 
+	// ボス撃破フィニッシャー演出シーケンスと各種VFX連携コールバックを構築
 	bossFinisherSequence_ = std::make_unique<BossFinisherSequence>();
 	if (bossFinisherSequence_)
 	{
@@ -247,6 +259,7 @@ void GamePlayScene::ReloadEnemiesOnly()
 
 void GamePlayScene::SeamlessResetForRetry()
 {
+	// 弾・VFX・演出タイマー類をすべてクリアして初期状態へ戻す
 	bullets_.clear();
 	missiles_.clear();
 	enemyBullets_.clear();
@@ -268,6 +281,7 @@ void GamePlayScene::SeamlessResetForRetry()
 		player_->ClearVisualEffects();
 	}
 
+	// 動的アクター群を破棄し、ロード済みキャッシュから高速に再配置（ファイルI/Oを回避）
 	enemies_.clear();
 	obstacles_.clear();
 	enhanceRings_.clear();
@@ -276,6 +290,7 @@ void GamePlayScene::SeamlessResetForRetry()
 
 	levelManager_.RespawnActorsFromCache(BuildLevelContext());
 
+	// ボス戦状態・レールカメラ・プレイヤー位置およびスコアをリトライ用に初期化
 	bossBattle_.Reset();
 	world_.ResetActorsForRetry(armoredTrainBoss_.get(), isBossSpawned_, railCameraController_.get(), bossRail_.get(), mainRails_, player_.get());
 
@@ -283,6 +298,7 @@ void GamePlayScene::SeamlessResetForRetry()
 	gameOverSequence_.Reset(false);
 	demoController_.ResetCycle();
 
+	// オープニング演出とBGMを再開
 	StartOpeningCutscene();
 	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
 }

@@ -158,7 +158,6 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
                 if (ctx.score) *ctx.score += 100;
                 if (ctx.onEnemyKilled) ctx.onEnemyKilled(deadPos, 100);
                 if (ctx.onSpawnEnemyDissolve) ctx.onSpawnEnemyDissolve(deadPos);
-                // SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.8f);
             }
             if ((*it)->IsReadyToErase())
             {

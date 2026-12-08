@@ -718,12 +718,7 @@ void CyberBitWeapon::Draw() {
         if (b.ring2Object) b.ring2Object->Draw();
     }
 
-    // 3Dマルチロックオン照準枠は2D HUD描画に完全移行したためDrawは行わない
-    // for (int i = 0; i < kMaxTargets; ++i) {
-    //     if (lockOnReticles_[i]) {
-    //         lockOnReticles_[i]->Draw();
-    //     }
-    // }
+    // 3Dマルチロックオン照準枠は2D HUD描画へ完全移行済みのためここでは描画しない
 }
 
 std::vector<LockOnTargetHUD> CyberBitWeapon::GetLockOnTargets() const {
