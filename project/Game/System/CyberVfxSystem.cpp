@@ -85,7 +85,7 @@ void CyberVfxSystem::Initialize(Object3dCommon* object3dCommon) {
         vp.obj->SetModel("cube.obj");
         vp.obj->SetEnableLighting(false);
         vp.obj->SetEnvironmentCoefficient(0.0f);
-        vp.obj->SetSelectLightings(10);
+        vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         vp.obj->SetScale({ 0.001f, 0.001f, 0.001f });
     }
 

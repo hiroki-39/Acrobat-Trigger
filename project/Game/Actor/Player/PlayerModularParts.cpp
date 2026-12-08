@@ -184,7 +184,7 @@ void PlayerModularParts::Initialize(Player& player) {
     player.bodyWeaponObject_->Initialize(player.object3dCommon_);
     player.bodyWeaponObject_->SetParent(player.object_.get());
     player.bodyWeaponObject_->SetColor(player.color_);
-    player.bodyWeaponObject_->SetSelectLightings(8);
+    player.bodyWeaponObject_->SetSelectLightings(Object3d::LightingMode::kPlayerCyber);
     player.bodyWeaponObject_->SetEnvironmentTextureIndex(player.skyboxTexIndex_);
     player.bodyWeaponObject_->SetEnvironmentCoefficient(0.0f);
     player.bodyWeaponObject_->SetEnableLighting(true);
@@ -203,7 +203,7 @@ void PlayerModularParts::Initialize(Player& player) {
         w.modelObject->Initialize(player.object3dCommon_);
         w.modelObject->SetParent(player.object_.get());
         w.modelObject->SetColor(player.color_);
-        w.modelObject->SetSelectLightings(8);
+        w.modelObject->SetSelectLightings(Object3d::LightingMode::kPlayerCyber);
         w.modelObject->SetEnvironmentTextureIndex(player.skyboxTexIndex_);
         w.modelObject->SetEnvironmentCoefficient(0.0f);
         w.modelObject->SetEnableLighting(true);
@@ -212,7 +212,7 @@ void PlayerModularParts::Initialize(Player& player) {
         w.tipModelObject->Initialize(player.object3dCommon_);
         w.tipModelObject->SetParent(w.modelObject.get());
         w.tipModelObject->SetColor(player.color_);
-        w.tipModelObject->SetSelectLightings(8);
+        w.tipModelObject->SetSelectLightings(Object3d::LightingMode::kPlayerCyber);
         w.tipModelObject->SetEnvironmentTextureIndex(player.skyboxTexIndex_);
         w.tipModelObject->SetEnvironmentCoefficient(0.0f);
         w.tipModelObject->SetEnableLighting(true);
@@ -221,7 +221,7 @@ void PlayerModularParts::Initialize(Player& player) {
         w.wireframeObject->Initialize(player.object3dCommon_);
         w.wireframeObject->SetParent(player.object_.get());
         w.wireframeObject->SetEnableLighting(false);
-        w.wireframeObject->SetSelectLightings(0);
+        w.wireframeObject->SetSelectLightings(Object3d::LightingMode::kNone);
         w.wireframeObject->SetEnvironmentCoefficient(0.0f);
         w.wireframeObject->SetColor({ 0.15f, 0.90f, 1.0f, 0.85f });
 
@@ -229,7 +229,7 @@ void PlayerModularParts::Initialize(Player& player) {
         w.tipWireframeObject->Initialize(player.object3dCommon_);
         w.tipWireframeObject->SetParent(w.wireframeObject.get());
         w.tipWireframeObject->SetEnableLighting(false);
-        w.tipWireframeObject->SetSelectLightings(0);
+        w.tipWireframeObject->SetSelectLightings(Object3d::LightingMode::kNone);
         w.tipWireframeObject->SetEnvironmentCoefficient(0.0f);
         w.tipWireframeObject->SetColor({ 0.15f, 0.90f, 1.0f, 0.85f });
 
@@ -238,7 +238,7 @@ void PlayerModularParts::Initialize(Player& player) {
         w.colliderObject->SetModel("collider_cube_player.obj");
         w.colliderObject->SetParent(player.object_.get());
         w.colliderObject->SetEnableLighting(false);
-        w.colliderObject->SetSelectLightings(0);
+        w.colliderObject->SetSelectLightings(Object3d::LightingMode::kNone);
         w.colliderObject->SetEnvironmentCoefficient(0.0f);
         w.colliderObject->SetColor({ 0.0f, 1.0f, 1.0f, 1.0f });
     }
@@ -876,7 +876,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
                     float pulse = 0.5f + 0.5f * std::sinf(w.glitchPhase * 1.4f);
                     wingCol = { 1.50f + 0.25f * pulse, 0.28f + 0.18f * pulse, 0.12f, 1.0f };
                 }
-                w.modelObject->SetSelectLightings(8);
+                w.modelObject->SetSelectLightings(Object3d::LightingMode::kPlayerCyber);
                 w.modelObject->SetColor(wingCol);
                 w.modelObject->SetFresnelF0(wingDecayParam);
                 w.modelObject->SetShininess(w.glitchPhase);

@@ -7,6 +7,20 @@
 #include "KHEngine/Input/Input.h"
 #include "KHEngine/Graphics/2d/SpriteCommon.h"
 #include "KHEngine/Graphics/3d/Camera/Camera.h"
+
+namespace {
+// 武器HUD表示カラーおよび処刑弾定数
+constexpr int kExecutionMaxAmmo = 4;
+constexpr Vector4 kHudColorWhite     = { 1.0f, 1.0f, 1.0f, 1.0f };
+constexpr Vector4 kHudColorExecution = { 1.0f, 0.15f, 0.35f, 1.0f };
+constexpr Vector4 kHudColorBomb      = { 1.0f, 0.2f, 0.2f, 1.0f };
+constexpr Vector4 kHudColorFunnel    = { 1.0f, 0.65f, 0.12f, 1.0f };
+constexpr Vector4 kHudColorSpread    = { 0.2f, 1.0f, 0.35f, 1.0f };
+constexpr Vector4 kHudColorCharge    = { 1.0f, 0.95f, 0.15f, 1.0f };
+constexpr Vector4 kHudColorLaser     = { 0.2f, 0.6f, 1.0f, 1.0f };
+constexpr Vector4 kHudColorPending   = { 1.0f, 0.72f, 0.22f, 1.0f };
+constexpr Vector4 kHudColorNormal    = { 0.4f, 0.9f, 1.0f, 1.0f };
+} // namespace
 #include "KHEngine/UI/UITextManager.h"
 #include "KHEngine/Math/Matrix4x4.h"
 #include "externals/imgui/imgui.h"
@@ -250,13 +264,13 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 
 			// 武器形態（メモリタイプ）に応じた残弾テキストおよびカラー表示
 			char weaponStr[64] = "";
-			Vector4 weaponColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+			Vector4 weaponColor = kHudColorWhite;
 
 			if (finisher && finisher->IsActive() && finisher->IsRedMemoryAbsorbed())
 			{
-				int execAmmo = finisher->HasFiredMissiles() ? 0 : 4;
-				snprintf(weaponStr, sizeof(weaponStr), "処刑弾: %d/4", execAmmo);
-				weaponColor = { 1.0f, 0.15f, 0.35f, 1.0f }; // 処刑赤メモリカラー
+				int execAmmo = finisher->HasFiredMissiles() ? 0 : kExecutionMaxAmmo;
+				snprintf(weaponStr, sizeof(weaponStr), "処刑弾: %d/%d", execAmmo, kExecutionMaxAmmo);
+				weaponColor = kHudColorExecution;
 			}
 			else
 			{
@@ -268,24 +282,24 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 				{
 				case MemoryType::BOMB:
 					snprintf(weaponStr, sizeof(weaponStr), "ボム: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 1.0f, 0.2f, 0.2f, 1.0f }; // ネオンレッド
+					weaponColor = kHudColorBomb;
 					break;
 				case MemoryType::CYBER_BIT:
 				case MemoryType::FUNNEL:
 					snprintf(weaponStr, sizeof(weaponStr), "ファンネル: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 1.0f, 0.65f, 0.12f, 1.0f }; // エレクトリックオレンジ/ゴールド
+					weaponColor = kHudColorFunnel;
 					break;
 				case MemoryType::SPREAD:
 					snprintf(weaponStr, sizeof(weaponStr), "拡散弾: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 0.2f, 1.0f, 0.35f, 1.0f }; // ネオングリーン
+					weaponColor = kHudColorSpread;
 					break;
 				case MemoryType::CHARGE_SHOT:
 					snprintf(weaponStr, sizeof(weaponStr), "チャージ: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 1.0f, 0.95f, 0.15f, 1.0f }; // ネオンイエロー
+					weaponColor = kHudColorCharge;
 					break;
 				case MemoryType::LASER_BEAM:
 					snprintf(weaponStr, sizeof(weaponStr), "レーザー: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 0.2f, 0.6f, 1.0f, 1.0f }; // ディープブルー
+					weaponColor = kHudColorLaser;
 					break;
 				case MemoryType::NONE:
 				default:
@@ -303,12 +317,12 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 						default: break;
 						}
 						snprintf(weaponStr, sizeof(weaponStr), "通常弾 [待機:%s]", pendingName);
-						weaponColor = { 1.0f, 0.72f, 0.22f, 1.0f }; // 翼修復待ちの警告オレンジ
+						weaponColor = kHudColorPending;
 					}
 					else
 					{
 						snprintf(weaponStr, sizeof(weaponStr), "通常弾: ∞/∞");
-						weaponColor = { 0.4f, 0.9f, 1.0f, 1.0f }; // ネオンシアン
+						weaponColor = kHudColorNormal;
 					}
 					break;
 				}

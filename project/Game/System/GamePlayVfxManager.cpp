@@ -386,7 +386,7 @@ void GamePlayVfxManager::SpawnVoxelHitParticles(const Vector3& worldPos, Camera*
 		vp.obj->SetColor(vp.color);
 		vp.obj->SetEnableLighting(false);
 		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
+		vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 		float sz = minSize * 0.85f;
 		vp.scale = { sz, sz, sz };
@@ -423,7 +423,7 @@ void GamePlayVfxManager::SpawnVoxelHitParticles(const Vector3& worldPos, Camera*
 		vp.obj->SetColor(vp.color);
 		vp.obj->SetEnableLighting(false);
 		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
+		vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 		float tSz = static_cast<float>(rand() % 100) / 100.0f;
 		float sz = minSize + (maxSize - minSize) * tSz;
@@ -668,7 +668,7 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 		core.obj->SetModel("cube.obj");
 		core.obj->SetEnableLighting(false);
 		core.obj->SetEnvironmentCoefficient(0.0f);
-		core.obj->SetSelectLightings(10);
+		core.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 		core.position = worldPos + backDir * 0.6f;
 		core.velocity = { 0.0f, 0.0f, 0.0f };
 		core.rotation = { 0.4f, 0.7f, 0.2f };
@@ -704,7 +704,7 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 		vp.obj->SetModel("cube.obj");
 		vp.obj->SetEnableLighting(false);
 		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
+		vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 		vp.position = worldPos + spread * 0.85f;
 		vp.velocity = spread * speed;
@@ -762,7 +762,7 @@ void GamePlayVfxManager::SpawnEnemyDissolveShards(const Vector3& centerPos)
 		vp.obj->SetModel("cube.obj");
 		vp.obj->SetEnableLighting(false);
 		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
+		vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 		vp.position = {
 			centerPos.x + ((std::rand() % 100) - 50) * 0.07f,
@@ -823,7 +823,7 @@ void GamePlayVfxManager::SpawnMemoryBurstParticles(const Vector3& centerPos, con
 		vp.obj->SetModel("cube.obj");
 		vp.obj->SetEnableLighting(false);
 		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
+		vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 		vp.position = centerPos;
 		vp.velocity = { dir.x * spd, dir.y * spd + 1.5f, dir.z * spd };
@@ -866,7 +866,7 @@ void GamePlayVfxManager::SpawnMemoryTrailParticle(const Vector3& pos, const Vect
 	vp.obj->SetModel("cube.obj");
 	vp.obj->SetEnableLighting(false);
 	vp.obj->SetEnvironmentCoefficient(0.0f);
-	vp.obj->SetSelectLightings(10);
+	vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 	vp.position = {
 		pos.x + ((std::rand() % 100) - 50) * 0.008f,
@@ -915,7 +915,7 @@ void GamePlayVfxManager::SpawnMemoryAmbientVoxel(const Vector3& centerPos, const
 	vp.obj->SetModel("cube.obj");
 	vp.obj->SetEnableLighting(false);
 	vp.obj->SetEnvironmentCoefficient(0.0f);
-	vp.obj->SetSelectLightings(10);
+	vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 	vp.position = {
 		centerPos.x + std::cosf(angle) * r,
@@ -989,7 +989,7 @@ void GamePlayVfxManager::SpawnRingPassParticles(const Vector3& centerPos, bool i
 		vp.obj->SetModel("cube.obj");
 		vp.obj->SetEnableLighting(false);
 		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
+		vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
 
 		vp.position = {
 			centerPos.x + std::cosf(angle) * r,

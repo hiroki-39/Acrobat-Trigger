@@ -46,7 +46,7 @@ void EnhanceRing::Initialize(Object3dCommon* object3dCommon, const Vector3& pos,
     object_->SetRotation(rotation_);
     object_->SetEnableLighting(false);
     object_->SetEnvironmentCoefficient(0.0f);
-    object_->SetSelectLightings(15);
+    object_->SetSelectLightings(Object3d::LightingMode::kRingItemCyber);
     object_->SetShininess(0.0f);
     if (type_ == RingType::POWER_UP) {
         object_->SetColor({ 1.0f, 0.22f, 0.22f, 1.0f }); // 赤色
@@ -63,7 +63,7 @@ void EnhanceRing::Initialize(Object3dCommon* object3dCommon, const Vector3& pos,
     ring1Object_->SetRotation(rotation_);
     ring1Object_->SetEnableLighting(false);
     ring1Object_->SetEnvironmentCoefficient(0.0f);
-    ring1Object_->SetSelectLightings(15);
+    ring1Object_->SetSelectLightings(Object3d::LightingMode::kRingItemCyber);
     ring1Object_->SetShininess(0.0f);
     ring1Object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f }); // 白色
 

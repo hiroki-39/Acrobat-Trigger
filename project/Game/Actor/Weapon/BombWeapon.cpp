@@ -138,7 +138,7 @@ void BombWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         slot.bombObject->SetModel(kBombFrameModel);
         slot.bombObject->SetEnableLighting(false);
         slot.bombObject->SetEnvironmentCoefficient(0.0f);
-        slot.bombObject->SetSelectLightings(12);
+        slot.bombObject->SetSelectLightings(Object3d::LightingMode::kHologramFrame);
         slot.bombObject->SetColor({ 0.20f, 0.75f, 1.0f, 0.92f });
         slot.bombObject->SetScale({ 0.14f, 0.14f, 0.14f });
 
@@ -148,7 +148,7 @@ void BombWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         slot.bombCoreObject->SetModel(kBombCoreModel);
         slot.bombCoreObject->SetEnableLighting(false);
         slot.bombCoreObject->SetEnvironmentCoefficient(0.0f);
-        slot.bombCoreObject->SetSelectLightings(13);
+        slot.bombCoreObject->SetSelectLightings(Object3d::LightingMode::kHologramCore);
         slot.bombCoreObject->SetColor({ 0.72f, 0.16f, 1.0f, 0.82f });
         slot.bombCoreObject->SetScale({ 1.75f, 1.75f, 1.75f });
     }
@@ -164,7 +164,7 @@ void BombWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         vp.obj->SetModel("cube.obj");
         vp.obj->SetEnableLighting(false);
         vp.obj->SetEnvironmentCoefficient(0.0f);
-        vp.obj->SetSelectLightings(10);
+        vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         vp.obj->SetScale({ 0.001f, 0.001f, 0.001f });
     }
 

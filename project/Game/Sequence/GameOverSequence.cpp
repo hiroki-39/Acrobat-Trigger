@@ -369,7 +369,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 					shard.object = std::make_unique<Object3d>();
 					shard.object->Initialize(object3dCommon);
 					shard.object->SetModel("polygon_shard.obj");
-					shard.object->SetSelectLightings(6);
+					shard.object->SetSelectLightings(Object3d::LightingMode::kBeamPlasma);
 					shard.object->SetColor(shard.color);
 					shard.object->SetScale(shard.scale);
 					shard.object->SetRotation(shard.rotation);

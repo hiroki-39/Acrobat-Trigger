@@ -598,7 +598,7 @@ void BossFinisherSequence::FireExecutionMissiles(Player* player) {
         m.obj->SetEnvironmentTextureIndex(skyboxTexIndex_);
         m.obj->SetEnvironmentCoefficient(0.0f);
         m.obj->SetEnableLighting(true);
-        m.obj->SetSelectLightings(11); // ミサイル専用サイバーシェーダー
+        m.obj->SetSelectLightings(Object3d::LightingMode::kWeaponMissileCyber); // ミサイル専用サイバーシェーダー
         m.obj->SetScale({ 1.5f, 1.5f, 1.5f });
         m.obj->SetTranslate(m.position);
         m.obj->Update();
@@ -1156,7 +1156,7 @@ void BossFinisherSequence::UpdatePhase5MissionAccomplished(float dt, ArmoredTrai
                             s.obj->SetColor(s.color);
                             s.obj->SetEnableLighting(false);
                             s.obj->SetEnvironmentCoefficient(0.0f);
-                            s.obj->SetSelectLightings(10); // 純粋自己発光シェーダーを使用
+                            s.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive); // 純粋自己発光シェーダーを使用
 
                             // 細かい粒子(0.55〜0.95)〜ボクセルブロック(1.0〜1.65)のサイズ混在
                             float sz = (n == 0) ? (1.0f + (rand() % 10) * 0.065f) : (0.55f + (rand() % 10) * 0.04f);

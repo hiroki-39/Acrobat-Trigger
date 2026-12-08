@@ -59,7 +59,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     reticle_->SetEnvironmentTextureIndex(skyboxTexIndex);
     reticle_->SetEnvironmentCoefficient(0.0f);
     reticle_->SetEnableLighting(false);
-    reticle_->SetSelectLightings(0);
+    reticle_->SetSelectLightings(Object3d::LightingMode::kNone);
     baseReticleScale_ = Vector3(1.6f, 1.6f, 1.6f);
     dynamicReticleDistance_ = 45.0f; // 俊敏な照準追従を実現する標準距離45m
     reticle_->SetScale(baseReticleScale_);
@@ -72,7 +72,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     frontReticle_->SetEnvironmentTextureIndex(skyboxTexIndex);
     frontReticle_->SetEnvironmentCoefficient(0.0f);
     frontReticle_->SetEnableLighting(false);
-    frontReticle_->SetSelectLightings(0);
+    frontReticle_->SetSelectLightings(Object3d::LightingMode::kNone);
     frontReticle_->SetScale(Vector3(1.2f, 1.2f, 1.2f)); 
     
     reticlePosition_ = { 0.0f, 0.0f, 45.0f }; 
@@ -101,7 +101,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
         mountedMissiles_[i]->SetColor({ 0.15f, 0.92f, 1.0f, 1.0f });
         mountedMissiles_[i]->SetEnvironmentCoefficient(0.0f);
         mountedMissiles_[i]->SetEnableLighting(true);
-        mountedMissiles_[i]->SetSelectLightings(11);
+        mountedMissiles_[i]->SetSelectLightings(Object3d::LightingMode::kWeaponMissileCyber);
         mountedMissiles_[i]->SetParent(object_.get());
         float xOffset = 0.0f;
         float yOffset = -0.2f;
@@ -135,7 +135,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     groundMarkerObject_->Initialize(object3dCommon);
     groundMarkerObject_->SetModel("ground_marker.obj");
     groundMarkerObject_->SetEnableLighting(false);
-    groundMarkerObject_->SetSelectLightings(0);
+    groundMarkerObject_->SetSelectLightings(Object3d::LightingMode::kNone);
     groundMarkerObject_->SetColor({ 0.0f, 0.90f, 1.0f, 0.85f });
     groundMarkerObject_->SetScale({ 2.2f, 1.0f, 2.2f });
 
@@ -148,7 +148,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     vernierLeft_->SetTranslate({ -0.55f, -0.05f, -1.85f });
     vernierLeft_->SetScale({ 0.45f, 0.45f, 1.2f });
     vernierLeft_->SetEnableLighting(false);
-    vernierLeft_->SetSelectLightings(0);
+    vernierLeft_->SetSelectLightings(Object3d::LightingMode::kNone);
     vernierLeft_->SetColor({ 0.35f, 0.90f, 1.0f, 0.95f });
 
     vernierRight_ = std::make_unique<Object3d>();
@@ -158,7 +158,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     vernierRight_->SetTranslate({ 0.55f, -0.05f, -1.85f });
     vernierRight_->SetScale({ 0.45f, 0.45f, 1.2f });
     vernierRight_->SetEnableLighting(false);
-    vernierRight_->SetSelectLightings(0);
+    vernierRight_->SetSelectLightings(Object3d::LightingMode::kNone);
     vernierRight_->SetColor({ 0.35f, 0.90f, 1.0f, 0.95f });
 
     vernierLeft_->Update();

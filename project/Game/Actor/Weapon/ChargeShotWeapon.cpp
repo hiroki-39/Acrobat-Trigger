@@ -54,7 +54,7 @@ void ChargeShotWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon)
     chargeAuraObject_->Initialize(object3dCommon);
     chargeAuraObject_->SetModel("collider_sphere_player.obj");
     chargeAuraObject_->SetEnableLighting(false);
-    chargeAuraObject_->SetSelectLightings(0);
+    chargeAuraObject_->SetSelectLightings(Object3d::LightingMode::kNone);
     chargeAuraObject_->SetColor({ 1.0f, 0.65f, 0.15f, 0.5f });
     chargeAuraObject_->SetScale({ 0.001f, 0.001f, 0.001f });
 }

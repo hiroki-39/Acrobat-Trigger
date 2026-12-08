@@ -270,7 +270,7 @@ void TitleScene::Initialize()
                     if (isVirtualSpace_)
                     {
                         // サイバー仮想空間シェーダー（case 7: エメラルドグリッド地面＆ホログラム建造物）を適用
-                        obj->SetSelectLightings(7);
+                        obj->SetSelectLightings(Object3d::LightingMode::kTerrainCyber);
                     }
                     obj->Update();
 
@@ -355,7 +355,7 @@ void TitleScene::Initialize()
         // 仮想空間に調和するスタイリッシュなサイバーホログラム自機マテリアル（case 8）
         playerColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
         playerObj_->SetColor(playerColor_);
-        playerObj_->SetSelectLightings(8); // サイバー仮想空間自機シェーダー（ネオンリム・パネル・ポリゴン消滅ディゾルブ）
+        playerObj_->SetSelectLightings(Object3d::LightingMode::kPlayerCyber); // サイバー仮想空間自機シェーダー（ネオンリム・パネル・ポリゴン消滅ディゾルブ）
         if (skybox_)
         {
             playerObj_->SetEnvironmentTextureIndex(skybox_->GetCubemapSrvIndex());
@@ -391,7 +391,7 @@ void TitleScene::Initialize()
                 part->SetRotation({ 0.0f, 0.0f, 0.0f });
                 part->SetScale({ 1.0f, 1.0f, 1.0f });
                 part->SetColor(playerColor_);
-                part->SetSelectLightings(8);
+                part->SetSelectLightings(Object3d::LightingMode::kPlayerCyber);
                 if (skybox_) {
                     part->SetEnvironmentTextureIndex(skybox_->GetCubemapSrvIndex());
                 }

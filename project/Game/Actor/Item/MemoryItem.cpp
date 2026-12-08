@@ -63,7 +63,7 @@ void MemoryItem::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, 
     object_->SetScale(initScale);
     object_->SetEnableLighting(false);
     object_->SetEnvironmentCoefficient(0.0f);
-    object_->SetSelectLightings(15);
+    object_->SetSelectLightings(Object3d::LightingMode::kRingItemCyber);
     object_->SetShininess(0.0f);
     object_->SetTranslate(position_);
     object_->Update();
@@ -77,7 +77,7 @@ void MemoryItem::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, 
     subObject_->SetScale(initScale);
     subObject_->SetEnableLighting(false);
     subObject_->SetEnvironmentCoefficient(0.0f);
-    subObject_->SetSelectLightings(15);
+    subObject_->SetSelectLightings(Object3d::LightingMode::kRingItemCyber);
     subObject_->SetShininess(0.0f);
     subObject_->SetTranslate(position_);
     subObject_->Update();
@@ -89,7 +89,7 @@ void MemoryItem::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, 
         orbitBits_[i]->SetModel("cube.obj");
         orbitBits_[i]->SetEnableLighting(false);
         orbitBits_[i]->SetEnvironmentCoefficient(0.0f);
-        orbitBits_[i]->SetSelectLightings(10);
+        orbitBits_[i]->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         // 1つは白コア、2つはメモリカラーで発光させる
         Vector4 bitCol = (i == 0)
             ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f }

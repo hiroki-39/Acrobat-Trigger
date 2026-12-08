@@ -59,7 +59,7 @@ void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 		ctx.player->SetTranslate({ 0.0f, 0.0f, 0.0f });
 		ctx.player->SetRotation({ 0.0f, 0.0f, 0.0f });
 		ctx.player->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f }); // アルファ0で完全消滅ディゾルブ
-		ctx.player->SetSelectLightings(8); // サイバー仮想空間 自機シェーダー（case 8）
+		ctx.player->SetSelectLightings(Object3d::LightingMode::kPlayerCyber); // サイバー仮想空間 自機シェーダー（case 8）
 		ctx.player->SetCutsceneBoosting(false);
 		ctx.player->SetCutsceneOverride(true, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f });
 		ctx.player->Update3DObjectOnly();
@@ -183,7 +183,7 @@ void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 				shard.object->SetParent(ctx.player->GetObject3d()); // 自機モデルを親に設定！
 			}
 			shard.object->SetModel("polygon_shard.obj");
-			shard.object->SetSelectLightings(6); // ネオン高輝度プラズマ発光シェーダー
+			shard.object->SetSelectLightings(Object3d::LightingMode::kBeamPlasma); // ネオン高輝度プラズマ発光シェーダー
 			shard.object->SetColor(shard.color);
 			shard.object->SetScale({ 0.0f, 0.0f, 0.0f }); // 最初は非表示
 			shard.object->SetRotation(shard.rotation);

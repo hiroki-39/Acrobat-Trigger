@@ -122,7 +122,7 @@ void BossBattleController::Initialize(Object3dCommon* object3dCommon, SpriteComm
 	bossTimeOverBeam_ = std::make_unique<Object3d>();
 	bossTimeOverBeam_->Initialize(object3dCommon);
 	bossTimeOverBeam_->SetModel("beam_enemy.obj");
-	bossTimeOverBeam_->SetSelectLightings(6);
+	bossTimeOverBeam_->SetSelectLightings(Object3d::LightingMode::kBeamPlasma);
 	bossTimeOverBeam_->SetEnableLighting(false);
 	bossTimeOverBeam_->SetColor({ 1.0f, 0.95f, 0.35f, 1.0f });
 

@@ -53,7 +53,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.bodyObject->Initialize(object3dCommon_);
         f.bodyObject->SetModel("resources/3dModels/funnel/funnel_body/funnel_body.obj");
         f.bodyObject->SetEnableLighting(false);
-        f.bodyObject->SetSelectLightings(12);
+        f.bodyObject->SetSelectLightings(Object3d::LightingMode::kHologramFrame);
         f.bodyObject->SetColor({ 0.20f, 0.75f, 1.0f, 0.92f }); // サイバーブルーエッジ＋暗金属
         f.bodyObject->SetScale({ 0.32f, 0.32f, 0.32f });
 
@@ -62,7 +62,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.coreObject->Initialize(object3dCommon_);
         f.coreObject->SetModel("resources/3dModels/funnel/funnel_core/funnel_core.obj");
         f.coreObject->SetEnableLighting(false);
-        f.coreObject->SetSelectLightings(13);
+        f.coreObject->SetSelectLightings(Object3d::LightingMode::kHologramCore);
         f.coreObject->SetColor({ 0.72f, 0.16f, 1.0f, 0.85f }); // サイバーバイオレットコア
         f.coreObject->SetScale({ 1.0f, 1.0f, 1.0f });
         f.coreObject->SetParent(f.bodyObject.get());
@@ -72,7 +72,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.ring1Object->Initialize(object3dCommon_);
         f.ring1Object->SetModel("resources/3dModels/funnel/funnel_ring1/funnel_ring1.obj");
         f.ring1Object->SetEnableLighting(false);
-        f.ring1Object->SetSelectLightings(10);
+        f.ring1Object->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         f.ring1Object->SetColor({ 0.95f, 0.20f, 0.92f, 1.0f }); // ネオンマゼンタ
         f.ring1Object->SetScale({ 1.0f, 1.0f, 1.0f });
         f.ring1Object->SetParent(f.bodyObject.get());
@@ -82,7 +82,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.ring2Object->Initialize(object3dCommon_);
         f.ring2Object->SetModel("resources/3dModels/funnel/funnel_ring2/funnel_ring2.obj");
         f.ring2Object->SetEnableLighting(false);
-        f.ring2Object->SetSelectLightings(10);
+        f.ring2Object->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         f.ring2Object->SetColor({ 0.15f, 0.88f, 1.0f, 1.0f }); // ネオンサイバーシアン
         f.ring2Object->SetScale({ 1.0f, 1.0f, 1.0f });
         f.ring2Object->SetParent(f.bodyObject.get());

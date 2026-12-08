@@ -53,7 +53,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         t.object->SetTranslate(lPos);
         t.object->SetRotation(lRot);
         t.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        t.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        t.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         t.colliderObject = std::make_unique<Object3d>();
         t.colliderObject->Initialize(object3dCommon_);
@@ -85,7 +85,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         p.object->SetTranslate(lPos);
         p.object->SetRotation(lRot);
         p.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        p.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        p.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         p.colliderObject = std::make_unique<Object3d>();
         p.colliderObject->Initialize(object3dCommon_);
@@ -123,7 +123,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -162,7 +162,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -207,7 +207,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -227,7 +227,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.bigCannon->baseObject->SetParent(car.object.get());
         car.bigCannon->baseObject->SetTranslate(car.bigCannon->baseLocalPos);
         car.bigCannon->baseObject->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.bigCannon->baseObject->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.bigCannon->baseObject->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         // 砲身 (台座の子オブジェクト)
         car.bigCannon->barrelObject = std::make_unique<Object3d>();
@@ -236,7 +236,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.bigCannon->barrelObject->SetParent(car.bigCannon->baseObject.get());
         car.bigCannon->barrelObject->SetTranslate({ 0.0f, 0.0f, 0.0f });
         car.bigCannon->barrelObject->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.bigCannon->barrelObject->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.bigCannon->barrelObject->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         // 前部サポート砲台 (2基)
         createTurret(car, "Turret_Car3_F1", { -3.8f, 3.8f, 10.5f });
@@ -270,7 +270,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -1015,7 +1015,7 @@ void ArmoredTrainBoss::UpdateCriticalGlitchState(float dt) {
                     p.obj->SetColor(p.color);
                     p.obj->SetEnableLighting(false);
                     p.obj->SetEnvironmentCoefficient(0.0f);
-                    p.obj->SetSelectLightings(10); // 純粋自己発光
+                    p.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive); // 純粋自己発光
 
                     float sz = 0.45f + (rand() % 10) * 0.06f;
                     p.scale = { sz, sz, sz };
@@ -1562,7 +1562,7 @@ void ArmoredTrainBoss::AddTurret(int carriageIndex, const Vector3& localPos, con
     t.object->SetTranslate(localPos);
     t.object->SetRotation(localRot);
     t.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-    t.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+    t.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
     t.colliderObject = std::make_unique<Object3d>();
     t.colliderObject->Initialize(object3dCommon_);
@@ -1603,7 +1603,7 @@ void ArmoredTrainBoss::AddMissilePod(int carriageIndex, const Vector3& localPos,
     p.object->SetTranslate(localPos);
     p.object->SetRotation(localRot);
     p.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-    p.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+    p.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
     p.colliderObject = std::make_unique<Object3d>();
     p.colliderObject->Initialize(object3dCommon_);

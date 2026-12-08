@@ -356,7 +356,7 @@ void WeaponPurgeVfx::Spawn(const SpawnRequest& request, Object3dCommon* object3d
 		part.object->Initialize(object3dCommon);
 		part.object->SetModel(snap.modelName);
 		part.object->SetEnableLighting(true);
-		part.object->SetSelectLightings(11); // メモリ武装と同等の発光シェーダー
+		part.object->SetSelectLightings(Object3d::LightingMode::kWeaponMissileCyber); // メモリ武装と同等の発光シェーダー
 		part.object->SetEnvironmentCoefficient(0.0f);
 
 		DecomposeWorldMatrix(snap.worldMatrix, part.position, part.rotation, part.baseScale);
