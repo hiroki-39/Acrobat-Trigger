@@ -1,4 +1,8 @@
 #include "ImGuiManager.h"
+#include "KHEngine/Core/Services/EngineServices.h"
+#ifdef ENABLE_EDITOR
+#include "KHEngine/Debug/Editor/EditorSystem.h"
+#endif
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 #include <filesystem>
 
@@ -269,5 +273,30 @@ ImFont* ImGuiManager::GetFont(FontType type) const
 		return fonts_[idx];
 	}
 	return fonts_[static_cast<size_t>(FontType::Default)];
+}
+
+bool ImGuiManager::TryGetGameViewport(ImDrawList*& outDrawList, ImVec2& outViewPos, ImVec2& outViewSize)
+{
+	if (ImGui::GetCurrentContext() == nullptr) return false;
+	ImGuiViewport* viewport = ImGui::GetMainViewport();
+	if (!viewport) return false;
+	ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
+	if (!drawList) return false;
+
+	ImVec2 viewPos(0.0f, 0.0f);
+	ImVec2 viewSize = viewport->Size;
+#ifdef ENABLE_EDITOR
+	if (EngineServices::GetInstance()->GetEditorMode())
+	{
+		viewPos = EditorSystem::GetInstance()->GetViewportPos();
+		viewSize = EditorSystem::GetInstance()->GetViewportSize();
+		if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return false;
+	}
+#endif
+
+	outDrawList = drawList;
+	outViewPos = viewPos;
+	outViewSize = viewSize;
+	return true;
 }
 #endif

@@ -85,22 +85,10 @@ void PauseMenu::DrawUI()
 #ifdef USE_IMGUI
 	if (!isPaused_) return;
 
-	if (ImGui::GetCurrentContext() == nullptr) return;
-	ImGuiViewport* viewport = ImGui::GetMainViewport();
-	if (!viewport) return;
-	ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
-	if (!drawList) return;
-
-	ImVec2 viewPos(0.0f, 0.0f);
-	ImVec2 viewSize = viewport->Size;
-#ifdef ENABLE_EDITOR
-	if (EngineServices::GetInstance()->GetEditorMode())
-	{
-		viewPos = EditorSystem::GetInstance()->GetViewportPos();
-		viewSize = EditorSystem::GetInstance()->GetViewportSize();
-		if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return;
-	}
-#endif
+	ImDrawList* drawList = nullptr;
+	ImVec2 viewPos{};
+	ImVec2 viewSize{};
+	if (!ImGuiManager::TryGetGameViewport(drawList, viewPos, viewSize)) return;
 
 	float screenW = viewSize.x;
 	float screenH = viewSize.y;

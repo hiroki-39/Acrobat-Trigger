@@ -151,6 +151,16 @@ public:
 	ParticleEffect* GetWindEffect() { return &windEffect_; }
 
 private:
+	void AddVoxelParticle(
+		Object3dCommon* object3dCommon,
+		const Vector3& position,
+		const Vector3& velocity,
+		const Vector3& rotation,
+		const Vector3& rotSpeed,
+		const Vector3& scale,
+		const Vector4& color,
+		float maxLife);
+
 	struct VoxelHitParticle
 	{
 		std::unique_ptr<Object3d> obj;

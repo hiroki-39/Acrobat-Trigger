@@ -16,6 +16,36 @@ constexpr float kSmallExplosionSeVolume = 0.35f;
 constexpr float kBulletTerrainRadius = 1.0f;
 constexpr float kBulletTerrainStepScale = 2.0f;
 constexpr int kBulletTerrainMaxSteps = 8;
+
+// 前フレーム位置から現在位置への線分レイを構築して高速弾のすり抜けを判定する共通ヘルパー
+template <typename RaycastFunc>
+bool CheckMovementSegmentRaycast(
+    const Vector3& prev,
+    const Vector3& curr,
+    float margin,
+    RaycastFunc&& raycastFunc,
+    Vector3* outHitPos = nullptr)
+{
+    Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
+    float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+    if (moveLen <= 0.0001f) {
+        return false;
+    }
+
+    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
+    float hitDist = 0.0f;
+    if (raycastFunc(moveRay, &hitDist) && hitDist <= moveLen + margin) {
+        if (outHitPos) {
+            *outHitPos = {
+                prev.x + moveRay.direction.x * hitDist,
+                prev.y + moveRay.direction.y * hitDist,
+                prev.z + moveRay.direction.z * hitDist
+            };
+        }
+        return true;
+    }
+    return false;
+}
 } // namespace
 
 // 毎フレーム呼ばれる当たり判定の統括エントリーポイント
@@ -62,22 +92,11 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
 
             if (!isHit)
             {
-                Vector3 prev = bullet->GetPreviousPosition();
-                Vector3 curr = bullet->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + kRaycastMargin)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    bullet->GetPreviousPosition(),
+                    bullet->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)
@@ -103,22 +122,11 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
 
             if (!isHit)
             {
-                Vector3 prev = missile->GetPreviousPosition();
-                Vector3 curr = missile->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + kRaycastMargin)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    missile->GetPreviousPosition(),
+                    missile->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)
@@ -190,27 +198,14 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
         // 通常弾のすり抜け（トンネリング）防止レイキャスト判定
         if (!isHit)
         {
-            Vector3 prev = bullet->GetPreviousPosition();
-            Vector3 curr = bullet->GetPosition();
-            Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-            float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-            if (moveLen > 0.0001f)
-            {
-                Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                float hitDist = 0.0f;
-                if (ctx.boss->CheckRaycast(moveRay, &hitDist, &hitCarIdx, &hitPartType, &hitPartIdx))
-                {
-                    if (hitDist <= moveLen + bulletSphere.radius)
-                    {
-                        isHit = true;
-                        hitPos = {
-                            prev.x + moveRay.direction.x * hitDist,
-                            prev.y + moveRay.direction.y * hitDist,
-                            prev.z + moveRay.direction.z * hitDist
-                        };
-                    }
-                }
-            }
+            isHit = CheckMovementSegmentRaycast(
+                bullet->GetPreviousPosition(),
+                bullet->GetPosition(),
+                bulletSphere.radius,
+                [&](const Ray& ray, float* hitDist) {
+                    return ctx.boss->CheckRaycast(ray, hitDist, &hitCarIdx, &hitPartType, &hitPartIdx);
+                },
+                &hitPos);
         }
 
         if (isHit)
@@ -622,22 +617,11 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
 
             if (!isHit)
             {
-                Vector3 prev = bullet->GetPreviousPosition();
-                Vector3 curr = bullet->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + kRaycastMargin)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    bullet->GetPreviousPosition(),
+                    bullet->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)
@@ -663,22 +647,11 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
 
             if (!isHit)
             {
-                Vector3 prev = missile->GetPreviousPosition();
-                Vector3 curr = missile->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + kRaycastMargin)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    missile->GetPreviousPosition(),
+                    missile->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)

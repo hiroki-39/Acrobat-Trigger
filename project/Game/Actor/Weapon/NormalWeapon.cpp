@@ -73,64 +73,43 @@ void NormalWeapon::Attack(Input* input,
         float bulletSpeed = owner_->GetBulletSpeed();
         Enemy* hoverEnemy = owner_->GetReticleHoverEnemy();
 
-        if (owner_->IsDoubleShot()) {
-            // 2連装: 左右の銃口（機体中央寄りの胴体脇）から目標座標（奥照準）へ向けて正確に集束射出（コンバージェンス射撃）
-            Vector3 rightDir = { mat.m[0][0], mat.m[0][1], mat.m[0][2] };
-            Vector3 rightOffset = { playerPos.x + rightDir.x * kDoubleShotSideOffset + forwardVec.x * kDoubleShotForwardOffset, playerPos.y + rightDir.y * kDoubleShotSideOffset + forwardVec.y * kDoubleShotForwardOffset, playerPos.z + rightDir.z * kDoubleShotSideOffset + forwardVec.z * kDoubleShotForwardOffset };
-            Vector3 leftOffset = { playerPos.x - rightDir.x * kDoubleShotSideOffset + forwardVec.x * kDoubleShotForwardOffset, playerPos.y - rightDir.y * kDoubleShotSideOffset + forwardVec.y * kDoubleShotForwardOffset, playerPos.z - rightDir.z * kDoubleShotSideOffset + forwardVec.z * kDoubleShotForwardOffset };
-
-            Vector3 rightDirToTarget = { targetPos.x - rightOffset.x, targetPos.y - rightOffset.y, targetPos.z - rightOffset.z };
-            float rLen = std::sqrtf(rightDirToTarget.x * rightDirToTarget.x + rightDirToTarget.y * rightDirToTarget.y + rightDirToTarget.z * rightDirToTarget.z);
-            if (rLen > 0.0001f) { rightDirToTarget.x /= rLen; rightDirToTarget.y /= rLen; rightDirToTarget.z /= rLen; }
-            Vector3 rightVelocity = { rightDirToTarget.x * bulletSpeed, rightDirToTarget.y * bulletSpeed, rightDirToTarget.z * bulletSpeed };
-
-            Vector3 leftDirToTarget = { targetPos.x - leftOffset.x, targetPos.y - leftOffset.y, targetPos.z - leftOffset.z };
-            float lLen = std::sqrtf(leftDirToTarget.x * leftDirToTarget.x + leftDirToTarget.y * leftDirToTarget.y + leftDirToTarget.z * leftDirToTarget.z);
-            if (lLen > 0.0001f) { leftDirToTarget.x /= lLen; leftDirToTarget.y /= lLen; leftDirToTarget.z /= lLen; }
-            Vector3 leftVelocity = { leftDirToTarget.x * bulletSpeed, leftDirToTarget.y * bulletSpeed, leftDirToTarget.z * bulletSpeed };
-
-            auto rightBullet = std::make_unique<PlayerBullet>();
-            rightBullet->Initialize(object3dCommon_, rightOffset, rightVelocity, parentCamera, hoverEnemy);
-            rightBullet->SetDamage(kNormalBulletDamage);
-            bullets.push_back(std::move(rightBullet));
-
-            auto leftBullet = std::make_unique<PlayerBullet>();
-            leftBullet->Initialize(object3dCommon_, leftOffset, leftVelocity, parentCamera, hoverEnemy);
-            leftBullet->SetDamage(kNormalBulletDamage);
-            bullets.push_back(std::move(leftBullet));
-
-            if (GetVfxSystem()) {
-                GetVfxSystem()->TriggerMuzzleFlash(rightOffset, kDoubleMuzzleFlashScale);
-                GetVfxSystem()->TriggerMuzzleFlash(leftOffset, kDoubleMuzzleFlashScale);
-            }
-        } else {
-            // 通常の1発発射: 機首銃口から奥照準の中心へ向けて射出
-            Vector3 muzzlePos = { playerPos.x + forwardVec.x * kSingleShotForwardOffset, playerPos.y + forwardVec.y * kSingleShotForwardOffset, playerPos.z + forwardVec.z * kSingleShotForwardOffset };
-            Vector3 direction = {
+        // 指定銃口からターゲット座標へ向けて通常弾を生成・発射する共通ヘルパー
+        auto spawnAimedBullet = [&](const Vector3& muzzlePos, float flashScale) {
+            Vector3 dir = {
                 targetPos.x - muzzlePos.x,
                 targetPos.y - muzzlePos.y,
                 targetPos.z - muzzlePos.z
             };
-            float length = std::sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-            if (length > 0.0f) {
-                direction.x /= length;
-                direction.y /= length;
-                direction.z /= length;
+            float len = std::sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+            if (len > 0.0001f) {
+                dir.x /= len;
+                dir.y /= len;
+                dir.z /= len;
             }
-            Vector3 velocity = {
-                direction.x * bulletSpeed,
-                direction.y * bulletSpeed,
-                direction.z * bulletSpeed
-            };
+            Vector3 velocity = { dir.x * bulletSpeed, dir.y * bulletSpeed, dir.z * bulletSpeed };
 
-            auto newBullet = std::make_unique<PlayerBullet>();
-            newBullet->Initialize(object3dCommon_, muzzlePos, velocity, parentCamera, hoverEnemy);
-            newBullet->SetDamage(kNormalBulletDamage);
-            bullets.push_back(std::move(newBullet));
+            auto bullet = std::make_unique<PlayerBullet>();
+            bullet->Initialize(object3dCommon_, muzzlePos, velocity, parentCamera, hoverEnemy);
+            bullet->SetDamage(kNormalBulletDamage);
+            bullets.push_back(std::move(bullet));
 
             if (GetVfxSystem()) {
-                GetVfxSystem()->TriggerMuzzleFlash(muzzlePos, kSingleMuzzleFlashScale);
+                GetVfxSystem()->TriggerMuzzleFlash(muzzlePos, flashScale);
             }
+        };
+
+        if (owner_->IsDoubleShot()) {
+            // 2連装: 左右の銃口（機体中央寄りの胴体脇）から目標座標（奥照準）へ向けて集束射出
+            Vector3 rightDir = { mat.m[0][0], mat.m[0][1], mat.m[0][2] };
+            Vector3 rightOffset = { playerPos.x + rightDir.x * kDoubleShotSideOffset + forwardVec.x * kDoubleShotForwardOffset, playerPos.y + rightDir.y * kDoubleShotSideOffset + forwardVec.y * kDoubleShotForwardOffset, playerPos.z + rightDir.z * kDoubleShotSideOffset + forwardVec.z * kDoubleShotForwardOffset };
+            Vector3 leftOffset = { playerPos.x - rightDir.x * kDoubleShotSideOffset + forwardVec.x * kDoubleShotForwardOffset, playerPos.y - rightDir.y * kDoubleShotSideOffset + forwardVec.y * kDoubleShotForwardOffset, playerPos.z - rightDir.z * kDoubleShotSideOffset + forwardVec.z * kDoubleShotForwardOffset };
+
+            spawnAimedBullet(rightOffset, kDoubleMuzzleFlashScale);
+            spawnAimedBullet(leftOffset, kDoubleMuzzleFlashScale);
+        } else {
+            // 通常の1発発射: 機首銃口から奥照準の中心へ向けて射出
+            Vector3 muzzlePos = { playerPos.x + forwardVec.x * kSingleShotForwardOffset, playerPos.y + forwardVec.y * kSingleShotForwardOffset, playerPos.z + forwardVec.z * kSingleShotForwardOffset };
+            spawnAimedBullet(muzzlePos, kSingleMuzzleFlashScale);
         }
 
         // 通常ショットSE再生

@@ -23,6 +23,30 @@ constexpr float kTransformEmitInterval = 0.016f;
 constexpr Vector4 kRevertCyanColor = { 0.35f, 0.95f, 1.0f, 1.0f };
 constexpr Vector4 kDamageRedFlashColor = { 1.45f, 0.18f, 0.28f, 1.0f };
 
+// 武装換装・変身解除VFXイベントを共通構築するヘルパー
+Player::WeaponTransformVfxEvent MakeTransformVfxEvent(
+    const Player& player,
+    const Vector4& color,
+    float progress,
+    bool isSwitchBurst,
+    bool isRevert,
+    bool isDepleted)
+{
+    Player::WeaponTransformVfxEvent ev;
+    ev.bodyWeaponPos = player.GetWorldPosition();
+    ev.leftTipPos = player.GetLeftWingPosition();
+    ev.rightTipPos = player.GetRightWingPosition();
+    ev.rightAxis = player.GetWorldRight();
+    ev.upAxis = player.GetWorldUp();
+    ev.forwardAxis = player.GetWorldForward();
+    ev.targetColor = color;
+    ev.progress = progress;
+    ev.isSwitchBurst = isSwitchBurst;
+    ev.isRevert = isRevert;
+    ev.isDepleted = isDepleted;
+    return ev;
+}
+
 // 候補パス群から最初に見つかった3Dモデルを読み込み、その論理パスを返す
 std::string ResolveFirstExistingModel(ModelManager* modelMgr, const std::vector<std::string>& candidates) {
     if (!modelMgr) return "";
@@ -416,19 +440,8 @@ void PlayerModularParts::StartWeaponTransformAnim(Player& player, MemoryType tar
     player.weaponTransformAnim_.targetType = targetType;
     player.weaponTransformAnim_.sourceType = MemoryType::NONE;
 
-    Player::WeaponTransformVfxEvent ev;
-    ev.bodyWeaponPos = player.GetWorldPosition();
-    ev.leftTipPos = player.GetLeftWingPosition();
-    ev.rightTipPos = player.GetRightWingPosition();
-    ev.rightAxis = player.GetWorldRight();
-    ev.upAxis = player.GetWorldUp();
-    ev.forwardAxis = player.GetWorldForward();
-    ev.targetColor = GetMemoryWeaponColor(player, targetType);
-    ev.progress = 0.0f;
-    ev.isSwitchBurst = false;
-    ev.isRevert = false;
-    ev.isDepleted = false;
-    player.pendingWeaponTransformEvents_.push_back(ev);
+    player.pendingWeaponTransformEvents_.push_back(
+        MakeTransformVfxEvent(player, GetMemoryWeaponColor(player, targetType), 0.0f, false, false, false));
 }
 
 // パージ・弾切れ時の変身解除アニメーション（手前→奥の逆スキャン＋途中で旧パーツ分離＆通常モデル復帰）を開始する
@@ -442,19 +455,8 @@ void PlayerModularParts::StartWeaponRevertAnim(Player& player, MemoryType previo
     player.weaponTransformAnim_.targetType = MemoryType::NONE;
     player.weaponTransformAnim_.sourceType = previousType;
 
-    Player::WeaponTransformVfxEvent ev;
-    ev.bodyWeaponPos = player.GetWorldPosition();
-    ev.leftTipPos = player.GetLeftWingPosition();
-    ev.rightTipPos = player.GetRightWingPosition();
-    ev.rightAxis = player.GetWorldRight();
-    ev.upAxis = player.GetWorldUp();
-    ev.forwardAxis = player.GetWorldForward();
-    ev.targetColor = GetMemoryWeaponColor(player, previousType);
-    ev.progress = 0.0f;
-    ev.isSwitchBurst = false;
-    ev.isRevert = true;
-    ev.isDepleted = isDepleted;
-    player.pendingWeaponTransformEvents_.push_back(ev);
+    player.pendingWeaponTransformEvents_.push_back(
+        MakeTransformVfxEvent(player, GetMemoryWeaponColor(player, previousType), 0.0f, false, true, isDepleted));
 }
 
 // メモリ取得時の武器換装処理（Player::EquipMemory から委譲される）
@@ -716,38 +718,16 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
 
             SyncWeaponPartModels(player);
 
-            Player::WeaponTransformVfxEvent burstEv;
-            burstEv.bodyWeaponPos = player.GetWorldPosition();
-            burstEv.leftTipPos = player.GetLeftWingPosition();
-            burstEv.rightTipPos = player.GetRightWingPosition();
-            burstEv.rightAxis = player.GetWorldRight();
-            burstEv.upAxis = player.GetWorldUp();
-            burstEv.forwardAxis = player.GetWorldForward();
-            burstEv.targetColor = isRevert ? kRevertCyanColor : vfxColor;
-            burstEv.progress = 1.0f;
-            burstEv.isSwitchBurst = true;
-            burstEv.isRevert = isRevert;
-            burstEv.isDepleted = isDepleted;
-            player.pendingWeaponTransformEvents_.push_back(burstEv);
+            player.pendingWeaponTransformEvents_.push_back(
+                MakeTransformVfxEvent(player, isRevert ? kRevertCyanColor : vfxColor, 1.0f, true, isRevert, isDepleted));
         }
 
         if (player.weaponTransformAnim_.timer <= scanDuration && player.weaponTransformAnim_.emitAccum <= 0.0f) {
             player.weaponTransformAnim_.emitAccum = kTransformEmitInterval;
-            Player::WeaponTransformVfxEvent ev;
-            ev.bodyWeaponPos = player.GetWorldPosition();
-            ev.leftTipPos = player.GetLeftWingPosition();
-            ev.rightTipPos = player.GetRightWingPosition();
-            ev.rightAxis = player.GetWorldRight();
-            ev.upAxis = player.GetWorldUp();
-            ev.forwardAxis = player.GetWorldForward();
-            ev.targetColor = (isRevert && player.weaponTransformAnim_.hasSwitchedModel)
-                ? kRevertCyanColor
-                : vfxColor;
-            ev.progress = std::clamp(player.weaponTransformAnim_.timer / scanDuration, 0.0f, 1.0f);
-            ev.isSwitchBurst = false;
-            ev.isRevert = isRevert;
-            ev.isDepleted = isDepleted;
-            player.pendingWeaponTransformEvents_.push_back(ev);
+            const Vector4 scanColor = (isRevert && player.weaponTransformAnim_.hasSwitchedModel) ? kRevertCyanColor : vfxColor;
+            const float scanProgress = std::clamp(player.weaponTransformAnim_.timer / scanDuration, 0.0f, 1.0f);
+            player.pendingWeaponTransformEvents_.push_back(
+                MakeTransformVfxEvent(player, scanColor, scanProgress, false, isRevert, isDepleted));
         }
 
         if (player.weaponTransformAnim_.timer >= totalDuration) {

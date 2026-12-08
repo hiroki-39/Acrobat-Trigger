@@ -60,6 +60,11 @@ public:
 	/// 指定フォントの取得
 	/// </summary>
 	ImFont* GetFont(FontType type) const;
+
+	/// <summary>
+	/// ゲーム画面オーバーレイ描画用の DrawList とビューポート領域を取得する
+	/// </summary>
+	static bool TryGetGameViewport(ImDrawList*& outDrawList, ImVec2& outViewPos, ImVec2& outViewSize);
 #endif
 
 private:
