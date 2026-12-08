@@ -1,10 +1,11 @@
 #pragma once
+#include "BaseBullet.h"
 #include "KHEngine/Graphics/3d/Object/Object3d.h"
 #include <memory>
 
 class Enemy;
 
-class PlayerBullet {
+class PlayerBullet : public BaseBullet {
 public:
     /// <summary>
     /// 初期化
@@ -14,31 +15,76 @@ public:
     /// <summary>
     /// 更新
     /// </summary>
-    void Update(float gameSpeed = 1.0f);
+    void Update(float gameSpeed = 1.0f) override;
 
-    void Update3DObjectOnly() { if (object_) object_->Update(); }
+    void Update3DObjectOnly() override {
+        if (object_) object_->Update();
+        if (trailObject_) trailObject_->Update();
+    }
 
     /// <summary>
     /// 描画
     /// </summary>
-    void Draw();
+    void Draw() override;
 
-    void DrawCollider();
+    void DrawCollider() override;
 
     // デッドフラグ
-    bool IsDead() const { return isDead_; }
+    bool IsDead() const override { return isDead_; }
 
-    const Vector3& GetPosition() const { return object_ ? object_->GetTranslate() : velocity_; }
-    const Vector3& GetPreviousPosition() const { return previousPosition_; }
-    void OnCollision() { isDead_ = true; }
+    const Vector3& GetPosition() const override { return object_ ? object_->GetTranslate() : velocity_; }
+    const Vector3& GetPreviousPosition() const override { return previousPosition_; }
+    const Vector3& GetVelocity() const { return velocity_; }
+
+    void OnCollision() override {
+        if (isPenetrating_) {
+            penetrationCount_--;
+            if (penetrationCount_ <= 0) {
+                isDead_ = true;
+            }
+        } else {
+            isDead_ = true;
+        }
+    }
+
+    // 威力・貫通・射程・外見カスタマイズ
+    float GetDamage() const { return damage_; }
+    void SetDamage(float dmg) { damage_ = dmg; }
+
+    float GetMaxDistance() const { return maxDistance_; }
+    void SetMaxDistance(float maxDist) { maxDistance_ = maxDist; }
+
+    bool IsPenetrating() const { return isPenetrating_; }
+    void SetPenetrating(bool penetrating, int maxPenetrations = 5) {
+        isPenetrating_ = penetrating;
+        penetrationCount_ = maxPenetrations;
+    }
+
+    void SetBulletScale(const Vector3& scale) {
+        if (object_) object_->SetScale(scale);
+        if (trailObject_) trailObject_->SetScale({ scale.x * 0.8f, scale.y * 0.8f, scale.z * 1.3f });
+        if (colliderObject_) colliderObject_->SetScale({ scale.x * 2.8f, scale.y * 2.8f, scale.z * 0.8f });
+    }
+
+    void SetBulletColor(const Vector4& color) {
+        if (object_) object_->SetColor(color);
+        if (trailObject_) trailObject_->SetColor({ color.x, color.y, color.z, color.w * 0.5f });
+    }
 
 private:
-    std::unique_ptr<Object3d> object_ = nullptr; // 高エネルギーレーザービーム
+    std::unique_ptr<Object3d> object_ = nullptr; // 高エネルギーレーザービーム本体
+    std::unique_ptr<Object3d> trailObject_ = nullptr; // 光の尾（ビームトレイル）
     std::unique_ptr<Object3d> colliderObject_ = nullptr;
     Vector3 velocity_ = { 0.0f, 0.0f, 1.5f }; // 速度ベクトル
     Vector3 rotation_ = { 0.0f, 0.0f, 0.0f }; // 進行方向への向き
     Vector3 previousPosition_ = { 0.0f, 0.0f, 0.0f };
     bool isDead_ = false;
     float deathTimer_ = 180.0f; // 寿命（フレーム）
+    float traveledDistance_ = 0.0f; // 累積飛行距離
+    float maxDistance_ = 200.0f;    // 最大射程距離 (m)
     Enemy* targetEnemy_ = nullptr;
+
+    float damage_ = 1.0f;
+    bool isPenetrating_ = false;
+    int penetrationCount_ = 1;
 };

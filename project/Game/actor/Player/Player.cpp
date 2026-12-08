@@ -1,4 +1,7 @@
 #include "Player.h"
+#include "PlayerSettings.h"
+#include "PlayerVisualController.h"
+#include "PlayerModularParts.h"
 #include "Game/Actor/Bullet/PlayerMissile.h"
 #include "Game/Actor/Enemy/ArmoredTrainBoss.h"
 #include "KHEngine/Core/Services/EngineServices.h"
@@ -14,46 +17,48 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     // プレイヤーと関連オブジェクトの初期化
     object3dCommon_ = object3dCommon;
     input_ = EngineServices::GetInstance()->GetInput();
+    isInputEnabled_ = true;
 
     skyboxTexIndex_ = skyboxTexIndex;
 
-    // プレイヤー本体のモデル設定
+    // プレイヤー本体のモデル設定（タイトルシーンのサイバー機体と完全に統一）
     object_ = std::make_unique<Object3d>();
     object_->Initialize(object3dCommon);
     object_->SetModel(modelName_);
+    color_ = { 1.0f, 1.0f, 1.0f, 1.0f }; // タイトルシーンと同一のクリアホワイト（シェーダー発色を完全再現）
     object_->SetColor(color_);
+    object_->SetSelectLightings(8); // タイトルシーンと同一のサイバー仮想空間自機シェーダー（case 8: ホログラム装甲・ネオンパネル・ネオンリム発光）
     object_->SetEnvironmentTextureIndex(skyboxTexIndex);
-    object_->SetEnvironmentCoefficient(reflection_ ? 1.0f : 0.0f);
+    object_->SetEnvironmentCoefficient(0.0f); // ホログラム発光を純粋に保つため環境反射オフ
+    object_->SetEnableLighting(true);
     object_->SetScale(playerScale_);
      
-    
-    // 奥側のレティクル（照準）設定
+    // 奥側のレティクル（敵追従照準枠）設定
     reticle_ = std::make_unique<Object3d>();
     reticle_->Initialize(object3dCommon);
     reticle_->SetModel("crossHair.obj");
-    reticle_->GetModel()->SetColor(reticleColor_);
+    reticleColor_ = { 1.0f, 0.58f, 0.08f, 0.95f }; 
+    reticle_->SetColor(reticleColor_);
     reticle_->SetEnvironmentTextureIndex(skyboxTexIndex);
     reticle_->SetEnvironmentCoefficient(0.0f);
     reticle_->SetEnableLighting(false);
     reticle_->SetSelectLightings(0);
-    reticle_->SetScale(Vector3(1.6f, 1.6f, 1.6f));
+    baseReticleScale_ = Vector3(1.6f, 1.6f, 1.6f);
+    dynamicReticleDistance_ = 45.0f; // 俊敏な照準追従を実現する標準距離45m
+    reticle_->SetScale(baseReticleScale_);
     
-    
+    // 手前側のレティクル（自機前方の赤丸ビルボード・銃口ポインタ）設定
     frontReticle_ = std::make_unique<Object3d>();
     frontReticle_->Initialize(object3dCommon);
-    frontReticle_->SetModel("crossHair.obj");
-    
-    Vector4 frontColor = reticleColor_;
-    frontColor.w = 1.0f;
-    frontReticle_->GetModel()->SetColor(frontColor);
+    frontReticle_->SetModel("frontReticle.obj");
+    frontReticle_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     frontReticle_->SetEnvironmentTextureIndex(skyboxTexIndex);
     frontReticle_->SetEnvironmentCoefficient(0.0f);
     frontReticle_->SetEnableLighting(false);
     frontReticle_->SetSelectLightings(0);
-    frontReticle_->SetScale(Vector3(1.7f, 1.7f, 1.7f)); 
+    frontReticle_->SetScale(Vector3(1.2f, 1.2f, 1.2f)); 
     
-    
-    reticlePosition_ = { 0.0f, 0.0f, 40.0f }; 
+    reticlePosition_ = { 0.0f, 0.0f, 45.0f }; 
 
     
     if (auto pp = EngineServices::GetInstance()->GetPostProcess()) {
@@ -76,6 +81,10 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
         mountedMissiles_[i] = std::make_unique<Object3d>();
         mountedMissiles_[i]->Initialize(object3dCommon);
         mountedMissiles_[i]->SetModel("missile.obj");
+        mountedMissiles_[i]->SetColor({ 0.15f, 0.92f, 1.0f, 1.0f });
+        mountedMissiles_[i]->SetEnvironmentCoefficient(0.0f);
+        mountedMissiles_[i]->SetEnableLighting(true);
+        mountedMissiles_[i]->SetSelectLightings(11);
         mountedMissiles_[i]->SetParent(object_.get());
         float xOffset = 0.0f;
         float yOffset = -0.2f;
@@ -103,15 +112,111 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
         lockOnReticles_[i]->Update();
     }
 
+    // 接地マーカー（プロジェクションシャドウ）の初期化
+    ModelManager::GetInstance()->LoadModel("ground_marker.obj");
+    groundMarkerObject_ = std::make_unique<Object3d>();
+    groundMarkerObject_->Initialize(object3dCommon);
+    groundMarkerObject_->SetModel("ground_marker.obj");
+    groundMarkerObject_->SetEnableLighting(false);
+    groundMarkerObject_->SetSelectLightings(0);
+    groundMarkerObject_->SetColor({ 0.0f, 0.90f, 1.0f, 0.85f });
+    groundMarkerObject_->SetScale({ 2.2f, 1.0f, 2.2f });
+
+    // ツインバーニア（推進噴射炎コーン）の初期化
+    ModelManager::GetInstance()->LoadModel("vernier_cone.obj");
+    vernierLeft_ = std::make_unique<Object3d>();
+    vernierLeft_->Initialize(object3dCommon);
+    vernierLeft_->SetModel("vernier_cone.obj");
+    vernierLeft_->SetParent(object_.get());
+    vernierLeft_->SetTranslate({ -0.55f, -0.05f, -1.85f });
+    vernierLeft_->SetScale({ 0.45f, 0.45f, 1.2f });
+    vernierLeft_->SetEnableLighting(false);
+    vernierLeft_->SetSelectLightings(0);
+    vernierLeft_->SetColor({ 0.35f, 0.90f, 1.0f, 0.95f });
+
+    vernierRight_ = std::make_unique<Object3d>();
+    vernierRight_->Initialize(object3dCommon);
+    vernierRight_->SetModel("vernier_cone.obj");
+    vernierRight_->SetParent(object_.get());
+    vernierRight_->SetTranslate({ 0.55f, -0.05f, -1.85f });
+    vernierRight_->SetScale({ 0.45f, 0.45f, 1.2f });
+    vernierRight_->SetEnableLighting(false);
+    vernierRight_->SetSelectLightings(0);
+    vernierRight_->SetColor({ 0.35f, 0.90f, 1.0f, 0.95f });
+
+    vernierLeft_->Update();
+    vernierRight_->Update();
+
+    // ロール回避残像（ワイヤーフレーム アフターイメージ）オブジェクトプール初期化
+    for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+        rollAfterImages_[i].object = std::make_unique<Object3d>();
+        rollAfterImages_[i].object->Initialize(object3dCommon);
+        rollAfterImages_[i].object->SetModel(modelName_);
+        rollAfterImages_[i].object->SetColor({ 0.15f, 0.85f, 1.0f, 0.0f });
+        rollAfterImages_[i].active = false;
+        rollAfterImages_[i].lifeTimer = 0.0f;
+    }
+
+    // 共有モデル player.obj 本体のマテリアルカラーを不透明ホワイトに完全リセット
+    if (auto pModel = ModelManager::GetInstance()->FindModel(modelName_)) {
+        pModel->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+    }
+    object_->SetColor(color_);
+
+    // モジュラーパーツ（胴体・左右翼・破損ワイヤーフレーム・部位別コライダー）の初期化
+    InitializeModularParts();
+
     SetPowerUpLevel(0);
     ResetBoost();
+
+    // 武器管理システム（メモリシステム）の初期化
+    weaponManager_.Initialize(this, object3dCommon);
+}
+
+void Player::ClearVisualEffects() {
+    damageEffectTimer_ = 0.0f;
+    damageFlashTimer_ = 0.0f;
+    cameraPunchAngle_ = 0.0f;
+    cameraPunchVelocity_ = 0.0f;
+    isDamageFlashing_ = false;
+    hasPendingDamageVfx_ = false;
+    pendingWingVfxEvents_.clear();
+    pendingWeaponTransformEvents_.clear();
+    weaponTransformAnim_.active = false;
+    weaponTransformAnim_.hasSwitchedModel = false;
+    weaponTransformAnim_.timer = 0.0f;
+    weaponTransformAnim_.emitAccum = 0.0f;
+    invincibilityTimer_ = 0.0f;
+    isRolling_ = false;
+    rollTimer_ = 0.0f;
+    isBoosting_ = false;
+    rollAfterImageSpawnTimer_ = 0.0f;
+    for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+        rollAfterImages_[i].active = false;
+        rollAfterImages_[i].lifeTimer = 0.0f;
+    }
+    weaponManager_.ClearVfx();
+}
+
+void Player::TriggerDamageFeedback(const Vector3* hitPos) {
+    damageEffectTimer_ = 0.35f;
+    damageFlashTimer_ = 0.15f;
+    isDamageFlashing_ = true;
+    // カメラロールを ±4度 (約 0.07 rad) 弾く
+    float sign = ((std::rand() % 2) == 0) ? 1.0f : -1.0f;
+    cameraPunchAngle_ = sign * 0.07f;
+    cameraPunchVelocity_ = sign * 0.35f;
+
+    hasPendingDamageVfx_ = true;
+    pendingDamageHitPos_ = hitPos ? *hitPos : GetWorldPosition();
 }
 
 // プレイヤー被弾時の処理
-void Player::OnCollision() {
-    if (isGodMode_ || invincibilityTimer_ > 0.0f || isDead_ || isRolling_) return; 
+void Player::OnCollision(const Vector3* hitPos) {
+    if (isGodMode_ || invincibilityTimer_ > 0.0f || isDead_ || isRolling_ || isCutsceneActive_ || isExecutionMode_) return; 
     
     hp_ -= 1000;
+    TriggerDamageFeedback(hitPos);
     // 被弾しても強化状態（ダブルショット）は維持する
     if (hp_ <= 0) {
         isDead_ = true;
@@ -121,10 +226,13 @@ void Player::OnCollision() {
 }
 
 // 地形・壁との衝突およびノックバック（はじかれ）処理
-bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera, const Vector3* hitPoint) {
+// メッシュコリジョンで得たワールド法線・めり込み深さを受け取り、
+// レールシューターの移動空間（カメラローカルXY平面）へ射影して安全な押し戻しとノックバックを行う
+bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera, const Vector3* hitPoint, PlayerPart hitPart) {
     if (isDead_) return false;
 
     // ワールド法線をカメラのローカル空間（X:左右, Y:上下, Z:前後）に変換
+    // カメラが傾いたりカーブを曲がったりしていても、常に画面基準の左右上下に正しく弾くため
     Vector3 localNormal = worldNormal;
     if (parentCamera) {
         const Matrix4x4& cMat = parentCamera->GetmatWorld();
@@ -274,10 +382,18 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
     if (logicalPosition_.y <= playerLimitYMin_ + 0.1f && velocity_.y < 0.0f) velocity_.y = 0.0f;
     if (logicalPosition_.y >= playerLimitYMax_ - 0.1f && velocity_.y > 0.0f) velocity_.y = 0.0f;
 
-    // ダメージ＆無敵時間
-    bool causedDamage = false;
-    if (invincibilityTimer_ <= 0.0f) {
-        hp_ -= 1000;
+    // 翼部位への接触時は2段階の翼破損ダメージを適用（1回目: 損傷警告 → 2回目: 破損）
+    bool wingDamaged = false;
+    if (hitPart == PlayerPart::LeftWing || hitPart == PlayerPart::RightWing) {
+        wingDamaged = DamageWing(hitPart, hitPoint);
+    }
+
+    // ダメージ＆無敵時間（処刑モード・カットシーン中は地形ダメージも完全無敵）
+    bool causedDamage = wingDamaged;
+    if (!isGodMode_ && !isExecutionMode_ && !isCutsceneActive_ && invincibilityTimer_ <= 0.0f) {
+        int terrainDamage = (hitPart == PlayerPart::Body) ? 1000 : 500;
+        hp_ -= terrainDamage;
+        TriggerDamageFeedback(hitPoint);
         if (hp_ <= 0) {
             isDead_ = true;
         } else {
@@ -292,6 +408,86 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
     return causedDamage;
 }
 
+void Player::GetPartLocalBox(PlayerPart part, Vector3& outLocalOffset, Vector3& outSize) const {
+    PlayerModularParts::GetPartLocalBox(*this, part, outLocalOffset, outSize);
+}
+
+OBB Player::GetPartWorldOBB(PlayerPart part) const {
+    return PlayerModularParts::GetPartWorldOBB(*this, part);
+}
+
+std::vector<Player::PartOBB> Player::GetActivePartOBBs() const {
+    return PlayerModularParts::GetActivePartOBBs(*this);
+}
+
+void Player::SetColliderColor(const Vector4& color) {
+    PlayerModularParts::SetColliderColor(*this, color);
+}
+
+void Player::InitializeModularParts() {
+    PlayerModularParts::Initialize(*this);
+}
+
+void Player::ApplyModularPartModels() {
+    PlayerModularParts::ApplyPartModels(*this);
+}
+
+void Player::SetModularPartModels(const std::string& bodyModel, const std::string& leftWingModel, const std::string& rightWingModel) {
+    PlayerModularParts::SetModularPartModels(*this, bodyModel, leftWingModel, rightWingModel);
+}
+
+void Player::SetWingModels(const std::string& leftWingModel, const std::string& rightWingModel) {
+    PlayerModularParts::SetWingModels(*this, leftWingModel, rightWingModel);
+}
+
+void Player::SetWeaponAttachmentModels(const std::string& bodyWeaponModel, const std::string& leftTipModel, const std::string& rightTipModel) {
+    PlayerModularParts::SetWeaponAttachmentModels(*this, bodyWeaponModel, leftTipModel, rightTipModel);
+}
+
+void Player::SyncWeaponPartModels() {
+    PlayerModularParts::SyncWeaponPartModels(*this);
+}
+
+Vector4 Player::GetMemoryWeaponColor(MemoryType type) const {
+    return PlayerModularParts::GetMemoryWeaponColor(*this, type);
+}
+
+void Player::StartWeaponTransformAnim(MemoryType targetType) {
+    PlayerModularParts::StartWeaponTransformAnim(*this, targetType);
+}
+
+void Player::EquipMemory(MemoryType type) {
+    PlayerModularParts::EquipMemory(*this, type);
+}
+
+void Player::PurgeMemory() {
+    PlayerModularParts::PurgeMemory(*this);
+}
+
+Vector3 Player::GetWingRootWorldPosition(int wingIndex) const {
+    return PlayerModularParts::GetWingRootWorldPosition(*this, wingIndex);
+}
+
+bool Player::DamageWing(PlayerPart wingPart, const Vector3* hitPos) {
+    return PlayerModularParts::DamageWing(*this, wingPart, hitPos);
+}
+
+void Player::RepairWings() {
+    PlayerModularParts::RepairWings(*this);
+}
+
+void Player::SetColor(const Vector4& color) {
+    PlayerModularParts::SetColor(*this, color);
+}
+
+void Player::SetSelectLightings(int32_t mode) {
+    PlayerModularParts::SetSelectLightings(*this, mode);
+}
+
+void Player::UpdateModularWingObjectsAndColliders(float gameSpeed) {
+    PlayerModularParts::Update(*this, gameSpeed);
+}
+// 自機の現在のワールド姿勢・位置から当たり判定用のOBBを構築して返す
 OBB Player::GetWorldOBB() const {
     Object3d* targetObj = colliderObject_ ? colliderObject_.get() : object_.get();
     if (!targetObj) {
@@ -301,6 +497,7 @@ OBB Player::GetWorldOBB() const {
     const Matrix4x4& wMat = targetObj->GetmatWorld();
     Vector3 pWorldPos = { wMat.m[3][0], wMat.m[3][1], wMat.m[3][2] };
 
+    // ワールド行列の左上3x3にはスケール成分も含まれているため、各軸ベクトルを正規化して純粋な回転基底を取り出す
     Matrix4x4 rotMat = wMat;
     for (int i = 0; i < 3; ++i) {
         float len = std::sqrt(rotMat.m[i][0] * rotMat.m[i][0] + rotMat.m[i][1] * rotMat.m[i][1] + rotMat.m[i][2] * rotMat.m[i][2]);
@@ -327,31 +524,73 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
 
     prevLogicalPosition_ = logicalPosition_;
     Move(gameSpeed);
+    UpdateReticleAndAimAssist(enemies, boss, gameSpeed);
+    if (!isExecutionMode_) {
+        weaponManager_.Update(gameSpeed, enemies, boss, parentCamera);
+        // 弾切れやパージで装備武器が変わった場合、胴体武器・翼端モデルを自動同期（換装アニメ中は待機）
+        if (!weaponTransformAnim_.active && weaponManager_.GetCurrentType() != lastAppliedWeaponModelType_) {
+            SyncWeaponPartModels();
+        }
+    }
     Attack(bullets, missiles, enemies, parentCamera, gameSpeed, boss);
 
     if (invincibilityTimer_ > 0.0f) {
         invincibilityTimer_ -= gameSpeed;
     }
 
+    // 被弾サイバーパンク演出タイマー＆カメラパンチ（バネ減衰）＆瞬間赤フラッシュ更新
+    const float dtSec = (1.0f / 60.0f) * gameSpeed;
+    if (damageEffectTimer_ > 0.0f) {
+        damageEffectTimer_ = (std::max)(0.0f, damageEffectTimer_ - dtSec);
+    }
+    if (damageFlashTimer_ > 0.0f) {
+        damageFlashTimer_ = (std::max)(0.0f, damageFlashTimer_ - dtSec);
+        if (object_) {
+            object_->SetColor({ 1.45f, 0.12f, 0.28f, 1.0f });
+        }
+    } else if (isDamageFlashing_) {
+        isDamageFlashing_ = false;
+        if (object_) {
+            object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+        }
+    }
+    if (std::abs(cameraPunchAngle_) > 0.0001f || std::abs(cameraPunchVelocity_) > 0.0001f) {
+        float accel = -180.0f * cameraPunchAngle_ - 14.0f * cameraPunchVelocity_;
+        cameraPunchVelocity_ += accel * dtSec;
+        cameraPunchAngle_ += cameraPunchVelocity_ * dtSec;
+        if (std::abs(cameraPunchAngle_) < 0.0005f && std::abs(cameraPunchVelocity_) < 0.002f) {
+            cameraPunchAngle_ = 0.0f;
+            cameraPunchVelocity_ = 0.0f;
+        }
+    }
+
     object_->Update();
     
     if (accessory_) {
-        Vector3 rot = accessory_->GetRotation();
-        rot.y += 0.05f * gameSpeed;
-        accessory_->SetRotation(rot);
+        Quaternion qRot = Quaternion::Multiply(
+            Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, 0.05f * gameSpeed),
+            accessory_->GetRotationQuaternion()
+        );
+        accessory_->SetRotationQuaternion(qRot);
         accessory_->Update();
     }
     
     if (colliderObject_) {
         colliderObject_->SetTranslate(object_->GetTranslate());
-        colliderObject_->SetRotation(object_->GetRotation());
+        colliderObject_->SetRotationQuaternion(object_->GetRotationQuaternion());
         colliderObject_->Update();
     }
+
+    UpdateModularWingObjectsAndColliders(gameSpeed);
 
     for (int i = 0; i < MAX_MISSILES; ++i) {
         if (mountedMissiles_[i]) mountedMissiles_[i]->Update();
         if (lockOnReticles_[i]) lockOnReticles_[i]->Update();
     }
+
+    UpdateGroundMarker();
+    UpdateVerniers(gameSpeed);
+    UpdateRollAfterImages(gameSpeed, parentCamera);
 }
 
 void Player::Draw() {
@@ -359,84 +598,220 @@ void Player::Draw() {
 
     // カットシーン演出中は照準UIを非表示にして映画的没入感を高める
     if (!isCutsceneActive_) {
-        if (reticle_) {
-            reticle_->Draw();
-        }
-        if (frontReticle_) {
-            frontReticle_->Draw();
+        // 奥照準・手前照準ともに、GamePlayScene::DrawUI（最前面2D UIオーバーレイ）で
+        // スターフォックス風のデュアル・スクエア・レティクルとして描画（地形潜り込み・Z遮蔽・解像度低下を完全解消）
+        // reticle_->Draw();
+        // if (frontReticle_) {
+        //     frontReticle_->Draw();
+        // }
+    }
+
+    // 接地マーカー（プロジェクションシャドウ）描画（自機生存時かつ自機が表示されている時）
+    if (!isDead_ && groundMarkerObject_) {
+        float playerAlpha = object_ ? object_->GetColor().w : 1.0f;
+        if (playerAlpha > 0.05f) {
+            groundMarkerObject_->Draw();
         }
     }
     
     bool shouldDrawPlayer = true;
-    if (invincibilityTimer_ > 0.0f) {
+    if (object_ && object_->GetColor().w <= 0.001f) {
+        shouldDrawPlayer = false;
+    }
+    if (!isCutsceneActive_ && invincibilityTimer_ > 0.0f) {
         if (std::fmod(invincibilityTimer_ / 4.0f, 2.0f) < 1.0f) {
             shouldDrawPlayer = false;
         }
     }
     
+    // 武器・発射エフェクト・ファンネル等は自機の被弾点滅に巻き込まれないよう常時描画する（処刑モード中は非表示）
+    if (!isExecutionMode_) {
+        weaponManager_.Draw();
+    }
+
     if (shouldDrawPlayer) {
         if (object_) {
             object_->Draw();
+        }
+        // 分割パーツモード時は胴体武器および左右翼を描画
+        // 翼破損時も翼本体はシェーダー側で「根元の装甲を残し先端側だけ崩壊」させて描画する
+        if (isUsingModularParts_) {
+            if (hasBodyWeaponModel_ && bodyWeaponObject_) {
+                bodyWeaponObject_->Draw();
+            }
+            for (int i = 0; i < 2; ++i) {
+                if (wings_[i].modelObject) {
+                    wings_[i].modelObject->Draw();
+                }
+                // 先端の翼端パーツは破損時にテクスチャ完全崩壊（ワイヤーフレーム側で描画）
+                if (wings_[i].state != WingState::Broken && wings_[i].hasTipModel && wings_[i].tipModelObject) {
+                    wings_[i].tipModelObject->Draw();
+                }
+            }
         }
         if (accessory_) {
             accessory_->Draw();
         }
         for (int i = 0; i < maxMissiles_; ++i) {
             if (mountedMissiles_[i]) {
-                
-                if (currentWeapon_ == WeaponType::MISSILE && missileReloadTimer_ <= 0.0f) {
+                // 折れた側の翼下ミサイルは非表示にする（偶数=左翼, 奇数=右翼）
+                bool wingBroken = (i % 2 == 0) ? IsLeftWingBroken() : IsRightWingBroken();
+                if (!wingBroken && currentWeapon_ == WeaponType::MISSILE && missileReloadTimer_ <= 0.0f) {
                     mountedMissiles_[i]->Draw();
                 }
             }
         }
     }
+
+    // 翼欠損時のサイバーホログラム・ワイヤーフレーム描画（1回目損傷時は出さず、欠損時のみ先端側＋翼端パーツを露出）
+    if (!isDead_ && !isCutsceneActive_ && object3dCommon_) {
+        bool drawWingWire[2] = { false, false };
+        bool drawTipWire[2] = { false, false };
+        for (int i = 0; i < 2; ++i) {
+            const auto& w = wings_[i];
+            if (!w.wireframeObject) continue;
+            if (w.state == WingState::Broken) {
+                // 欠損中は常に見やすくワイヤーフレームを露出（先端側＋翼端パーツ）
+                drawWingWire[i] = true;
+                drawTipWire[i] = (w.hasTipModel && w.hasDedicatedModel && w.tipWireframeObject != nullptr);
+            }
+        }
+        if (drawWingWire[0] || drawWingWire[1]) {
+            object3dCommon_->SetWireframeDrawSetting();
+            for (int i = 0; i < 2; ++i) {
+                if (drawWingWire[i] && wings_[i].wireframeObject) {
+                    wings_[i].wireframeObject->Draw();
+                    if (drawTipWire[i]) {
+                        wings_[i].tipWireframeObject->Draw();
+                    }
+                }
+            }
+            object3dCommon_->SetCommonDrawSetting();
+        }
+    }
     
+    // ロール回避残像（ワイヤーフレーム アフターイメージ）描画
+    if (!isDead_ && object3dCommon_) {
+        bool hasActiveAfterImage = false;
+        for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+            if (rollAfterImages_[i].active && rollAfterImages_[i].object) {
+                hasActiveAfterImage = true;
+                break;
+            }
+        }
+        if (hasActiveAfterImage) {
+            object3dCommon_->SetWireframeDrawSetting();
+            for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+                if (rollAfterImages_[i].active && rollAfterImages_[i].object) {
+                    rollAfterImages_[i].object->Draw();
+                }
+            }
+            object3dCommon_->SetCommonDrawSetting();
+        }
+    }
+
     for (int i = 0; i < MAX_MISSILES; ++i) {
-        if (lockOnReticles_[i]) lockOnReticles_[i]->Draw();
+        // if (lockOnReticles_[i]) lockOnReticles_[i]->Draw();
     }
 }
 
+// -------------------------------------------------------------
+// 接地マーカー（プロジェクションシャドウ）更新処理
+// -------------------------------------------------------------
+void Player::UpdateGroundMarker() {
+    PlayerVisualController::UpdateGroundMarker(*this);
+}
+
+void Player::UpdateVerniers(float gameSpeed) {
+    PlayerVisualController::UpdateVerniers(*this, gameSpeed);
+}
+
+void Player::UpdateRollAfterImages(float gameSpeed, Object3d* parentCamera) {
+    PlayerVisualController::UpdateRollAfterImages(*this, gameSpeed, parentCamera);
+}
 void Player::DrawCollider() {
     if (colliderObject_) {
         colliderObject_->Draw();
     }
+    // 破損していない翼のコライダーのみ描画（破損した翼の当たり判定消失を可視化）
+    for (int i = 0; i < 2; ++i) {
+        if (wings_[i].state != WingState::Broken && wings_[i].colliderObject) {
+            wings_[i].colliderObject->Draw();
+        }
+    }
 }
 
 void Player::SetReticleColor(const Vector4& color) {
-    reticleColor_ = color;
-    if (reticle_) {
-        reticle_->GetModel()->SetColor(reticleColor_);
-    }
-    if (frontReticle_) {
-        Vector4 frontColor = reticleColor_;
-        frontColor.w = 1.0f; 
-        frontReticle_->GetModel()->SetColor(frontColor);
-    }
+    PlayerVisualController::SetReticleColor(*this, color);
 }
 
 Vector3 Player::GetReticleWorldPosition() const {
-    if (!reticle_) return {0,0,0};
-    const Matrix4x4& mat = reticle_->GetmatWorld();
-    return { mat.m[3][0], mat.m[3][1], mat.m[3][2] };
+    return PlayerVisualController::GetReticleWorldPosition(*this);
 }
 
-// プレイヤーの移動とカメラ追従処理
+Vector3 Player::GetFrontReticleWorldPosition() const {
+    return PlayerVisualController::GetFrontReticleWorldPosition(*this);
+}
+
+void Player::UpdateReticleAndAimAssist(const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, float gameSpeed) {
+    PlayerVisualController::UpdateReticleAndAimAssist(*this, enemies, boss, gameSpeed);
+}
 void Player::Move(float gameSpeed) {
     if (!input_) return;
 
-    
-    // 回避（バレルロール）判定：Qキーで左回避、Eキーで右回避（単押しで即座に発動）
-    if (!isRolling_) {
-        if (input_->TriggerKey(DIK_Q)) {
-            isRolling_ = true;
-            rollTimer_ = 0.0f;
-            rollDirection_ = -1.0f; 
-            isDodgeTriggered_ = true;
-        } else if (input_->TriggerKey(DIK_E)) {
-            isRolling_ = true;
-            rollTimer_ = 0.0f;
-            rollDirection_ = 1.0f; 
-            isDodgeTriggered_ = true;
+    // 二度押し受付タイマーの減算
+    if (leftShoulderDoubleTapTimer_ > 0.0f) {
+        leftShoulderDoubleTapTimer_ = (std::max)(0.0f, leftShoulderDoubleTapTimer_ - gameSpeed);
+    }
+    if (rightShoulderDoubleTapTimer_ > 0.0f) {
+        rightShoulderDoubleTapTimer_ = (std::max)(0.0f, rightShoulderDoubleTapTimer_ - gameSpeed);
+    }
+
+    // LB / RB（および Q / E キー）のトリガー・長押し状態取得
+    bool triggerLeft = isInputEnabled_ && !isDemoInputActive_ &&
+                       (input_->TriggerPadButton(XINPUT_GAMEPAD_LEFT_SHOULDER) || input_->TriggerKey(DIK_Q));
+    bool triggerRight = isInputEnabled_ && !isDemoInputActive_ &&
+                        (input_->TriggerPadButton(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input_->TriggerKey(DIK_E));
+    bool holdLeft = isInputEnabled_ && !isDemoInputActive_ &&
+                    (input_->PushPadButton(XINPUT_GAMEPAD_LEFT_SHOULDER) || input_->PushKey(DIK_Q));
+    bool holdRight = isInputEnabled_ && !isDemoInputActive_ &&
+                     (input_->PushPadButton(XINPUT_GAMEPAD_RIGHT_SHOULDER) || input_->PushKey(DIK_E));
+
+    // 回避（バレルロール）判定：LB / Q 二度押しで左ローリング、RB / E 二度押しで右ローリング
+    if (isInputEnabled_ && !isRolling_) {
+        if (isDemoInputActive_) {
+            if (demoRollTrigger_) {
+                demoRollTrigger_ = false;
+                isRolling_ = true;
+                rollTimer_ = 0.0f;
+                rollDirection_ = demoRollDir_;
+                isDodgeTriggered_ = true;
+            }
+        } else {
+            if (triggerLeft) {
+                if (leftShoulderDoubleTapTimer_ > 0.0f) {
+                    // 二度押し成立：左バレルロール発動
+                    isRolling_ = true;
+                    rollTimer_ = 0.0f;
+                    rollDirection_ = -1.0f;
+                    isDodgeTriggered_ = true;
+                    leftShoulderDoubleTapTimer_ = 0.0f;
+                } else {
+                    leftShoulderDoubleTapTimer_ = kDoubleTapWindowFrames_;
+                }
+            }
+            if (triggerRight) {
+                if (rightShoulderDoubleTapTimer_ > 0.0f) {
+                    // 二度押し成立：右バレルロール発動
+                    isRolling_ = true;
+                    rollTimer_ = 0.0f;
+                    rollDirection_ = 1.0f;
+                    isDodgeTriggered_ = true;
+                    rightShoulderDoubleTapTimer_ = 0.0f;
+                } else {
+                    rightShoulderDoubleTapTimer_ = kDoubleTapWindowFrames_;
+                }
+            }
         }
     }
 
@@ -447,8 +822,12 @@ void Player::Move(float gameSpeed) {
         }
     }
 
-    // ブーストキー判定
-    bool boostKeyPressed = input_->PushKey(DIK_LSHIFT);
+    // 片方長押しでの90度機体傾き（ナイフエッジ）判定
+    isTiltingLeft_ = (holdLeft && !holdRight);
+    isTiltingRight_ = (holdRight && !holdLeft);
+
+    // ブーストボタン判定（Aボタン または LSHIFTキー。入力無効時は強制OFF）
+    bool boostKeyPressed = isInputEnabled_ ? (input_->PushKey(DIK_LSHIFT) || input_->PushPadButton(XINPUT_GAMEPAD_A)) : false;
     
     // オーバーヒートからの復帰判定（25%まで回復したら再使用可能）
     if (isBoostOverheated_) {
@@ -476,7 +855,7 @@ void Player::Move(float gameSpeed) {
         }
     }
 
-    bool isBraking = input_->PushKey(DIK_LCONTROL);
+    bool isBraking = isInputEnabled_ ? input_->PushKey(DIK_LCONTROL) : false;
     
     float targetZ = 0.0f; 
     if (isBoosting_) {
@@ -487,21 +866,47 @@ void Player::Move(float gameSpeed) {
     logicalPosition_.z += (targetZ - logicalPosition_.z) * 0.1f * gameSpeed;
 
     
-    float currentSpeed = speed_;
+    // 翼破損による操作への影響（片翼破損で少し傾き・重くなる、両翼破損でさらに重く不安定に）
+    const bool leftBroken = IsLeftWingBroken();
+    const bool rightBroken = IsRightWingBroken();
+    const int brokenWingCount = (leftBroken ? 1 : 0) + (rightBroken ? 1 : 0);
+    const float wingSpeedMult = (brokenWingCount == 0) ? 1.0f : ((brokenWingCount == 1) ? 0.86f : 0.74f);
+    const float wingFollowMult = (brokenWingCount == 0) ? 1.0f : ((brokenWingCount == 1) ? 0.82f : 0.68f);
+    const float wingBankLerpMult = (brokenWingCount == 0) ? 1.0f : ((brokenWingCount == 1) ? 0.78f : 0.65f);
+    if (brokenWingCount > 0) {
+        wingInstabilityPhase_ += 0.14f * gameSpeed;
+    }
+
+    float currentSpeed = speed_ * wingSpeedMult;
     if (isBoosting_) currentSpeed *= 1.4f;
 
-    // スティック / キー入力の検出
+    // スティック / キー入力の検出（入力無効時は0、デモプレイ時は自動操縦値を使用）
     float inputX = 0.0f;
     float inputY = 0.0f;
-    if (input_->PushKey(DIK_A) || input_->PushKey(DIK_LEFT))  inputX -= 1.0f;
-    if (input_->PushKey(DIK_D) || input_->PushKey(DIK_RIGHT)) inputX += 1.0f;
-    if (input_->PushKey(DIK_W) || input_->PushKey(DIK_UP))    inputY += 1.0f;
-    if (input_->PushKey(DIK_S) || input_->PushKey(DIK_DOWN))  inputY -= 1.0f;
+    if (isInputEnabled_) {
+        if (isDemoInputActive_) {
+            inputX = std::clamp(demoInputX_, -1.0f, 1.0f);
+            inputY = std::clamp(demoInputY_, -1.0f, 1.0f);
+        } else {
+            // キーボード入力
+            if (input_->PushKey(DIK_A) || input_->PushKey(DIK_LEFT))  inputX -= 1.0f;
+            if (input_->PushKey(DIK_D) || input_->PushKey(DIK_RIGHT)) inputX += 1.0f;
+            if (input_->PushKey(DIK_W) || input_->PushKey(DIK_UP))    inputY += 1.0f;
+            if (input_->PushKey(DIK_S) || input_->PushKey(DIK_DOWN))  inputY -= 1.0f;
 
-    // 回避・ロールキー押下時の横ブースト
+            // パッド左スティック入力の加算・統合
+            inputX += input_->GetPadLeftStickX();
+            inputY += input_->GetPadLeftStickY();
+
+            inputX = std::clamp(inputX, -1.0f, 1.0f);
+            inputY = std::clamp(inputY, -1.0f, 1.0f);
+        }
+    }
+
+    // 傾き・ロールボタン押下時の横移動速度（旋回スピードを上げすぎず程よい1.25倍に抑える）
     float currentSpeedX = currentSpeed;
-    if (input_->PushKey(DIK_Q) || input_->PushKey(DIK_E)) {
-        currentSpeedX *= 1.4f;
+    if (isInputEnabled_ && (holdLeft || holdRight)) {
+        currentSpeedX *= 1.25f;
     }
 
 
@@ -512,13 +917,18 @@ void Player::Move(float gameSpeed) {
     playerLimitYMax_ += (targetLimitYMax_ - playerLimitYMax_) * limitLerpSpeed;
 
     // -------------------------------------------------------------
-    // 1. 照準（レティクル）の先行移動（スターフォックス仕様）：
-    // スティック操作時、まずレティクルが俊敏に先行して目標方向へ動く
+    // 1. レティクルの先行移動（プレイヤー入力に応じたキビキビとした照準移動）
     // -------------------------------------------------------------
     float reticleSpeedX = currentSpeedX * 1.55f;
     float reticleSpeedY = currentSpeed * 1.55f;
-
-    float targetVelX = inputX * reticleSpeedX;
+    // 片翼破損時は壊れた側へごくわずかに流される（操作の違和感・重みの演出）
+    float wingDriftX = 0.0f;
+    if (leftBroken && !rightBroken) {
+        wingDriftX = -0.032f;
+    } else if (rightBroken && !leftBroken) {
+        wingDriftX = 0.032f;
+    }
+    float targetVelX = inputX * reticleSpeedX + wingDriftX;
     float targetVelY = inputY * reticleSpeedY;
 
     // 障害物・壁方向への入力遮断（ノックバック中の再突入防止）
@@ -531,460 +941,182 @@ void Player::Move(float gameSpeed) {
         }
     }
 
-    // レティクルの機敏な加減速
+    // レティクル速度の加減速（滑らかな慣性）
     float reticleAccel = 0.28f * gameSpeed;
     velocity_.x += (targetVelX - velocity_.x) * reticleAccel;
     velocity_.y += (targetVelY - velocity_.y) * reticleAccel;
 
-    // レティクル位置の更新
     reticlePosition_.x += velocity_.x * gameSpeed;
     reticlePosition_.y += velocity_.y * gameSpeed;
     reticlePosition_.x = std::clamp(reticlePosition_.x, -playerLimitX_ * 1.05f, playerLimitX_ * 1.05f);
     reticlePosition_.y = std::clamp(reticlePosition_.y, playerLimitYMin_ * 1.05f, playerLimitYMax_ * 1.05f);
-    float reticleDistance = 35.0f;
-    reticlePosition_.z = logicalPosition_.z + reticleDistance;
+    reticlePosition_.z = logicalPosition_.z + dynamicReticleDistance_;
 
     // -------------------------------------------------------------
-    // 2. 自機の遅延追従（スプリング / Lerp補間）：
-    // 機体は先行するレティクルを追いかけるように滑らかに追従する
+    // 2. 自機の遅延追従（レティクルを追いかけるスターフォックス特有の浮遊感・操作感）
     // -------------------------------------------------------------
-    float shipFollowLerp = 0.13f * gameSpeed;
+    float shipFollowLerp = 0.13f * wingFollowMult * gameSpeed;
     logicalPosition_.x += (reticlePosition_.x - logicalPosition_.x) * shipFollowLerp;
     logicalPosition_.y += (reticlePosition_.y - logicalPosition_.y) * shipFollowLerp;
-
     logicalPosition_.x = std::clamp(logicalPosition_.x, -playerLimitX_, playerLimitX_);
     logicalPosition_.y = std::clamp(logicalPosition_.y, playerLimitYMin_, playerLimitYMax_);
 
     // -------------------------------------------------------------
-    // 機体姿勢制御（ロールとヨーの分離、スターフォックス仕様）：
-    // 1. 横移動時のバンク（Roll/Z軸回転）: スティック入力に応じて最大50度(約0.87rad)傾ける
-    // 2. 首振り（Yaw/Y軸回転）: 自機からレティクルへの方向を向く
-    // 3. ピッチ（Pitch/X軸回転）: 上下移動時に機首を向ける
+    // 3. 機体姿勢制御（全てクォータニオンによる回転・Slerp補間）
+    // ・90度機体を傾けた状態（ナイフエッジ）で左右に移動する際、
+    //   機体ローカルのX軸（ピッチ軸）を大きく回転させることで、
+    //   90度傾いた機体が機首をグッと引き起こして横へバンク旋回する挙動を実現！
     // -------------------------------------------------------------
-    const float maxBankAngle = 0.87f; // 約50度
-    const float maxYawAngle = 0.22f;  // 約12.6度
-    const float maxPitchAngle = 0.35f; // 約20度
+    const float maxBankAngle = 0.87f;         // 通常移動時の最大バンク角：約50度
+    const float tilt90BankAngle = 1.5707963f; // LB/RB片方長押し時のバンク角：90度 (π/2 rad)
+    const float maxYawAngle = 0.35f;          // 機首の左右旋回角
+    const float maxPitchAngle = 0.50f;        // 通常上下移動時の機首の上下角（約28.6度）
+    const float maxLocalTurnPitch = 0.85f;    // 90度傾き＋左右移動時の機体ローカルX軸回転角（約48.7度まで大きくピッチ角を上げる）
 
     float targetBank = 0.0f;
-    if (inputX < -0.01f) {
-        targetBank = maxBankAngle;  // 左移動で左傾斜
-    } else if (inputX > 0.01f) {
-        targetBank = -maxBankAngle; // 右移動で右傾斜
+    if (isTiltingLeft_) {
+        targetBank = tilt90BankAngle;    // LB長押しで左に90度傾ける
+    } else if (isTiltingRight_) {
+        targetBank = -tilt90BankAngle;   // RB長押しで右に90度傾ける
+    } else {
+        if (std::abs(inputX) > 0.01f) {
+            targetBank = -inputX * maxBankAngle; // 左移動(inputX < 0)で左傾斜(+)、右移動(inputX > 0)で右傾斜(-)
+        }
+        // 翼破損時の常時傾き（片翼破損で破損側へ約14度傾く／両翼破損で不安定に揺れる）
+        if (leftBroken && !rightBroken) {
+            targetBank += 0.24f;
+        } else if (rightBroken && !leftBroken) {
+            targetBank -= 0.24f;
+        } else if (leftBroken && rightBroken) {
+            targetBank += std::sinf(wingInstabilityPhase_) * 0.10f;
+        }
     }
 
-    // レティクル方向を向く機首旋回（レティクルと自機のオフセットに応じたYaw/Pitch）
-    float targetYaw = std::clamp((reticlePosition_.x - logicalPosition_.x) * 0.08f, -maxYawAngle, maxYawAngle);
-    float targetPitch = 0.0f;
-    if (inputY > 0.01f) {
-        if (logicalPosition_.y < playerLimitYMax_) targetPitch = -maxPitchAngle; // 機首上げ
-    } else if (inputY < -0.01f) {
-        if (logicalPosition_.y > playerLimitYMin_) targetPitch = maxPitchAngle;  // 機首下げ
+    // 機体を90度傾けた状態で左右に移動する際の、機体ローカルX軸回転（ピッチ引き起こし・押し下げによる横旋回）
+    // ・LB/RB長押し中は現在の傾き途中の段階でも即座にピッチ角がしっかり入るように targetBank の符号も加味
+    float tiltFactor = std::clamp(currentBank_ / tilt90BankAngle, -1.0f, 1.0f);
+    if (isTiltingLeft_) {
+        tiltFactor = (std::max)(tiltFactor, 0.85f);
+    } else if (isTiltingRight_) {
+        tiltFactor = (std::min)(tiltFactor, -0.85f);
+    }
+    float targetLocalTurnPitch = 0.0f;
+    if (isTiltingLeft_ || isTiltingRight_ || std::abs(tiltFactor) > 0.45f) {
+        // 入力に加えてレティクルと自機の横位置差も反映し、移動中もピッチ角が深く維持されるようにする
+        float turnDriveX = std::clamp(inputX + (reticlePosition_.x - logicalPosition_.x) * 0.08f, -1.0f, 1.0f);
+        targetLocalTurnPitch = turnDriveX * tiltFactor * maxLocalTurnPitch;
     }
 
-    // 滑らかな姿勢追従（揺れのない滑らかな復帰）
-    float bankSpeed = 0.16f * gameSpeed;
-    currentBank_ += (targetBank - currentBank_) * bankSpeed;
+    // レティクルと自機のオフセットおよびスティック入力から、ワールド（カメラ）基準のYaw/Pitch角を算出
+    float offsetX = reticlePosition_.x - logicalPosition_.x;
+    float offsetY = reticlePosition_.y - logicalPosition_.y;
+    // 90度傾いている間はローカルX軸回転が横旋回を担うため、ワールドYawは傾き度合いに応じて自然にブレンド
+    float worldYawScale = 1.0f - 0.75f * std::abs(tiltFactor);
+    float targetYaw = std::clamp((offsetX * 0.065f + inputX * 0.14f) * worldYawScale, -maxYawAngle, maxYawAngle);
+    float targetPitch = std::clamp(-offsetY * 0.065f - inputY * 0.22f, -maxPitchAngle, maxPitchAngle);
+    if (logicalPosition_.y >= playerLimitYMax_ && targetPitch < 0.0f) targetPitch = 0.0f;
+    if (logicalPosition_.y <= playerLimitYMin_ && targetPitch > 0.0f) targetPitch = 0.0f;
 
-    float yawSpeed = 0.14f * gameSpeed;
-    currentYaw_ += (targetYaw - currentYaw_) * yawSpeed;
+    // 90度傾き（ナイフエッジ）へ移行する際は一瞬でパッと90度にならないよう、滑らかで重厚感のある補間速度(0.085f)にする
+    float bankLerp = ((isTiltingLeft_ || isTiltingRight_) ? 0.085f : 0.12f) * wingBankLerpMult * gameSpeed;
+    bankLerp = std::clamp(bankLerp, 0.0f, 1.0f);
+    currentBank_ += (targetBank - currentBank_) * bankLerp;
 
-    float pitchSpeed = 0.15f * gameSpeed;
-    currentPitch_ += (targetPitch - currentPitch_) * pitchSpeed;
+    // ローカルX軸の旋回ピッチの補間
+    float localTurnLerp = std::clamp(0.18f * gameSpeed, 0.0f, 1.0f);
+    currentLocalTurnPitch_ += (targetLocalTurnPitch - currentLocalTurnPitch_) * localTurnLerp;
 
-    // バレルロール（回避）アクション
+    float aimLerp = std::clamp(0.15f * gameSpeed, 0.0f, 1.0f);
+    currentYaw_ += (targetYaw - currentYaw_) * aimLerp;
+    currentPitch_ += (targetPitch - currentPitch_) * aimLerp;
+
+    // 目標とする基本姿勢クォータニオンを構築
+    // 適用順（右から左へ適用）：
+    // 1. qOffset         : モデルの初期向き補正
+    // 2. qLocalTurnPitch : 機体ローカルX軸回転（傾いた状態での機首引き起こしによる素早い横旋回）
+    // 3. qBank           : 機体Z軸バンク角（90度傾き / 通常ロール）
+    // 4. qPitch / qYaw   : カメラ空間での上下・左右の照準向き
+    // 5. qBase           : ベース回転
+    Quaternion qBase           = Quaternion::FromEuler(baseRotation_);
+    Quaternion qOffset         = Quaternion::FromEuler(modelRotOffset_);
+    Quaternion qLocalTurnPitch = Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, currentLocalTurnPitch_);
+    Quaternion qBank           = Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, currentBank_);
+    Quaternion qPitch          = Quaternion::FromAxisAngle({ 1.0f, 0.0f, 0.0f }, currentPitch_);
+    Quaternion qYaw            = Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, currentYaw_);
+
+    Quaternion qLocalPosture = Quaternion::Multiply(qBank, Quaternion::Multiply(qLocalTurnPitch, qOffset));
+    Quaternion targetPostureQuat = Quaternion::Multiply(
+        qBase,
+        Quaternion::Multiply(qYaw, Quaternion::Multiply(qPitch, qLocalPosture))
+    );
+
+    // クォータニオン球面線形補間（Slerp）で現在の基本姿勢を滑らかに更新
+    float slerpT = std::clamp(0.24f * gameSpeed, 0.0f, 1.0f);
+    currentQuat_ = Quaternion::Slerp(currentQuat_, targetPostureQuat, slerpT);
+
+    // バレルロール（回避）アクション時は機体ローカルZ軸回りの回転クォータニオンを合成
     float finalBank = currentBank_;
+    Quaternion finalQuat = currentQuat_;
     if (isRolling_) {
-        float rollAngle = (static_cast<float>(rollTimer_) / rollMaxTime_) * 3.14159265f * 2.0f;
-        finalBank += rollAngle * -rollDirection_;
+        float rollAngle = (static_cast<float>(rollTimer_) / rollMaxTime_) * 3.14159265f * 2.0f * -rollDirection_;
+        finalBank += rollAngle;
+        Quaternion qBarrelRoll = Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, rollAngle);
+        // 現在の機首向きを維持したまま機体自身の前後軸でバレルロール回転
+        finalQuat = Quaternion::Multiply(currentQuat_, qBarrelRoll).Normalized();
     }
+    finalBank_ = finalBank;
 
     // -------------------------------------------------------------
-    // レティクル自体のロール回転を弱める（ほぼ水平を保つ）
+    // レティクル自体のロール回転（クォータニオンで設定）
     // -------------------------------------------------------------
-    float reticleRoll = finalBank * 0.08f; // 最大傾斜50度に対し、レティクルは4度程度に抑制
+    float reticleRoll = finalBank * 0.08f; // 最大傾斜に対してレティクルはわずかに傾けるのみ
     reticle_->SetTranslate(reticlePosition_);
-    reticle_->SetRotation(Vector3(0.0f, 0.0f, reticleRoll));
+    reticle_->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, reticleRoll));
     reticle_->Update();
 
-    if (frontReticle_) {
-        Vector3 frontReticlePos = {
-            logicalPosition_.x + (reticlePosition_.x - logicalPosition_.x) * 0.45f,
-            logicalPosition_.y + (reticlePosition_.y - logicalPosition_.y) * 0.45f,
-            logicalPosition_.z + (reticlePosition_.z - logicalPosition_.z) * 0.45f
-        };
-        frontReticle_->SetTranslate(frontReticlePos);
-        frontReticle_->SetRotation(Vector3(0.0f, 0.0f, reticleRoll * 0.5f));
-        frontReticle_->Update();
-    }
-
-    // スクリーン基準の回転を機体のローカル座標へマッピング
-    float visualPitch = currentPitch_ * std::cos(finalBank) + currentYaw_ * std::sin(finalBank);
-    float visualYaw   = -currentPitch_ * std::sin(finalBank) + currentYaw_ * std::cos(finalBank);
-
     object_->SetScale(playerScale_);
-    object_->SetRotation(Vector3(
-        baseRotation_.x + visualPitch + modelRotOffset_.x,
-        baseRotation_.y + visualYaw   + modelRotOffset_.y,
-        baseRotation_.z + finalBank   + modelRotOffset_.z
-    ));
+    object_->SetRotationQuaternion(finalQuat);
     object_->SetTranslate(Vector3(
         logicalPosition_.x + modelPosOffset_.x, 
         logicalPosition_.y + modelPosOffset_.y, 
         logicalPosition_.z + modelPosOffset_.z
     ));
+    object_->Update();
+
+    // -------------------------------------------------------------
+    // 手前照準（赤丸 / frontReticle_）: 3D自機追従ビルボード（クォータニオンでロール打ち消し）
+    // -------------------------------------------------------------
+    if (frontReticle_) {
+        frontReticle_->SetTranslate(Vector3(0.0f, 0.0f, 8.5f));
+        frontReticle_->SetRotationQuaternion(Quaternion::FromAxisAngle({ 0.0f, 0.0f, 1.0f }, -finalBank));
+        frontReticle_->Update();
+    }
 }
 
 // プレイヤーの攻撃（弾・ミサイル発射）処理
 void Player::Attack(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list<std::unique_ptr<PlayerMissile>>& missiles, const std::list<std::unique_ptr<Enemy>>& enemies, Object3d* parentCamera, float gameSpeed, ArmoredTrainBoss* boss) {
-    if (!input_) return;
+    if (!input_ || !isInputEnabled_) return;
 
-    
-    if (input_->TriggerKey(DIK_R)) {
-        currentWeapon_ = (currentWeapon_ == WeaponType::NORMAL) ? WeaponType::MISSILE : WeaponType::NORMAL;
-    }
+    // 処刑フィニッシャー中（ExecutionMode）は通常弾やサブ武器の発射を完全に抑制
+    if (isExecutionMode_) return;
 
-    
-    if (missileReloadTimer_ > 0.0f) {
-        missileReloadTimer_ -= gameSpeed;
-    }
-
-    if (attackTimer_ > 0.0f) {
-        attackTimer_ -= gameSpeed;
-    }
-
-    
-    if (currentWeapon_ == WeaponType::MISSILE) {
-        lockOnAnimTimer_ += 0.1f * gameSpeed; 
-        if (lockOnDelayTimer_ > 0.0f) {
-            lockOnDelayTimer_ -= gameSpeed;
-        }
-
-        if (input_->PushKey(DIK_SPACE) && missileReloadTimer_ <= 0.0f) {
-            const Matrix4x4& mat = object_->GetmatWorld();
-            Vector3 playerPos = { mat.m[3][0], mat.m[3][1], mat.m[3][2] };
-            
-            // 1. 通常敵のロックオン探索
-            for (const auto& enemy : enemies) {
-                if (enemy->IsDead()) continue;
-                
-                auto it = std::find_if(multiLockedEnemies_.begin(), multiLockedEnemies_.end(),
-                    [&](const LockOnTarget& target) { return target.enemy == enemy.get(); });
-                if (it != multiLockedEnemies_.end()) {
-                    continue;
-                }
-
-                if (multiLockedEnemies_.size() >= static_cast<size_t>(maxMissiles_)) {
-                    break;
-                }
-
-                Vector3 ePos = enemy->GetColliderCenter();
-                float distSq = (ePos.x - playerPos.x) * (ePos.x - playerPos.x) + 
-                               (ePos.y - playerPos.y) * (ePos.y - playerPos.y) + 
-                               (ePos.z - playerPos.z) * (ePos.z - playerPos.z);
-                
-                if (distSq < (lockOnMaxDistance_ * lockOnMaxDistance_) && ePos.z > playerPos.z) { 
-                    if (lockOnDelayTimer_ <= 0.0f) {
-                        multiLockedEnemies_.push_back({ enemy.get(), nullptr, -1, 0.0f });
-                        lockOnDelayTimer_ = lockOnInterval_; 
-                        break; 
-                    }
-                }
-            }
-
-            // 2. 装甲列車ボスの部位（各車両）のロックオン探索
-            if (boss && boss->IsActive() && !boss->IsDefeated()) {
-                const auto& carriages = boss->GetCarriages();
-                for (int i = 0; i < static_cast<int>(carriages.size()); ++i) {
-                    if (boss->IsCarriageDestroyed(i)) continue;
-
-                    // 既にこの車両部位をロックオン済みかチェック
-                    auto it = std::find_if(multiLockedEnemies_.begin(), multiLockedEnemies_.end(),
-                        [&](const LockOnTarget& target) { return target.boss == boss && target.carriageIndex == i; });
-                    if (it != multiLockedEnemies_.end()) {
-                        continue;
-                    }
-
-                    if (multiLockedEnemies_.size() >= static_cast<size_t>(maxMissiles_)) {
-                        break;
-                    }
-
-                    Vector3 carPos = boss->GetCarriagePosition(i);
-                    float distSq = (carPos.x - playerPos.x) * (carPos.x - playerPos.x) + 
-                                   (carPos.y - playerPos.y) * (carPos.y - playerPos.y) + 
-                                   (carPos.z - playerPos.z) * (carPos.z - playerPos.z);
-
-                    // 射程内、かつ自機の前方にある車両をロック
-                    if (distSq < (lockOnMaxDistance_ * lockOnMaxDistance_) && carPos.z > (playerPos.z - 20.0f)) {
-                        if (lockOnDelayTimer_ <= 0.0f) {
-                            multiLockedEnemies_.push_back({ nullptr, boss, i, 0.0f });
-                            lockOnDelayTimer_ = lockOnInterval_;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        
-        for (int i = 0; i < MAX_MISSILES; ++i) {
-            bool isValidTarget = false;
-            Vector3 targetPos = { 0, 0, 0 };
-            if (i < static_cast<int>(multiLockedEnemies_.size())) {
-                const auto& t = multiLockedEnemies_[i];
-                if (t.boss) {
-                    if (!t.boss->IsDefeated() && !t.boss->IsCarriageDestroyed(t.carriageIndex)) {
-                        isValidTarget = true;
-                        targetPos = t.boss->GetCarriagePosition(t.carriageIndex);
-                    }
-                } else if (t.enemy) {
-                    if (!t.enemy->IsDead()) {
-                        isValidTarget = true;
-                        targetPos = t.enemy->GetColliderCenter();
-                    }
-                }
-            }
-
-            if (isValidTarget) {
-                multiLockedEnemies_[i].lockedTime += gameSpeed;
-                float lockTime = multiLockedEnemies_[i].lockedTime;
-                bool isLockCompleted = lockTime >= lockOnCompleteTime_; 
-
-                const Matrix4x4& mat = object_->GetmatWorld();
-                Vector3 pPos = { mat.m[3][0], mat.m[3][1], mat.m[3][2] };
-                float dz = targetPos.z - pPos.z;
-                float baseScale = 2.0f + (std::max)(0.0f, dz) * 0.02f;
-                float scale = baseScale + (baseScale * 0.15f) * std::sinf(lockOnAnimTimer_ * 2.0f);
-                lockOnReticles_[i]->SetScale({scale, scale, scale});
-                lockOnReticles_[i]->SetTranslate(targetPos);
-                
-                if (!isLockCompleted) {
-                    float duration = (std::max)(1.0f, lockOnCompleteTime_);
-                    float rotationAngle = (lockTime / duration) * 6.2831853f; 
-                    lockOnReticles_[i]->SetRotation({0.0f, 0.0f, rotationAngle});
-                } else {
-                    lockOnReticles_[i]->SetRotation({0.0f, 0.0f, 0.0f}); 
-                }
-            } else {
-                lockOnReticles_[i]->SetScale({0.001f, 0.001f, 0.001f});
-            }
-        }
-
-        
-        if (!input_->PushKey(DIK_SPACE) && !multiLockedEnemies_.empty() && missileReloadTimer_ <= 0.0f) {
-            bool hasLaunched = false;
-            for (size_t i = 0; i < multiLockedEnemies_.size(); ++i) {
-                const auto& t = multiLockedEnemies_[i];
-                bool isDead = false;
-                if (t.boss) {
-                    isDead = t.boss->IsDefeated() || t.boss->IsCarriageDestroyed(t.carriageIndex);
-                } else if (t.enemy) {
-                    isDead = t.enemy->IsDead();
-                } else {
-                    isDead = true;
-                }
-                if (isDead) continue;
-                
-                const Matrix4x4& mountedMat = mountedMissiles_[i]->GetmatWorld();
-                Vector3 spawnPos = { mountedMat.m[3][0], mountedMat.m[3][1], mountedMat.m[3][2] };
-                Vector3 spawnRot = object_->GetRotation(); 
-                
-                auto newMissile = std::make_unique<PlayerMissile>();
-                newMissile->Initialize(object3dCommon_, spawnPos, spawnRot, {0,0,0}, parentCamera, t.enemy, t.boss, t.carriageIndex);
-                missiles.push_back(std::move(newMissile));
-                hasLaunched = true;
-
-                lockOnReticles_[i]->SetScale({0.001f, 0.001f, 0.001f});
-            }
-
-            if (hasLaunched) {
-                SoundManager::GetInstance()->PlaySE("launcher.mp3", 0.9f);
-            }
-            
-            multiLockedEnemies_.clear();
-            missileReloadTimer_ = missileReloadTime_;
-            attackTimer_ = attackInterval_;
-        }
-        
-        multiLockedEnemies_.erase(
-            std::remove_if(multiLockedEnemies_.begin(), multiLockedEnemies_.end(),
-                [](const LockOnTarget& t) {
-                    if (t.boss) {
-                        return t.boss->IsDefeated() || t.boss->IsCarriageDestroyed(t.carriageIndex);
-                    }
-                    return t.enemy ? t.enemy->IsDead() : true;
-                }),
-            multiLockedEnemies_.end()
-        );
-    } 
-    
-    else if (attackTimer_ <= 0.0f && (input_->PushKey(DIK_SPACE))) {
-        attackTimer_ = attackInterval_; 
-        
-        const Matrix4x4& mat = object_->GetmatWorld();
-        Vector3 playerPos = { mat.m[3][0], mat.m[3][1], mat.m[3][2] };
-        
-        Vector3 targetPos = GetReticleWorldPosition();
-        
-        if (assistTarget_ && !assistTarget_->IsDead()) {
-            targetPos = assistTarget_->GetColliderCenter();
-        }
-        
-        Vector3 direction = {
-            targetPos.x - playerPos.x,
-            targetPos.y - playerPos.y,
-            targetPos.z - playerPos.z
-        };
-        
-        float length = std::sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
-        if (length > 0.0f) {
-            direction.x /= length;
-            direction.y /= length;
-            direction.z /= length;
-        }
-        
-        Vector3 velocity = {
-            direction.x * bulletSpeed_,
-            direction.y * bulletSpeed_,
-            direction.z * bulletSpeed_
-        };
-
-        if (isDoubleShot_) {
-            // 2連装: プレイヤーの機体の姿勢（右方向ベクトル）に合わせて左右から発射
-            Vector3 rightDir = { mat.m[0][0], mat.m[0][1], mat.m[0][2] };
-            float offsetAmount = 2.0f;
-            Vector3 rightOffset = { playerPos.x + rightDir.x * offsetAmount, playerPos.y + rightDir.y * offsetAmount, playerPos.z + rightDir.z * offsetAmount };
-            Vector3 leftOffset = { playerPos.x - rightDir.x * offsetAmount, playerPos.y - rightDir.y * offsetAmount, playerPos.z - rightDir.z * offsetAmount };
-
-            std::unique_ptr<PlayerBullet> rightBullet = std::make_unique<PlayerBullet>();
-            rightBullet->Initialize(object3dCommon_, rightOffset, velocity, parentCamera, isLockOn_ ? lockOnTargetEnemy_ : nullptr);
-            bullets.push_back(std::move(rightBullet));
-
-            std::unique_ptr<PlayerBullet> leftBullet = std::make_unique<PlayerBullet>();
-            leftBullet->Initialize(object3dCommon_, leftOffset, velocity, parentCamera, isLockOn_ ? lockOnTargetEnemy_ : nullptr);
-            bullets.push_back(std::move(leftBullet));
-        } else {
-            // 通常の1発発射
-            std::unique_ptr<PlayerBullet> newBullet = std::make_unique<PlayerBullet>();
-            newBullet->Initialize(object3dCommon_, playerPos, velocity, parentCamera, isLockOn_ ? lockOnTargetEnemy_ : nullptr);
-            bullets.push_back(std::move(newBullet));
-        }
-
-        // 通常ショットSE再生
-        SoundManager::GetInstance()->PlaySE("player_shot.mp3", 0.7f);
-    }
+    // 武器管理システム（メモリシステム）に攻撃処理を委譲
+    weaponManager_.Attack(input_, bullets, missiles, enemies, boss, parentCamera, gameSpeed);
 }
 
 void Player::LoadSettings(const std::string& filepath) {
-    std::ifstream file(filepath);
-    if (file.is_open()) {
-        nlohmann::json j;
-        file >> j;
-        if (j.contains("speed")) speed_ = j["speed"];
-        if (j.contains("reticleSpeed")) reticleSpeed_ = j["reticleSpeed"];
-        if (j.contains("moveLimitX")) moveLimitX_ = j["moveLimitX"];
-        if (j.contains("moveLimitY")) moveLimitY_ = j["moveLimitY"];
-        if (j.contains("attackInterval")) attackInterval_ = j["attackInterval"];
-        if (j.contains("rollMaxTime")) rollMaxTime_ = j["rollMaxTime"];
-        if (j.contains("playerLimitX")) { playerLimitX_ = j["playerLimitX"]; targetLimitX_ = playerLimitX_; }
-        if (j.contains("playerLimitYMin")) { playerLimitYMin_ = j["playerLimitYMin"]; targetLimitYMin_ = playerLimitYMin_; }
-        if (j.contains("playerLimitYMax")) { playerLimitYMax_ = j["playerLimitYMax"]; targetLimitYMax_ = playerLimitYMax_; }
-        if (j.contains("followSpeed")) followSpeed_ = j["followSpeed"];
-        if (j.contains("bulletSpeed")) bulletSpeed_ = j["bulletSpeed"];
-        if (j.contains("modelName")) modelName_ = j["modelName"];
-        if (j.contains("reflection")) reflection_ = j["reflection"];
-        if (j.contains("playerScale")) {
-            playerScale_ = { j["playerScale"][0], j["playerScale"][1], j["playerScale"][2] };
-        }
-        if (j.contains("colliderSize")) {
-            colliderSize_ = { j["colliderSize"][0], j["colliderSize"][1], j["colliderSize"][2] };
-            if (colliderObject_) {
-                colliderObject_->SetScale(colliderSize_);
-            }
-        }
-        if (j.contains("hp")) {
-            hp_ = j["hp"];
-        }
-        if (j.contains("maxHp")) {
-            maxHp_ = j["maxHp"];
-        }
-        if (j.contains("color")) {
-            auto c = j["color"];
-            if (c.is_array() && c.size() == 4) {
-                color_ = { c[0], c[1], c[2], c[3] };
-            }
-        }
-        if (j.contains("modelPosOffset")) {
-            auto arr = j["modelPosOffset"];
-            if (arr.is_array() && arr.size() == 3) modelPosOffset_ = { arr[0], arr[1], arr[2] };
-        }
-        if (j.contains("modelRotOffset")) {
-            auto arr = j["modelRotOffset"];
-            if (arr.is_array() && arr.size() == 3) modelRotOffset_ = { arr[0], arr[1], arr[2] };
-        }
-        if (j.contains("terrainKnockbackPower")) terrainKnockbackPower_ = j["terrainKnockbackPower"];
-        if (j.contains("terrainPushMargin")) terrainPushMargin_ = j["terrainPushMargin"];
-        if (j.contains("terrainCollisionRadius")) terrainCollisionRadius_ = j["terrainCollisionRadius"];
-        if (j.contains("lockOnCompleteTime")) lockOnCompleteTime_ = j["lockOnCompleteTime"];
-        if (j.contains("lockOnInterval")) lockOnInterval_ = j["lockOnInterval"];
-        if (j.contains("missileReloadTime")) missileReloadTime_ = j["missileReloadTime"];
-        if (j.contains("lockOnMaxDistance")) lockOnMaxDistance_ = j["lockOnMaxDistance"];
-        file.close();
-        
-        if (object_) {
-            object_->SetModel(modelName_);
-            object_->SetColor(color_);
-            object_->SetEnvironmentCoefficient(reflection_ ? 1.0f : 0.0f);
-            if (accessory_) {
-                accessory_->SetParent(object_.get());
-            }
-        }
-    }
+    PlayerSettings::Load(*this, filepath);
 }
 
 void Player::SaveSettings(const std::string& filepath) {
-    nlohmann::json j;
-    j["speed"] = speed_;
-    j["reticleSpeed"] = reticleSpeed_;
-    j["moveLimitX"] = moveLimitX_;
-    j["moveLimitY"] = moveLimitY_;
-    j["attackInterval"] = attackInterval_;
-    j["rollMaxTime"] = rollMaxTime_;
-    j["playerLimitX"] = playerLimitX_;
-    j["playerLimitYMin"] = playerLimitYMin_;
-    j["playerLimitYMax"] = playerLimitYMax_;
-    j["followSpeed"] = followSpeed_;
-    j["bulletSpeed"] = bulletSpeed_;
-    j["modelName"] = modelName_;
-    j["reflection"] = reflection_;
-    j["color"] = { color_.x, color_.y, color_.z, color_.w };
-    j["modelPosOffset"] = { modelPosOffset_.x, modelPosOffset_.y, modelPosOffset_.z };
-    j["modelRotOffset"] = { modelRotOffset_.x, modelRotOffset_.y, modelRotOffset_.z };
-    j["playerScale"] = { playerScale_.x, playerScale_.y, playerScale_.z };
-    j["colliderSize"] = { colliderSize_.x, colliderSize_.y, colliderSize_.z };
-    j["hp"] = hp_;
-    j["maxHp"] = maxHp_;
-    j["terrainKnockbackPower"] = terrainKnockbackPower_;
-    j["terrainPushMargin"] = terrainPushMargin_;
-    j["terrainCollisionRadius"] = terrainCollisionRadius_;
-    j["lockOnCompleteTime"] = lockOnCompleteTime_;
-    j["lockOnInterval"] = lockOnInterval_;
-    j["missileReloadTime"] = missileReloadTime_;
-    j["lockOnMaxDistance"] = lockOnMaxDistance_;
-
-    std::filesystem::path p(filepath);
-    if (p.has_parent_path()) {
-        std::filesystem::create_directories(p.parent_path());
-    }
-
-    std::ofstream file(filepath);
-    if (file.is_open()) {
-        file << j.dump(4);
-        file.close();
-    }
+    PlayerSettings::Save(*this, filepath);
 }
 
 // プレイヤー関連のUI描画処理
 void Player::DrawUI() {
+    if (!isExecutionMode_) {
+        weaponManager_.DrawUI();
+    }
 #ifdef USE_IMGUI
     ImGui::Begin("Player Editor");
     DrawImGuiContent();
@@ -993,157 +1125,10 @@ void Player::DrawUI() {
 }
 
 void Player::DrawImGuiContent() {
-#ifdef USE_IMGUI
-    // デバッグ・チート機能
-    if (ImGui::CollapsingHeader("Debug & Cheats", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::Checkbox("ゴッドモード (無敵 / God Mode)", &isGodMode_);
-        ImGui::SameLine();
-        if (ImGui::Button("HP 全快 (Heal Full)")) {
-            hp_ = maxHp_;
-            isDead_ = false;
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("即死 (Instant Kill)")) {
-            hp_ = 0;
-            isDead_ = true;
-        }
-
-        ImGui::DragInt("HP", &hp_, 10, 0, 10000);
-        ImGui::DragInt("Max HP", &maxHp_, 10, 1, 10000);
-        ImGui::Checkbox("ダブルショット (Double Shot)", &isDoubleShot_);
-    }
-
-    // 移動・可動域設定
-    if (ImGui::CollapsingHeader("Movement & Range Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::SliderFloat("左右制限 X (Player Limit X)", &playerLimitX_, 5.0f, 50.0f, "%.1f");
-        moveLimitX_ = playerLimitX_;
-        targetLimitX_ = playerLimitX_;
-
-        ImGui::SliderFloat("下限 Y (Player Limit Y Min)", &playerLimitYMin_, -20.0f, 0.0f, "%.1f");
-        ImGui::SliderFloat("上限 Y (Player Limit Y Max)", &playerLimitYMax_, 0.0f, 30.0f, "%.1f");
-        targetLimitYMin_ = playerLimitYMin_;
-        targetLimitYMax_ = playerLimitYMax_;
-
-        ImGui::Separator();
-        ImGui::SliderFloat("移動速度 (Speed)", &speed_, 0.05f, 2.0f, "%.2f");
-        ImGui::SliderFloat("照準速度 (Reticle Speed)", &reticleSpeed_, 0.1f, 3.0f, "%.2f");
-        ImGui::SliderFloat("追従速度 (Follow Speed)", &followSpeed_, 0.01f, 0.5f, "%.3f");
-        ImGui::SliderFloat("ロール時間 (Roll Max Time)", &rollMaxTime_, 5.0f, 60.0f, "%.0f frames");
-
-        ImGui::Separator();
-        ImGui::Text("ブーストゲージ設定 (Boost Settings)");
-        char boostOverlay[64];
-        if (isBoostOverheated_) snprintf(boostOverlay, sizeof(boostOverlay), "OVERHEAT! (%.0f%%)", GetBoostRatio() * 100.0f);
-        else if (isBoosting_) snprintf(boostOverlay, sizeof(boostOverlay), "BOOSTING (%.0f%%)", GetBoostRatio() * 100.0f);
-        else snprintf(boostOverlay, sizeof(boostOverlay), "%.0f / %.0f (%.0f%%)", boostEnergy_, maxBoostEnergy_, GetBoostRatio() * 100.0f);
-        ImGui::ProgressBar(GetBoostRatio(), ImVec2(-1, 18), boostOverlay);
-        ImGui::SliderFloat("最大ブースト量 (Max Boost)", &maxBoostEnergy_, 50.0f, 300.0f, "%.0f");
-        ImGui::SliderFloat("消費速度 (Consume Rate)", &boostConsumeRate_, 0.1f, 2.0f, "%.2f /frame");
-        ImGui::SliderFloat("回復速度 (Recover Rate)", &boostRecoverRate_, 0.05f, 1.5f, "%.2f /frame");
-        if (ImGui::Button("ブースト全快 (Refill Boost)")) {
-            ResetBoost();
-        }
-
-        ImGui::Separator();
-        ImGui::Text("地形衝突パラメータ");
-        ImGui::SliderFloat("ノックバック力", &terrainKnockbackPower_, 0.0f, 2.0f, "%.2f");
-        ImGui::SliderFloat("めり込み押し戻しマージン", &terrainPushMargin_, 0.01f, 0.5f, "%.2f");
-        ImGui::SliderFloat("衝突判定半径", &terrainCollisionRadius_, 0.1f, 3.0f, "%.2f");
-    }
-
-    // 攻撃・戦闘設定
-    if (ImGui::CollapsingHeader("Combat Settings")) {
-        ImGui::SliderFloat("攻撃間隔 (Attack Interval)", &attackInterval_, 1.0f, 60.0f, "%.0f frames");
-        ImGui::SliderFloat("弾速 (Bullet Speed)", &bulletSpeed_, 0.5f, 10.0f, "%.1f");
-    }
-
-    // ロックオン弾（ミサイル）設定
-    if (ImGui::CollapsingHeader("ロックオン弾設定 (Lock-On / Missile Settings)", ImGuiTreeNodeFlags_DefaultOpen)) {
-        ImGui::SliderFloat("ロックオン完了時間 (Lock Time)", &lockOnCompleteTime_, 1.0f, 120.0f, "%.0f frames");
-        ImGui::TextDisabled("  ※約 %.2f 秒 (捕捉から照準完了までの時間)", lockOnCompleteTime_ / 60.0f);
-
-        ImGui::SliderFloat("連続ロックオン間隔 (Lock Interval)", &lockOnInterval_, 5.0f, 180.0f, "%.0f frames");
-        ImGui::TextDisabled("  ※約 %.2f 秒 (次の敵をロックするまでの間隔)", lockOnInterval_ / 60.0f);
-
-        ImGui::SliderFloat("ミサイルリロード時間 (Reload Time)", &missileReloadTime_, 10.0f, 300.0f, "%.0f frames");
-        ImGui::TextDisabled("  ※約 %.2f 秒 (全弾発射後の再装填時間)", missileReloadTime_ / 60.0f);
-
-        ImGui::SliderFloat("ロックオン最大射程 (Max Distance)", &lockOnMaxDistance_, 50.0f, 800.0f, "%.0f m");
-
-        ImGui::Spacing();
-        if (ImGui::Button("ロックオン設定をJSONに保存 (Save Settings)", ImVec2(-1, 28))) {
-            SaveSettings("resources/json/player/player_settings.json");
-        }
-    }
-
-    // モデル・外観設定
-    if (ImGui::CollapsingHeader("Model & Visual Settings")) {
-        const char* models[] = { "cube.obj", "player.obj", "monsterBall.obj", "suzanne.obj" };
-        int currentModel = 0;
-        for (int i = 0; i < 4; ++i) {
-            if (modelName_ == models[i]) {
-                currentModel = i;
-                break;
-            }
-        }
-        if (ImGui::Combo("Model", &currentModel, models, 4)) {
-            modelName_ = models[currentModel];
-            if (object_) {
-                object_->SetModel(modelName_);
-                object_->SetColor(color_);
-                object_->SetEnvironmentTextureIndex(skyboxTexIndex_);
-                object_->SetEnvironmentCoefficient(reflection_ ? 1.0f : 0.0f);
-                if (accessory_) {
-                    accessory_->SetParent(object_.get());
-                }
-            }
-        }
-        
-        float col[4] = { color_.x, color_.y, color_.z, color_.w };
-        if (ImGui::ColorEdit4("Color", col)) {
-            color_ = { col[0], col[1], col[2], col[3] };
-            if (object_) {
-                object_->SetColor(color_);
-            }
-        }
-        
-        if (ImGui::Checkbox("Reflection", &reflection_)) {
-            if (object_) {
-                object_->SetEnvironmentCoefficient(reflection_ ? 1.0f : 0.0f);
-            }
-        }
-        
-        ImGui::Separator();
-        float posOffset[3] = { modelPosOffset_.x, modelPosOffset_.y, modelPosOffset_.z };
-        if (ImGui::DragFloat3("Position Offset", posOffset, 0.1f)) {
-            modelPosOffset_ = { posOffset[0], posOffset[1], posOffset[2] };
-        }
-        float rotOffset[3] = { modelRotOffset_.x, modelRotOffset_.y, modelRotOffset_.z };
-        if (ImGui::DragFloat3("Rotation Offset", rotOffset, 0.05f)) {
-            modelRotOffset_ = { rotOffset[0], rotOffset[1], rotOffset[2] };
-        }
-        if (ImGui::DragFloat3("Player Scale", &playerScale_.x, 0.01f)) {
-            if (object_) object_->SetScale(playerScale_);
-        }
-        if (ImGui::DragFloat3("Collider Size", &colliderSize_.x, 0.1f)) {
-            if (colliderObject_) colliderObject_->SetScale(colliderSize_);
-        }
-    }
-    
-    ImGui::Spacing();
-    ImGui::Separator();
-    if (ImGui::Button("設定をJSONに保存 (Save Settings)", ImVec2(200, 32))) {
-        SaveSettings("resources/json/player/player_settings.json");
-    }
-    ImGui::SameLine();
-    if (ImGui::Button("JSONから再読込 (Reload Settings)", ImVec2(200, 32))) {
-        LoadSettings("resources/json/player/player_settings.json");
-    }
-#endif
+    PlayerSettings::DrawImGui(*this);
 }
-
 bool Player::IsBanking() const {
-    return std::abs(currentBank_) > 0.65f || isRolling_ || std::abs(currentPitch_) > 0.35f;
+    return std::abs(currentBank_) > 0.45f || isRolling_ || std::abs(currentPitch_) > 0.25f;
 }
 
 Vector3 Player::GetLeftWingPosition() const {

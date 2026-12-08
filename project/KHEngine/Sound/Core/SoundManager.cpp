@@ -48,13 +48,6 @@ void SoundManager::Finalize()
 
 	StopBGM();
 	StopAllSE();
-	soundCache_.clear();
-
-	HRESULT result;
-
-	// Media Foundationの終了処理
-	result = MFShutdown();
-	assert(SUCCEEDED(result));
 
 	// マスターボイスの破棄（xAudio2が有効な場合のみ）
 	if (masteringVoice && xAudio2)
@@ -68,6 +61,13 @@ void SoundManager::Finalize()
 		xAudio2->CommitChanges(0); // 0は全ての変更を即時反映
 		xAudio2->StopEngine();     // エンジン停止で内部スレッド終了を待つ
 	}
+
+	// オーディオエンジンの完全停止後にサウンドバッファを安全に解放
+	soundCache_.clear();
+
+	// Media Foundationの終了処理
+	HRESULT result = MFShutdown();
+	assert(SUCCEEDED(result));
 
 	// XAudio2の解放
 	xAudio2.Reset();
@@ -167,6 +167,8 @@ SoundManager::SoundData SoundManager::SoundLoadWave(const char* filename)
 
 SoundManager::SoundData SoundManager::SoundLoadFile(const std::string& filename)
 {
+	SoundData soundData = {};
+
 	// 論理名を実パスに解決（例: "bgm.mp3" -> "resources/audio/bgm.mp3"）
 	std::string resolved = ResourceLocator::Resolve(filename, ResourceLocator::AssetType::Audio);
 	if (resolved.empty())
@@ -182,7 +184,13 @@ SoundManager::SoundData SoundManager::SoundLoadFile(const std::string& filename)
 	// SourceReaderの作成
 	Microsoft::WRL::ComPtr<IMFSourceReader> pReader;
 	result = MFCreateSourceReaderFromURL(wfilename.c_str(), nullptr, &pReader);
-	assert(SUCCEEDED(result));
+	if (FAILED(result) || !pReader)
+	{
+		char msg[256];
+		snprintf(msg, sizeof(msg), "[SoundManager] Failed to load audio file: %s (HRESULT: 0x%08X)\n", filename.c_str(), static_cast<unsigned int>(result));
+		OutputDebugStringA(msg);
+		return soundData;
+	}
 
 	// PCM形式にフォーマット指定する
 	Microsoft::WRL::ComPtr<IMFMediaType> pPCMType;
@@ -201,7 +209,6 @@ SoundManager::SoundData SoundManager::SoundLoadFile(const std::string& filename)
 	MFCreateWaveFormatExFromMFMediaType(pCurrentType.Get(), &waveFormat, nullptr);
 
 	// コンテナに格納する音声データ
-	SoundData soundData = {};
 	if (waveFormat)
 	{
 		soundData.wfex = *waveFormat;

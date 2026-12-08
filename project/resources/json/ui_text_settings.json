@@ -13,6 +13,7 @@
                 "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": true,
+                "hasUnderline": false,
                 "id": "ClearTitle",
                 "isVisible": true,
                 "outlineColor": [
@@ -34,7 +35,16 @@
                     3.0,
                     3.0
                 ],
-                "text": "MISSION COMPLETE"
+                "text": "MISSION COMPLETE",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -48,6 +58,7 @@
                 "fontType": 3,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "ClearReturn",
                 "isVisible": true,
                 "outlineColor": [
@@ -69,7 +80,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "PRESS SPACE TO RETURN TO TITLE"
+                "text": "PRESS SPACE TO RETURN TO TITLE",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             }
         ],
         "GAMEOVER": [
@@ -85,6 +105,7 @@
                 "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": true,
+                "hasUnderline": true,
                 "id": "GameOverTitle",
                 "isVisible": true,
                 "outlineColor": [
@@ -106,7 +127,16 @@
                     3.0,
                     3.0
                 ],
-                "text": "GAME OVER"
+                "text": "GAME OVER",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -120,6 +150,7 @@
                 "fontType": 3,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "GameOverRetry",
                 "isVisible": true,
                 "outlineColor": [
@@ -141,7 +172,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "PRESS SPACE TO RETRY"
+                "text": "PRESS SPACE TO RETRY",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             }
         ],
         "GAMEPLAY": [
@@ -155,8 +195,9 @@
                 ],
                 "fontSize": 50.0,
                 "fontType": 2,
-                "hasOutline": true,
+                "hasOutline": false,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "Score",
                 "isVisible": true,
                 "outlineColor": [
@@ -178,20 +219,30 @@
                     2.0,
                     2.0
                 ],
-                "text": ""
+                "text": "",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 0,
                 "color": [
-                    0.20000000298023224,
+                    0.4000000059604645,
                     0.8999999761581421,
                     1.0,
                     1.0
                 ],
                 "fontSize": 40.0,
-                "fontType": 3,
+                "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "LockOn",
                 "isVisible": true,
                 "outlineColor": [
@@ -213,7 +264,16 @@
                     2.0,
                     2.0
                 ],
-                "text": ""
+                "text": "",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 0,
@@ -227,6 +287,7 @@
                 "fontType": 1,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "PlayerHP",
                 "isVisible": false,
                 "outlineColor": [
@@ -248,7 +309,16 @@
                     2.0,
                     2.0
                 ],
-                "text": ""
+                "text": "",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -262,6 +332,7 @@
                 "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": true,
+                "hasUnderline": false,
                 "id": "MissionAlert",
                 "isVisible": false,
                 "outlineColor": [
@@ -283,7 +354,16 @@
                     3.0,
                     3.0
                 ],
-                "text": "敵部隊ヲ殲滅セヨ"
+                "text": "敵部隊ヲ殲滅セヨ",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 0,
@@ -297,6 +377,7 @@
                 "fontType": 1,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "operetion",
                 "isVisible": true,
                 "outlineColor": [
@@ -318,7 +399,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "WASD/移動　Spase/射撃　R/武器切り替え　Q,E/回避　Shift/ブースト"
+                "text": "WASD/移動　Space/射撃　R/武器を捨てる　Q,E/回避　Shift/ブースト",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -328,10 +418,11 @@
                     0.30000001192092896,
                     1.0
                 ],
-                "fontSize": 42.0,
+                "fontSize": 52.0,
                 "fontType": 2,
-                "hasOutline": true,
+                "hasOutline": false,
                 "hasShadow": true,
+                "hasUnderline": false,
                 "id": "CutsceneReady",
                 "isVisible": false,
                 "outlineColor": [
@@ -353,7 +444,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "READY..."
+                "text": "READY...",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -365,8 +465,9 @@
                 ],
                 "fontSize": 56.0,
                 "fontType": 2,
-                "hasOutline": true,
+                "hasOutline": false,
                 "hasShadow": true,
+                "hasUnderline": false,
                 "id": "CutsceneMissionStart",
                 "isVisible": false,
                 "outlineColor": [
@@ -388,20 +489,30 @@
                     3.0,
                     3.0
                 ],
-                "text": "MISSION START!"
+                "text": "MISSION START!",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
                 "color": [
-                    0.9200000166893005,
-                    0.11999999731779099,
-                    0.18000000715255737,
+                    1.0,
+                    0.0,
+                    0.07500028610229492,
                     1.0
                 ],
-                "fontSize": 70.0,
+                "fontSize": 71.5999984741211,
                 "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": true,
+                "hasUnderline": true,
                 "id": "GameOverTitle",
                 "isVisible": false,
                 "outlineColor": [
@@ -410,9 +521,9 @@
                     0.0,
                     1.0
                 ],
-                "outlineThickness": 3.0,
-                "posX": 640.0,
-                "posY": 275.0,
+                "outlineThickness": 2.9000000953674316,
+                "posX": 650.0,
+                "posY": 290.0,
                 "shadowColor": [
                     0.0,
                     0.0,
@@ -423,7 +534,16 @@
                     3.0,
                     3.0
                 ],
-                "text": "GAME OVER"
+                "text": "GAME OVER",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 65.0,
+                "underlineThickness": 3.0,
+                "underlineWidth": 337.6000061035156
             },
             {
                 "align": 1,
@@ -437,6 +557,7 @@
                 "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": true,
+                "hasUnderline": false,
                 "id": "GameOverRetry",
                 "isVisible": false,
                 "outlineColor": [
@@ -458,7 +579,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "RETRY MISSION"
+                "text": "RETRY MISSION",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -472,6 +602,7 @@
                 "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "GameOverTitleNav",
                 "isVisible": false,
                 "outlineColor": [
@@ -493,7 +624,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "RETURN TO TITLE"
+                "text": "RETURN TO TITLE",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -504,9 +644,10 @@
                     1.0
                 ],
                 "fontSize": 56.0,
-                "fontType": 1,
+                "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "ClearTitle",
                 "isVisible": false,
                 "outlineColor": [
@@ -528,7 +669,16 @@
                     3.0,
                     3.0
                 ],
-                "text": "任務完了"
+                "text": "任務完了",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -539,9 +689,10 @@
                     1.0
                 ],
                 "fontSize": 34.0,
-                "fontType": 3,
+                "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "ClearScore",
                 "isVisible": false,
                 "outlineColor": [
@@ -563,7 +714,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "SCORE: 000000"
+                "text": "SCORE: 000000",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
@@ -577,6 +737,7 @@
                 "fontType": 2,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "ClearReturn",
                 "isVisible": false,
                 "outlineColor": [
@@ -598,7 +759,421 @@
                     2.0,
                     2.0
                 ],
-                "text": "PRESS SPACE TO RETURN TO TITLE"
+                "text": "PRESS SPACE TO RETURN TO TITLE",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 0,
+                "color": [
+                    1.0,
+                    0.3499999940395355,
+                    0.3100000023841858,
+                    1.0
+                ],
+                "fontSize": 26.399999618530273,
+                "fontType": 2,
+                "hasOutline": true,
+                "hasShadow": true,
+                "hasUnderline": false,
+                "id": "BossTitle",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 427.0,
+                "posY": 4.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.800000011920929
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "BOSS: ARMORED TRAIN \"BEHEMOTH\"",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.0,
+                    0.9200000166893005,
+                    0.8399999737739563,
+                    1.0
+                ],
+                "fontSize": 31.5,
+                "fontType": 2,
+                "hasOutline": false,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "BossTimer",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.200000047683716,
+                "posX": 635.0,
+                "posY": 95.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.8500000238418579
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "TIME LIMIT",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    1.0,
+                    0.15000000596046448,
+                    0.15000000596046448,
+                    1.0
+                ],
+                "fontSize": 58.0,
+                "fontType": 2,
+                "hasOutline": false,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "BossWarningTitle",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 3.0,
+                "posX": 640.0,
+                "posY": 280.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.8500000238418579
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "WARNING",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    1.0,
+                    0.9399999976158142,
+                    0.9399999976158142,
+                    1.0
+                ],
+                "fontSize": 48.0,
+                "fontType": 2,
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "BossWarningSub",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 656.0,
+                "posY": 350.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "制限時間以内にボスを倒せ！！",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    1.0,
+                    0.11999999731779099,
+                    0.11999999731779099,
+                    1.0
+                ],
+                "fontSize": 68.0,
+                "fontType": 2,
+                "hasOutline": true,
+                "hasShadow": true,
+                "hasUnderline": false,
+                "id": "BossTimeOverTitle",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 3.0,
+                "posX": 640.0,
+                "posY": 270.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.8999999761581421
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "TIME OVER",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    1.0,
+                    0.8600000143051147,
+                    0.20000000298023224,
+                    1.0
+                ],
+                "fontSize": 50.0,
+                "fontType": 2,
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "BossTimeOverSub",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 640.0,
+                "posY": 350.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "CRITICAL ANNIHILATION ATTACK INCOMING",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    1.0,
+                    0.8399999737739563,
+                    0.0,
+                    1.0
+                ],
+                "fontSize": 48.0,
+                "fontType": 2,
+                "hasOutline": true,
+                "hasShadow": true,
+                "hasUnderline": false,
+                "id": "BossDefeatedTitle",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 3.0,
+                "posX": 640.0,
+                "posY": 300.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.8500000238418579
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "TARGET DESTROYED",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.0,
+                    0.949999988079071,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 33.79999923706055,
+                "fontType": 1,
+                "hasOutline": true,
+                "hasShadow": true,
+                "hasUnderline": false,
+                "id": "ExecuteGuide",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 640.0,
+                "posY": 565.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.800000011920929
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "[ ロックオンしてトドメを刺せ ]",
+                "underlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "underlineOffsetY": 0.0,
+                "underlineThickness": 0.0,
+                "underlineWidth": 0.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 55.79999923706055,
+                "fontType": 1,
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "MissionAccomplishedTitle",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 1.399999976158142,
+                "posX": 640.0,
+                "posY": 286.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.8999999761581421
+                ],
+                "shadowOffset": [
+                    3.0,
+                    3.0
+                ],
+                "text": "ー 任務完了 ー",
+                "underlineColor": [
+                    0.0,
+                    0.8999999761581421,
+                    1.0,
+                    0.800000011920929
+                ],
+                "underlineOffsetY": 46.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 480.0
             }
         ],
         "TITLE": [
@@ -614,6 +1189,7 @@
                 "fontType": 1,
                 "hasOutline": true,
                 "hasShadow": true,
+                "hasUnderline": false,
                 "id": "TitleMain",
                 "isVisible": true,
                 "outlineColor": [
@@ -635,20 +1211,30 @@
                     3.0,
                     3.0
                 ],
-                "text": "アクロバット・トリガー"
+                "text": "アクロバット・トリガー",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             },
             {
                 "align": 1,
                 "color": [
-                    0.30000001192092896,
-                    0.8500000238418579,
-                    1.0,
-                    1.0
+                    0.2800000011920929,
+                    0.7039999961853027,
+                    0.800000011920929,
+                    0.5600000023841858
                 ],
-                "fontSize": 40.0,
+                "fontSize": 53.599998474121094,
                 "fontType": 3,
                 "hasOutline": true,
                 "hasShadow": false,
+                "hasUnderline": false,
                 "id": "StartPrompt",
                 "isVisible": true,
                 "outlineColor": [
@@ -659,7 +1245,7 @@
                 ],
                 "outlineThickness": 2.0,
                 "posX": 640.0,
-                "posY": 590.0,
+                "posY": 543.0,
                 "shadowColor": [
                     0.0,
                     0.0,
@@ -670,7 +1256,16 @@
                     2.0,
                     2.0
                 ],
-                "text": "PRESS SPACE TO START"
+                "text": "PRESS SPACE TO START",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
             }
         ]
     }

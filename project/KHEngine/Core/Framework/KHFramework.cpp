@@ -38,6 +38,10 @@ void KHFramework::Run()
 		EngineServices::GetInstance()->SetDeltaTime(deltaTime);
 
 		FrameworkUpdate(deltaTime);
+		if (endRequest_)
+		{
+			break;
+		}
 		Update();
 
 		FrameworkDrawBegin();
@@ -108,6 +112,18 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 		return;
 	}
 
+	// ウィンドウサイズ変更を検知してスワップチェーンを自動リサイズ
+	if (winApp_ && dxCommon_)
+	{
+		uint32_t clientW = winApp_->GetClientWidth();
+		uint32_t clientH = winApp_->GetClientHeight();
+		if (clientW > 0 && clientH > 0 &&
+			(clientW != dxCommon_->GetBackBufferWidth() || clientH != dxCommon_->GetBackBufferHeight()))
+		{
+			dxCommon_->ResizeSwapChain(clientW, clientH);
+		}
+	}
+
 #ifdef ENABLE_EDITOR
 	// エフェクトスタジオ・エネミースタジオの更新
 	EffectStudio::GetInstance()->Update(deltaTime);
@@ -118,6 +134,16 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 	if (input_)
 	{
 		input_->Update();
+
+		// F11キー または Alt+Enter でフルスクリーン切り替え
+		bool isAlt = (input_->PushKey(DIK_LALT) || input_->PushKey(DIK_RALT));
+		if (input_->TriggerKey(DIK_F11) || (isAlt && input_->TriggerKey(DIK_RETURN)))
+		{
+			if (winApp_)
+			{
+				winApp_->ToggleFullscreen();
+			}
+		}
 
 #ifdef ENABLE_EDITOR
 		// F1キーでエディタモード（ImGui表示）をトグル
@@ -146,6 +172,10 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 	{
 		imguiManager_->Begin();
 
+		// スワップチェーンの解像度を取得
+		uint32_t bbWidth = dxCommon_ ? dxCommon_->GetBackBufferWidth() : 1280;
+		uint32_t bbHeight = dxCommon_ ? dxCommon_->GetBackBufferHeight() : 720;
+
 #ifdef ENABLE_EDITOR
 		if (EngineServices::GetInstance()->GetEditorMode())
 		{
@@ -154,40 +184,76 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 		else
 #endif
 		{
-			// フルスクリーンプレイ時: ForegroundDrawListでUIテキストを描画
-			UITextManager::GetInstance()->Draw(ImGui::GetForegroundDrawList(), ImVec2(0.0f, 0.0f), ImVec2(1280.0f, 720.0f));
+			// フルスクリーンプレイ時: ForegroundDrawListでUIテキストを描画（画面全体にフィット）
+			UITextManager::GetInstance()->Draw(ImGui::GetForegroundDrawList(), ImVec2(0.0f, 0.0f), ImVec2(static_cast<float>(bbWidth), static_cast<float>(bbHeight)));
 		}
-
-		// デモプレイモード / 通常プレイモードのガイド表示（展示用バッジ）
-		auto drawList = ImGui::GetForegroundDrawList();
-		auto services = EngineServices::GetInstance();
-		if (drawList && services)
+#ifdef ENABLE_EDITOR
+		// エディターモード時は EditorSystem::DrawViewport 内でゲーム画面内に描画するため、ここではスキップ
+		if (!EngineServices::GetInstance()->GetEditorMode())
+#endif
 		{
-			if (services->IsDemoMode())
+			// フルスクリーンプレイ時: デモプレイ中のみ控えめなバッジを描画（通常プレイ時は非表示）
+			auto drawList = ImGui::GetForegroundDrawList();
+			auto services = EngineServices::GetInstance();
+			if (drawList && services && services->IsDemoMode() && UITextManager::GetInstance()->GetHudAlpha() > 0.05f)
 			{
-				// デモプレイ中：サイバーブルーのスタイリッシュなバッジ
-				drawList->AddRectFilled(ImVec2(16.0f, 16.0f), ImVec2(330.0f, 46.0f), IM_COL32(8, 16, 26, 210), 6.0f);
-				drawList->AddRect(ImVec2(16.0f, 16.0f), ImVec2(330.0f, 46.0f), IM_COL32(0, 220, 255, 220), 6.0f, 0, 1.5f);
-				drawList->AddText(ImVec2(24.0f, 22.0f), IM_COL32(0, 240, 255, 255), "DEMO PLAY MODE | Press [1] to Play");
-			}
-			else
-			{
-				// 通常プレイ時（解除中）：タイトル画面またはエディタ中のみ控えめに案内を表示
-				auto sm = services->GetSceneManager();
-				bool isTitle = (sm && sm->GetCurrentSceneName() == "TITLE");
-				bool isEditor = services->GetEditorMode();
-				if (isTitle || isEditor)
+				// 控えめで見やすいサイズ（18px）の等幅フォントを使用
+				ImFont* font = imguiManager_ ? imguiManager_->GetFont(ImGuiManager::FontType::English_FiraMono) : nullptr;
+				const float fontSize = 18.0f;
+
+				const char* badgeText = "DEMO PLAY | Press [1] to Play";
+
+				ImVec2 textSize;
+				if (font)
 				{
-					drawList->AddRectFilled(ImVec2(16.0f, 16.0f), ImVec2(265.0f, 46.0f), IM_COL32(8, 20, 14, 180), 6.0f);
-					drawList->AddRect(ImVec2(16.0f, 16.0f), ImVec2(265.0f, 46.0f), IM_COL32(80, 220, 120, 180), 6.0f, 0, 1.0f);
-					drawList->AddText(ImVec2(24.0f, 22.0f), IM_COL32(100, 240, 140, 220), "PLAY MODE | Press [1] for Demo");
+					textSize = font->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, badgeText);
+				}
+				else
+				{
+					textSize = ImGui::CalcTextSize(badgeText);
+				}
+
+				float badgeX = 20.0f;
+				float badgeY = 20.0f;
+				float padX = 14.0f;
+				float padY = 6.0f;
+				float dotRadius = 4.0f;
+				float dotSpacing = 14.0f;
+
+				float badgeWidth = textSize.x + padX * 2.0f + dotSpacing;
+				float badgeHeight = textSize.y + padY * 2.0f;
+
+				static float pulseTimer = 0.0f;
+				float dt = services->GetDeltaTime();
+				pulseTimer += dt * 3.5f;
+				float pulse = (sinf(pulseTimer) * 0.5f + 0.5f);
+
+				// デモプレイ中バッジ（サイバーブルー・控えめな点滅）
+				drawList->AddRectFilled(ImVec2(badgeX - 1.5f, badgeY - 1.5f), ImVec2(badgeX + badgeWidth + 1.5f, badgeY + badgeHeight + 1.5f), IM_COL32(0, 180, 255, static_cast<int>(20 + pulse * 35)), 7.0f);
+				drawList->AddRectFilled(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(6, 16, 28, 210), 6.0f);
+				drawList->AddRect(ImVec2(badgeX, badgeY), ImVec2(badgeX + badgeWidth, badgeY + badgeHeight), IM_COL32(0, 220, 255, static_cast<int>(160 + pulse * 60)), 6.0f, 0, 1.5f);
+
+				// 点滅インジケータードット
+				float dotCenterX = badgeX + padX + dotRadius;
+				float dotCenterY = badgeY + badgeHeight * 0.5f;
+				drawList->AddCircleFilled(ImVec2(dotCenterX, dotCenterY), dotRadius, IM_COL32(0, 240, 255, static_cast<int>(170 + pulse * 85)));
+				drawList->AddCircle(ImVec2(dotCenterX, dotCenterY), dotRadius + 1.2f, IM_COL32(0, 200, 255, static_cast<int>(90 + pulse * 90)), 0, 1.0f);
+
+				// テキスト描画
+				ImVec2 textPos(dotCenterX + dotRadius + 7.0f, badgeY + padY);
+				if (font)
+				{
+					drawList->AddText(font, fontSize, textPos, IM_COL32(0, 240, 255, 235), badgeText);
+				}
+				else
+				{
+					drawList->AddText(textPos, IM_COL32(0, 240, 255, 235), badgeText);
 				}
 			}
 		}
 	}
 #endif
 }
-
 void KHFramework::FrameworkDrawBegin()
 {
 	if (dxCommon_)
@@ -232,7 +298,13 @@ void KHFramework::FrameworkDrawEnd()
 		imguiManager_->End();
 		// エディターモードON、またはエディターモードOFF時のUIテキスト描画を反映
 		imguiManager_->Draw();
-	}
+
+
+		}
+
+	// 最前面トランジション描画（スプライト・ImGui・UIすべての手前に描画）
+	DrawTransition();
+
 
 	if (dxCommon_)
 	{
@@ -242,42 +314,42 @@ void KHFramework::FrameworkDrawEnd()
 
 void KHFramework::FrameworkFinalize()
 {
-	
-	FinalizeEngineSubsystems();
-
-	
+	// 1. ImGuiの終了処理（SRVやDXリソースが有効なうちに最優先で完了させる）
 	if (imguiManager_)
 	{
 		imguiManager_->Finalize();
 		imguiManager_.reset();
 	}
 
-	
+	// 2. エンジンサブシステムの終了処理（Sound, Model, Texture, SpriteCommon, Object3dCommonなど）
+	FinalizeEngineSubsystems();
+
+	// 3. 入力システムの終了処理
 	if (input_)
 	{
 		input_.reset();
 	}
 
-	
+	// 4. DirectXの終了処理
 	if (dxCommon_)
 	{
 		dxCommon_.reset();
 	}
 
-	
+	// 5. WindowsAPIの終了処理
 	if (winApp_)
 	{
 		winApp_->Finalize();
 		winApp_.reset();
 	}
 
-	
+	// クラッシュダンプハンドラーのアンインストール
 	KHEngine::Core::Utility::Crash::CrashDump::Uninstall();
 
-	
+	// ロガーのシャットダウン
 	Logger::Shutdown();
 
-	
+	// COMの終了処理
 	CoUninitialize();
 }
 
@@ -337,13 +409,13 @@ void KHFramework::InitializeEngineSubsystems()
 
 void KHFramework::FinalizeEngineSubsystems()
 {
-	
+	// サウンドシステムを最優先で停止（バックグラウンドスレッドの処理とバッファを安全に終了）
+	SoundManager::GetInstance()->Finalize();
+
 	ModelManager::GetInstance()->Finalize();
 
-	
 	TextureManager::GetInstance()->Finalize();
 
-	
 	if (spriteCommon_)
 	{
 		spriteCommon_.reset();
@@ -359,15 +431,11 @@ void KHFramework::FinalizeEngineSubsystems()
 		postProcess_.reset();
 	}
 
-	
 	if (srvManager_)
 	{
 		srvManager_->Finalize();
 		srvManager_ = nullptr;
 	}
-
-	
-	SoundManager::GetInstance()->Finalize();
 }
 
 void KHFramework::BeginFrameCommon()

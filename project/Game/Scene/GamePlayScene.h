@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "KHEngine/Graphics/2d/Sprite.h"
 #include "KHEngine/Graphics/3d/Object/Object3d.h"
 #include "KHEngine/Sound/Core/Sound.h"
@@ -20,9 +20,22 @@
 #include "Game/System/RailCameraController.h"
 #include "Game/Actor/Enemy/Enemy.h"
 #include "Game/Actor/Enemy/ArmoredTrainBoss.h"
+#include "Game/Sequence/BossFinisherSequence.h"
+#include "Game/Sequence/OpeningCutsceneSequence.h"
+#include "Game/Sequence/GameOverSequence.h"
+#include "Game/Sequence/GameClearSequence.h"
+#include "Game/Sequence/PauseMenu.h"
 #include "Game/Actor/Obstacle/Obstacle.h"
 #include "Game/Actor/Item/EnhanceRing.h"
+#include "Game/Actor/Item/MemoryItem.h"
 #include "Game/System/CollisionManager.h"
+#include "Game/System/BossBattleController.h"
+#include "Game/System/GamePlayHUD.h"
+#include "Game/System/GamePlayVfxManager.h"
+#include "Game/System/GamePlayLevelManager.h"
+#include "Game/System/GamePlayWorld.h"
+#include "Game/System/DemoPlayController.h"
+#include "Game/Scene/GamePlayEditor.h"
 #include <vector>
 #include <list>
 #include <random>
@@ -31,6 +44,23 @@
 class GamePlayScene : public BaseScene
 {
 public:
+    enum class GamePhase {
+        START_CUTSCENE,
+        PLAYING,
+        GAMEOVER,
+        CLEAR
+    };
+
+    class PhaseState {
+    public:
+        virtual ~PhaseState() = default;
+        virtual void Update(GamePlayScene& scene, float dt, float& unscaledGameSpeed) = 0;
+        virtual GamePhase GetPhase() const = 0;
+    };
+
+    GamePlayScene();
+    ~GamePlayScene() override;
+
     void Initialize() override;
     void Update() override;
     void Draw() override;
@@ -46,9 +76,68 @@ public:
     
     
     void ReloadEnemiesOnly();
+    void SeamlessResetForRetry();
+
+    // エディタ・外部連携用アクセサ
+    void ApplyVirtualSpaceStyle();
+    void SpawnMemoryItem(const Vector3& pos, MemoryType type = MemoryType::CYBER_BIT) { world_.SpawnMemoryItem(pos, type, memoryItems_); }
+    void ClearMemoryItems() { memoryItems_.clear(); }
+    void TriggerTimeOverCannonSequence(bool nonLethal = true);
+    void StartBossWarningSequence();
+    void StartOpeningCutscene();
+    void StartGameOverSequence();
+    void StartClearSequence();
+
+    Player* GetPlayer() const { return player_.get(); }
+    SceneManager* GetSceneManager() const { return BaseScene::GetSceneManager(); }
+    Camera* GetMainCamera() const { return camera.get(); }
+    RailCameraController* GetRailCameraController() const { return railCameraController_.get(); }
+    ArmoredTrainBoss* GetArmoredTrainBoss() const { return armoredTrainBoss_.get(); }
+    BossBattleController* GetBossBattleController() { return &bossBattle_; }
+    GamePlayHUD* GetHUD() { return &hud_; }
+    DemoPlayController* GetDemoController() { return &demoController_; }
+    GameOverSequence* GetGameOverSequence() { return &gameOverSequence_; }
+    GameClearSequence* GetClearSequence() { return &clearSequence_; }
+    OpeningCutsceneSequence* GetOpeningSequence() { return &openingSequence_; }
+    BossFinisherSequence* GetBossFinisherSequence() const { return bossFinisherSequence_.get(); }
+    const std::vector<std::unique_ptr<Rail>>& GetMainRails() const { return mainRails_; }
+    Rail* GetBossRail() const { return bossRail_.get(); }
+    const std::vector<std::unique_ptr<Object3d>>& GetModelInstances() const { return modelInstances; }
+    const std::list<std::unique_ptr<Enemy>>& GetEnemies() const { return enemies_; }
+    const std::list<std::unique_ptr<Obstacle>>& GetObstacles() const { return obstacles_; }
+    const std::list<std::unique_ptr<MemoryItem>>& GetMemoryItems() const { return memoryItems_; }
+
+    bool IsPlaying() const { return isPlaying_; }
+    void SetPlaying(bool playing) { isPlaying_ = playing; }
+    bool IsBossSpawned() const { return isBossSpawned_; }
+    void SetBossSpawned(bool spawned) { isBossSpawned_ = spawned; }
+    bool IsDrawRail() const { return isDrawRail_; }
+    void SetDrawRail(bool draw) { isDrawRail_ = draw; }
+    bool IsDrawCollider() const { return isDrawCollider_; }
+    void SetDrawCollider(bool draw) { isDrawCollider_ = draw; }
+    bool IsDrawTerrainWireframe() const { return isDrawTerrainWireframe_; }
+    void SetDrawTerrainWireframe(bool draw) { isDrawTerrainWireframe_ = draw; }
+    bool IsVirtualSpace() const { return isVirtualSpace_; }
+    void SetVirtualSpace(bool v) { isVirtualSpace_ = v; }
+    float GetBaseGameSpeed() const { return baseGameSpeed_; }
+    void SetBaseGameSpeed(float speed) { baseGameSpeed_ = speed; }
+    float GetTerrainMaterializeProgress() const { return terrainMaterializeProgress_; }
+    void SetTerrainMaterializeProgress(float p) { terrainMaterializeProgress_ = p; }
+    float GetLastLoadTimeMs() const { return lastLoadTimeMs_; }
+    GamePhase GetGamePhase() const { return phaseState_ ? phaseState_->GetPhase() : GamePhase::START_CUTSCENE; }
+    void SetGamePhase(GamePhase phase);
+    void ResetCameraState(const Vector3& rot = {0.0f, 0.0f, 0.0f}, float yaw = 0.0f, float bank = 0.0f)
+    {
+        currentCameraRot_ = rot;
+        lastCameraYaw_ = yaw;
+        currentCameraBank_ = bank;
+    }
 
 private:
-    
+    GamePlayLevelManager levelManager_;
+    LevelLoadContext BuildLevelContext();
+    GamePlayWorld world_;
+    GamePlayWorldContext BuildWorldContext();
     std::vector<std::unique_ptr<Object3d>> modelInstances;
 
     std::unique_ptr<Camera> camera;
@@ -73,22 +162,16 @@ private:
     std::unique_ptr<Model> enemyRailModel_;
     std::vector<std::unique_ptr<Object3d>> railVisualizers_;
     std::vector<std::unique_ptr<Object3d>> enemyRailVisualizers_;
-#ifdef ENABLE_EDITOR
-    bool isDrawRail_ = true;
-#else
     bool isDrawRail_ = false;
-#endif
     std::unique_ptr<Skybox> skybox_;
     bool isVirtualSpace_ = true; // スターフォックス風サイバー仮想空間ビジュアル有効フラグ
-    void ApplyVirtualSpaceStyle();
 #ifdef ENABLE_EDITOR
     bool isPlaying_ = false;
 #else
     bool isPlaying_ = true;
 #endif
 
-    // デモプレイ演出用タイマー（一定時間後にタイトルへ戻る）
-    float demoTimer_ = 0.0f;
+    DemoPlayController demoController_;
 
     
     Vector3 currentCameraRot_ = {0.0f, 0.0f, 0.0f};
@@ -100,39 +183,18 @@ private:
     std::mt19937 randomEngine{ seedGenerator() };
 
     
-    ParticleEffect thrusterEffect_;   
-    ParticleEffect explosionEffect_;  
-    ParticleEffect hitEffect_;        
-    ParticleEffect dodgeEffect_;      
-    ParticleEffect trailEffect_;      
-    ParticleEffect missileSmokeEffect_; 
-    ParticleEffect ringEffect_;
-    ParticleEffect healRingEffect_; // リング取得時のキラキラエフェクト
-    ParticleEffect windEffect_;     // 気流線（風の筋）エフェクト
+    GamePlayVfxManager vfx_;
 
-    
     int currentEditEffectIndex_ = 0;
 
     
     std::unique_ptr<Player> player_;
 
-    
-    std::unique_ptr<Sprite> hpBarBgSprite_;
-    std::unique_ptr<Sprite> hpBarSprite_;
-    std::unique_ptr<Sprite> boostBarBgSprite_;
-    std::unique_ptr<Sprite> boostBarSprite_;
+    GamePlayHUD hud_;
     uint32_t whiteTexIndex_ = 0;
-
-    // 強化リング獲得アイコン（ブーストゲージ上部に横2つ配置）
-    static const int kMaxEnhanceRingIcons = 2;
-    std::array<std::unique_ptr<Sprite>, kMaxEnhanceRingIcons> ringGetOutlineSprites_;
-    std::array<std::unique_ptr<Sprite>, kMaxEnhanceRingIcons> ringGetIconSprites_;
     uint32_t ringIconOutlineTex_ = 0;
     uint32_t ringIconTex_ = 0;
-    int acquiredEnhanceRingCount_ = 0;
-    Vector4 ringIconColor_ = { 1.0f, 0.85f, 0.2f, 1.0f };    // 中身アイコン色（視認性の高いゴールド）
-    Vector4 ringOutlineColor_ = { 1.0f, 1.0f, 1.0f, 0.9f }; // 外枠アウトライン色（ホワイト）
-    
+
     std::list<std::unique_ptr<PlayerBullet>> bullets_;
     
     std::list<std::unique_ptr<PlayerMissile>> missiles_;
@@ -145,42 +207,20 @@ private:
     std::unique_ptr<ArmoredTrainBoss> armoredTrainBoss_;
     bool isBossSpawned_ = false;
 
-    // ボス戦進行ステップ
-    enum class BossBattleStep {
-        NOT_ACTIVE,        // 通常道中
-        WARNING_ALERT,     // WARNING警告演出中
-        BATTLE,            // ボス戦闘中
-        DEFEATED_SEQUENCE, // 撃破演出中（連続大爆発・スロー）
-        FINISHED           // 撃破完了
-    };
-    BossBattleStep bossBattleStep_ = BossBattleStep::NOT_ACTIVE;
-    float bossSpawnProgressThreshold_ = 0.60f; // 自動出現するレール進行度閾値（60%地点）
-    float bossWarningTimer_ = 0.0f;
-    const float kBossWarningDuration = 2.8f;
-    float bossDefeatTimer_ = 0.0f;
-    const float kBossDefeatDuration = 3.5f;
-    float bossDisplayedHpRate_ = 1.0f; // 遅延追従HPバー用
-    float bossWarningSirenTimer_ = 0.0f;
+    // 電脳フィニッシャー（クリア演出シークエンス）
+    std::unique_ptr<BossFinisherSequence> bossFinisherSequence_;
 
-    // ボス戦専用UIスプライト
-    std::unique_ptr<Sprite> bossHpBarBgSprite_;
-    std::unique_ptr<Sprite> bossHpBarDelaySprite_;
-    std::unique_ptr<Sprite> bossHpBarSprite_;
-    std::unique_ptr<Sprite> bossWarningBandTopSprite_;
-    std::unique_ptr<Sprite> bossWarningBandBottomSprite_;
-    std::unique_ptr<Sprite> bossWarningFlashSprite_;
-
-    void StartBossWarningSequence();
+    // ボス戦進行・タイムオーバー演出・専用UI・設定I/O管理
+    BossBattleController bossBattle_;
+    BossBattleContext BuildBossBattleContext();
     void UpdateBossBattle(float dt);
-    void DrawBossUI();
-    void LoadBossSettings();
-    void SaveBossSettings();
 
     std::list<std::unique_ptr<EnemyBullet>> enemyBullets_;
     
     std::unique_ptr<CollisionManager> collisionManager_;
     std::list<std::unique_ptr<Obstacle>> obstacles_;
     std::list<std::unique_ptr<EnhanceRing>> enhanceRings_;
+    std::list<std::unique_ptr<MemoryItem>> memoryItems_;
 
     
 #ifdef USE_IMGUI
@@ -190,61 +230,55 @@ private:
 #endif
     bool isDrawTerrainWireframe_ = false; // 判定計算が行われているポリゴンのみワイヤーフレーム表示（F3キー）
     float cameraShakeTimer_ = 0.0f;
+    int enemyKillShakeFrames_ = 0; // 敵撃破時の微小カメラシェイク（1〜2フレーム）
     float lastLoadTimeMs_ = 0.0f;
     int score_ = 0;
 
-    // 進行フェーズ
-    enum class GamePhase {
-        START_CUTSCENE,
-        PLAYING,
-        GAMEOVER,
-        CLEAR
-    };
-    GamePhase gamePhase_ = GamePhase::START_CUTSCENE;
-    float cutsceneTimer_ = 0.0f;
-    float missionStartTextTimer_ = 0.0f;
-    const float kCutsceneDuration = 3.0f;
+    // 戦績評価（リザルトパネル）用トラッキングデータ
+    int totalEnemiesCount_ = 0;
+    int killedEnemiesCount_ = 0;
+    float stageElapsedTime_ = 0.0f;
+    float bossElapsedTime_ = 0.0f;
 
-    void StartOpeningCutscene();
+    class StartCutscenePhaseState;
+    class PlayingPhaseState;
+    class GameOverPhaseState;
+    class ClearPhaseState;
+    void ChangePhaseState(std::unique_ptr<PhaseState> nextState);
+    std::unique_ptr<PhaseState> phaseState_;
+
+    // スタート演出（仮想空間地形形成 ＆ 自機復元マテリアライズ）用進行度（ゲームオーバー演出でも共有）
+    float terrainMaterializeProgress_ = 1.0f;
+
+    OpeningCutsceneSequence openingSequence_;
+    OpeningCutsceneContext BuildOpeningContext();
+
     void UpdateOpeningCutscene(float dt);
-    void DrawCutsceneUI();
+
+    // ポーズメニュー（Pause Menu）
+    PauseMenu pauseMenu_;
+    bool IsPaused() const { return pauseMenu_.IsPaused(); }
 
     // ゲームオーバー演出（GameOver Sequence）
-    enum class GameOverStep {
-        FALLING,        // 被弾・地上へ落下中（カメラ停止、自機キリモミ回転、黒煙放出）
-        EXPLODED,       // 地上激突・大爆発（画面揺れ、機体非表示、余韻）
-        SHOW_UI         // ゲームオーバーUI表示（「GAME OVER」、リトライ/タイトル選択待ち）
-    };
-    enum class GameOverMenuOption {
-        Retry = 0,
-        Title = 1
-    };
-    GameOverStep gameOverStep_ = GameOverStep::FALLING;
-    GameOverMenuOption gameOverSelectedOption_ = GameOverMenuOption::Retry;
-    float gameOverTimer_ = 0.0f;
-    Vector3 gameOverPlayerFallPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 gameOverPlayerFallRot_ = { 0.0f, 0.0f, 0.0f };
-    float gameOverFallVelocity_ = 0.0f;
-
-    void StartGameOverSequence();
+    GameOverSequence gameOverSequence_;
+    GameOverContext BuildGameOverContext();
     void UpdateGameOverSequence(float dt);
-    void DrawGameOverUI();
 
     // ゲームクリア演出（GameClear Sequence）
-    enum class ClearStep {
-        ASCENDING,      // 自機が上空へ急上昇・飛び去る（カメラ停止、スラスター噴射）
-        SHOW_UI         // 「MISSION COMPLETE」、スコア表示、SPACEでタイトルへ戻る入力待ち
-    };
-    ClearStep clearStep_ = ClearStep::ASCENDING;
-    float clearTimer_ = 0.0f;
-    float clearTotalTimer_ = 0.0f;
-    Vector3 clearStartPlayerPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 clearPlayerAscentPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 clearPlayerAscentRot_ = { 0.0f, 0.0f, 0.0f };
-    float clearAscentSpeed_ = 0.0f;
-
-    void StartClearSequence();
+    GameClearSequence clearSequence_;
+    GameClearContext BuildClearContext();
     void UpdateClearSequence(float dt);
-    void DrawClearUI();
+
+    // Update() 内部フェーズ分割ヘルパー
+    void HandleGlobalHotkeys(class EngineServices* services, class Input* input);
+    void UpdateDemoPlay(class EngineServices* services, float dt);
+    void UpdateRailAndCamera(class EngineServices* services, float dt, float& unscaledGameSpeed);
+    void UpdateActorsAndCollisions(float dt, float unscaledGameSpeed);
+    void UpdateCameraShakeAndVfx(float dt);
+    void CheckGameEndConditions();
+
+#ifdef ENABLE_EDITOR
+    GamePlayEditor editor_;
+#endif
 };
 

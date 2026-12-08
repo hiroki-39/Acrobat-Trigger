@@ -3,6 +3,7 @@
 #include "KHEngine/Input/Input.h"
 #include "Game/Actor/Bullet/PlayerBullet.h"
 #include "Game/Actor/Bullet/PlayerMissile.h"
+#include "Game/Actor/Weapon/WeaponManager.h"
 #include <memory>
 #include <list>
 #include <vector>
@@ -13,10 +14,92 @@ class ArmoredTrainBoss;
 class ParticleEmitter;
 
 class Player {
+    friend class PlayerSettings;
+    friend class PlayerVisualController;
+    friend class PlayerModularParts;
 public:
     enum class WeaponType {
         NORMAL,
         MISSILE
+    };
+
+    /// <summary>
+    /// 自機の部位識別子（部位別OBB判定・翼破損・将来の武器パーツ換装で共通利用）
+    /// </summary>
+    enum class PlayerPart {
+        Body = 0,
+        LeftWing,
+        RightWing
+    };
+
+    /// <summary>
+    /// 翼の破損状態（2段階：正常 → 1回ヒットで損傷警告 → 2回ヒットで破損）
+    /// </summary>
+    enum class WingState {
+        Intact = 0,
+        Damaged,
+        Broken
+    };
+
+    /// <summary>
+    /// 部位別のワールド空間OBB情報
+    /// </summary>
+    struct PartOBB {
+        PlayerPart part = PlayerPart::Body;
+        OBB obb{};
+    };
+
+    /// <summary>
+    /// 翼破損時の間欠サイバー・ショート放電パラメータ（ImGui＆JSON保存対応）
+    /// </summary>
+    struct WingBreakVfxParams {
+        float shortIntervalMin = 0.65f;  // 次のショートまでの最小休止時間 (秒)
+        float shortIntervalMax = 1.85f;  // 次のショートまでの最大休止時間 (秒)
+        float doubleShortChance = 0.45f; // 「バチバチッ」と連発ショートする確率 (0.0〜1.0)
+        int sparkCount = 6;              // 1回のショートで走る放電アークの本数
+        float sparkLength = 0.90f;       // 放電アークの長さ倍率
+        float sparkLife = 0.11f;         // 放電アークが一瞬閃く寿命 (秒)
+        int emitCount = 5;               // 1回のショートで弾ける極小デジタル火花片の数
+        float scaleMin = 0.05f;          // 火花片の最小サイズ
+        float scaleMax = 0.11f;          // 火花片の最大サイズ
+        float lifeMin = 0.09f;           // 火花片の最小寿命 (秒)
+        float lifeMax = 0.20f;           // 火花片の最大寿命 (秒)
+        float backSpeed = 1.2f;          // 後方流れ速度
+        float spreadSpeed = 3.0f;        // 弾ける拡散速度
+        float drag = 4.2f;               // 急減速（断面付近でパチッと消える）
+        float playerFollowRate = 0.96f;  // 自機移動への追従率 (0.0〜1.0)
+        float spawnOffsetX = 0.25f;      // 翼根元→断面方向の発生基準オフセット
+        float spawnAreaWidth = 0.70f;    // 断面周辺の発生幅
+        float spawnAreaDepth = 0.90f;    // 断面周辺の発生奥行
+        float spawnAreaHeight = 0.30f;   // 断面周辺の発生高さ
+    };
+
+    /// <summary>
+    /// 翼の損傷・破損に伴う三角プリズムVFX発生リクエスト
+    /// </summary>
+    struct WingVfxEvent {
+        Vector3 position = { 0.0f, 0.0f, 0.0f };
+        Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
+        Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+        float wingSign = 1.0f;     // -1.0f: 左翼, +1.0f: 右翼
+        bool isBroken = false;     // true: 翼破損バースト / false: 損傷ヒット
+        bool isContinuous = false; // true: 欠損部の継続的な濃密プリズム放出
+        WingBreakVfxParams params{};
+    };
+
+    /// <summary>
+    /// メモリー取得時の武装換装（白熱→パーティクル包み込み移動→モデル切替）VFXイベント
+    /// </summary>
+    struct WeaponTransformVfxEvent {
+        Vector3 bodyWeaponPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 leftTipPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 rightTipPos = { 0.0f, 0.0f, 0.0f };
+        Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
+        Vector3 upAxis = { 0.0f, 1.0f, 0.0f };
+        Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+        Vector4 targetColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+        float progress = 0.0f;
+        bool isSwitchBurst = false; // true: モデル差し替え瞬間の収束バースト
     };
 
     
@@ -30,6 +113,9 @@ public:
     void DrawImGuiContent();
 
     bool IsGodMode() const { return isGodMode_; }
+    bool HasActiveBombExplosion(Vector3* outPos = nullptr, float* outRadius = nullptr) const {
+        return weaponManager_.HasActiveBombExplosion(outPos, outRadius);
+    }
     void SetGodMode(bool god) { isGodMode_ = god; }
 
     
@@ -38,20 +124,91 @@ public:
     bool IsRolling() const { return isRolling_; }
     float GetRollTimer() const { return rollTimer_; }
     float GetRollMaxTime() const { return rollMaxTime_; }
+    bool IsTilting90() const { return isTiltingLeft_ || isTiltingRight_; }
     
     /// <summary>
     /// カットシーン演出用オーバーライド設定
     /// </summary>
     void SetCutsceneOverride(bool active, const Vector3& localPos = { 0.0f, 0.0f, 0.0f }, const Vector3& localRot = { 0.0f, 0.0f, 0.0f }) {
         isCutsceneActive_ = active;
+        isCutsceneUseQuat_ = false;
         cutscenePos_ = localPos;
         cutsceneRot_ = localRot;
         if (active) {
             logicalPosition_ = localPos;
             baseRotation_ = localRot;
+            invincibilityTimer_ = 0.0f;
+        } else {
+            // カットシーン終了・スキップ時：位置・基本姿勢・動的姿勢変数を水平巡航状態へリセット
+            logicalPosition_ = { 0.0f, 0.0f, 0.0f };
+            baseRotation_ = { 0.0f, 0.0f, 0.0f };
+            cutsceneQuat_ = Quaternion::Identity();
+            currentPitch_ = 0.0f;
+            currentYaw_ = 0.0f;
+            currentBank_ = 0.0f;
+            velocity_ = { 0.0f, 0.0f };
+            reticlePosition_ = { 0.0f, 0.0f, dynamicReticleDistance_ };
+            Update3DObjectOnly();
+        }
+    }
+    /// <summary>
+    /// クォータニオンによるカットシーン演出用オーバーライド設定
+    /// </summary>
+    void SetCutsceneOverrideQuaternion(bool active, const Vector3& localPos, const Quaternion& localRotQuat) {
+        isCutsceneActive_ = active;
+        isCutsceneUseQuat_ = active;
+        cutscenePos_ = localPos;
+        cutsceneQuat_ = localRotQuat.Normalized();
+        if (active) {
+            logicalPosition_ = localPos;
+            invincibilityTimer_ = 0.0f;
+        } else {
+            logicalPosition_ = { 0.0f, 0.0f, 0.0f };
+            baseRotation_ = { 0.0f, 0.0f, 0.0f };
+            cutsceneQuat_ = Quaternion::Identity();
+            currentPitch_ = 0.0f;
+            currentYaw_ = 0.0f;
+            currentBank_ = 0.0f;
+            velocity_ = { 0.0f, 0.0f };
+            reticlePosition_ = { 0.0f, 0.0f, dynamicReticleDistance_ };
+            Update3DObjectOnly();
         }
     }
     bool IsCutsceneActive() const { return isCutsceneActive_; }
+    bool IsCutsceneUsingQuaternion() const { return isCutsceneUseQuat_; }
+    const Quaternion& GetCutsceneQuaternion() const { return cutsceneQuat_; }
+
+    /// <summary>
+    /// デモプレイ用の自動操縦入力オーバーライド設定
+    /// </summary>
+    void SetDemoInputOverride(bool active, float moveX = 0.0f, float moveY = 0.0f, bool triggerRoll = false, float rollDir = 1.0f) {
+        isDemoInputActive_ = active;
+        demoInputX_ = moveX;
+        demoInputY_ = moveY;
+        if (active && triggerRoll) {
+            demoRollTrigger_ = true;
+            demoRollDir_ = (rollDir >= 0.0f) ? 1.0f : -1.0f;
+        } else if (!active) {
+            demoRollTrigger_ = false;
+        }
+    }
+
+    void ResetPosture() {
+        baseRotation_ = { 0.0f, 0.0f, 0.0f };
+        currentPitch_ = 0.0f;
+        currentYaw_ = 0.0f;
+        currentBank_ = 0.0f;
+        currentLocalTurnPitch_ = 0.0f;
+        finalBank_ = 0.0f;
+        currentQuat_ = Quaternion::Identity();
+        velocity_ = { 0.0f, 0.0f };
+        leftShoulderDoubleTapTimer_ = 0.0f;
+        rightShoulderDoubleTapTimer_ = 0.0f;
+        isTiltingLeft_ = false;
+        isTiltingRight_ = false;
+        reticlePosition_ = { logicalPosition_.x, logicalPosition_.y, logicalPosition_.z + dynamicReticleDistance_ };
+        Update3DObjectOnly();
+    }
 
     void Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list<std::unique_ptr<PlayerMissile>>& missiles, const std::list<std::unique_ptr<Enemy>>& enemies, Object3d* parentCamera = nullptr, float gameSpeed = 1.0f, ArmoredTrainBoss* boss = nullptr);
 
@@ -68,11 +225,17 @@ public:
         }
         if (object_) {
             object_->SetScale(playerScale_);
-            object_->SetRotation(Vector3(
-                baseRotation_.x + modelRotOffset_.x,
-                baseRotation_.y + modelRotOffset_.y,
-                baseRotation_.z + modelRotOffset_.z
-            ));
+            if (isCutsceneUseQuat_) {
+                Quaternion finalQuat = Quaternion::Multiply(cutsceneQuat_, Quaternion::FromEuler(modelRotOffset_));
+                object_->SetRotationQuaternion(finalQuat);
+            } else {
+                Quaternion finalQuat = Quaternion::FromEuler(Vector3(
+                    baseRotation_.x + modelRotOffset_.x,
+                    baseRotation_.y + modelRotOffset_.y,
+                    baseRotation_.z + modelRotOffset_.z
+                ));
+                object_->SetRotationQuaternion(finalQuat);
+            }
             object_->SetTranslate(Vector3(
                 logicalPosition_.x + modelPosOffset_.x, 
                 logicalPosition_.y + modelPosOffset_.y, 
@@ -82,9 +245,10 @@ public:
             
             if (colliderObject_) {
                 colliderObject_->SetTranslate(object_->GetTranslate());
-                colliderObject_->SetRotation(object_->GetRotation());
+                colliderObject_->SetRotationQuaternion(object_->GetRotationQuaternion());
                 colliderObject_->Update();
             }
+            UpdateModularWingObjectsAndColliders(0.0f);
             for (int i = 0; i < 4; ++i) { 
                 if (mountedMissiles_[i]) mountedMissiles_[i]->Update();
                 if (lockOnReticles_[i]) lockOnReticles_[i]->Update();
@@ -93,6 +257,8 @@ public:
         if (accessory_) accessory_->Update();
         if (reticle_) reticle_->Update();
         if (frontReticle_) frontReticle_->Update();
+        UpdateGroundMarker();
+        UpdateVerniers(1.0f);
     }
 
     
@@ -104,11 +270,34 @@ public:
     Object3d* GetObject3d() const { return object_.get(); }
     Object3d* GetReticle() const { return reticle_.get(); }
     Object3d* GetFrontReticle() const { return frontReticle_.get(); }
+    Object3d* GetGroundMarkerObject() const { return groundMarkerObject_.get(); }
+    Object3d* GetVernierLeft() const { return vernierLeft_.get(); }
+    Object3d* GetVernierRight() const { return vernierRight_.get(); }
     
     
     void SetReticleColor(const Vector4& color);
     const Vector4& GetReticleColor() const { return reticleColor_; }
     Vector3 GetReticleWorldPosition() const;
+    Vector3 GetFrontReticleWorldPosition() const;
+    bool IsTargetInReticle() const { return isTargetInReticle_; }
+    const Vector3& GetReticleHoverTargetPos() const { return reticleHoverTargetPos_; }
+    Enemy* GetReticleHoverEnemy() const { return reticleHoverEnemy_; }
+    bool IsDoubleShot() const { return isDoubleShot_; }
+    float GetBulletSpeed() const { return bulletSpeed_; }
+
+    WeaponManager* GetWeaponManager() { return &weaponManager_; }
+    const WeaponManager* GetWeaponManager() const { return &weaponManager_; }
+    void EquipMemory(MemoryType type);
+    void PurgeMemory();
+    MemoryType GetEquippedMemoryType() const { return weaponManager_.GetCurrentType(); }
+    MemoryType GetPendingMemoryType() const { return pendingMemoryType_; }
+    bool HasPendingMemory() const { return pendingMemoryType_ != MemoryType::NONE; }
+    int GetWeaponAmmo() const { return weaponManager_.GetAmmo(); }
+    int GetWeaponMaxAmmo() const { return weaponManager_.GetMaxAmmo(); }
+    std::vector<LockOnTargetHUD> GetLockOnTargets() const { return weaponManager_.GetLockOnTargets(); }
+    bool IsLockOn() const { return isLockOn_; }
+    const Vector3& GetLockOnTargetPos() const { return lockOnTargetPos_; }
+    Enemy* GetLockOnTargetEnemy() const { return lockOnTargetEnemy_; }
 
     void SetLockOn(bool isLockOn, const Vector3& targetPos = { 0, 0, 0 }, Enemy* targetEnemy = nullptr) {
         isLockOn_ = isLockOn;
@@ -126,7 +315,12 @@ public:
     float GetLockOnMaxDistance() const { return lockOnMaxDistance_; }
     void SetLockOnMaxDistance(float dist) { lockOnMaxDistance_ = dist; }
 
-    bool IsBoosting() const { return isBoosting_ || isCutsceneActive_; }
+    void SetColor(const Vector4& color);
+    void SetSelectLightings(int32_t mode);
+
+    bool IsBoosting() const { return isBoosting_ || isCutsceneBoosting_; }
+    void SetCutsceneBoosting(bool boosting) { isCutsceneBoosting_ = boosting; }
+    bool IsCutsceneBoosting() const { return isCutsceneBoosting_; }
     float GetBoostEnergy() const { return boostEnergy_; }
     float GetMaxBoostEnergy() const { return maxBoostEnergy_; }
     float GetBoostRatio() const { return maxBoostEnergy_ > 0.0f ? (boostEnergy_ / maxBoostEnergy_) : 0.0f; }
@@ -143,24 +337,72 @@ public:
         return false;
     }
 
-    void OnCollision();
-    bool OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera = nullptr, const Vector3* hitPoint = nullptr);
+    void OnCollision(const Vector3* hitPos = nullptr);
+    bool OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera = nullptr, const Vector3* hitPoint = nullptr, PlayerPart hitPart = PlayerPart::Body);
     OBB GetWorldOBB() const;
-    void SetColliderColor(const Vector4& color) {
-        if (colliderObject_ && colliderObject_->GetModel()) {
-            colliderObject_->GetModel()->SetColor(color);
-        }
-    }
+    OBB GetPartWorldOBB(PlayerPart part) const;
+    std::vector<PartOBB> GetActivePartOBBs() const;
+    void SetColliderColor(const Vector4& color);
     float GetTerrainCollisionRadius() const { return terrainCollisionRadius_; }
     void SetTerrainCollisionRadius(float radius) { terrainCollisionRadius_ = radius; }
-    void Heal(int amount) { hp_ += amount; if (hp_ > maxHp_) hp_ = maxHp_; }
+    void Heal(int amount) { hp_ += amount; if (hp_ > maxHp_) hp_ = maxHp_; RepairWings(); }
+
+    // -------------------------------------------------------------
+    // モジュラーパーツ構造（将来の武器換装＆翼破損ギミック共通基盤）
+    // -------------------------------------------------------------
+    void SetModularPartModels(const std::string& bodyModel, const std::string& leftWingModel, const std::string& rightWingModel);
+    void SetWingModels(const std::string& leftWingModel, const std::string& rightWingModel);
+    void SetWeaponAttachmentModels(const std::string& bodyWeaponModel, const std::string& leftTipModel, const std::string& rightTipModel);
+    bool IsUsingModularParts() const { return isUsingModularParts_; }
+
+    // 翼ダメージ・破損・修復API
+    bool DamageWing(PlayerPart wingPart, const Vector3* hitPos = nullptr);
+    void RepairWings();
+    WingState GetLeftWingState() const { return wings_[0].state; }
+    WingState GetRightWingState() const { return wings_[1].state; }
+    int GetLeftWingHp() const { return wings_[0].hp; }
+    int GetRightWingHp() const { return wings_[1].hp; }
+    bool IsLeftWingBroken() const { return wings_[0].state == WingState::Broken; }
+    bool IsRightWingBroken() const { return wings_[1].state == WingState::Broken; }
+    bool HasBrokenWing() const { return IsLeftWingBroken() || IsRightWingBroken(); }
+    int GetBrokenWingCount() const {
+        int c = 0;
+        if (wings_[0].state == WingState::Broken) ++c;
+        if (wings_[1].state == WingState::Broken) ++c;
+        return c;
+    }
+    std::vector<WingVfxEvent> ConsumeWingVfxEvents() {
+        std::vector<WingVfxEvent> events = std::move(pendingWingVfxEvents_);
+        pendingWingVfxEvents_.clear();
+        return events;
+    }
+    std::vector<WeaponTransformVfxEvent> ConsumeWeaponTransformVfxEvents() {
+        std::vector<WeaponTransformVfxEvent> events = std::move(pendingWeaponTransformEvents_);
+        pendingWeaponTransformEvents_.clear();
+        return events;
+    }
     void PowerUp();
     void SetPowerUpLevel(int level);
     int GetPowerUpLevel() const { return powerUpLevel_; }
     bool IsDead() const { return isDead_; }
     void SetDead(bool dead) { isDead_ = dead; }
     int GetHp() const { return hp_; }
+    void SetHp(int hp) { hp_ = hp; if (hp_ <= 0) isDead_ = true; }
     int GetMaxHp() const { return maxHp_; }
+    float GetHpRatio() const { return maxHp_ > 0 ? std::clamp(static_cast<float>(hp_) / static_cast<float>(maxHp_), 0.0f, 1.0f) : 0.0f; }
+
+    float GetDamagePulseRatio() const { return std::clamp(damageEffectTimer_ / 0.35f, 0.0f, 1.0f); }
+    float GetDamageFlashRatio() const { return std::clamp(damageFlashTimer_ / 0.15f, 0.0f, 1.0f); }
+    float GetCameraPunchRoll() const { return cameraPunchAngle_; }
+    void ClearVisualEffects();
+    bool ConsumeDamageVfxTrigger(Vector3& outHitPos) {
+        if (hasPendingDamageVfx_) {
+            outHitPos = pendingDamageHitPos_;
+            hasPendingDamageVfx_ = false;
+            return true;
+        }
+        return false;
+    }
     size_t GetLockedEnemyCount() const { return multiLockedEnemies_.size(); }
     int GetMaxMissiles() const { return maxMissiles_; }
     static int GetMaxAllowedMissiles() { return MAX_MISSILES; }
@@ -174,6 +416,33 @@ public:
             return { wMat.m[3][0], wMat.m[3][1], wMat.m[3][2] };
         }
         return logicalPosition_;
+    }
+    Vector3 GetWorldForward() const {
+        if (object_) {
+            const Matrix4x4& wMat = object_->GetmatWorld();
+            Vector3 f = { wMat.m[2][0], wMat.m[2][1], wMat.m[2][2] };
+            float len = f.Length();
+            if (len > 0.0001f) return f / len;
+        }
+        return { 0.0f, 0.0f, 1.0f };
+    }
+    Vector3 GetWorldUp() const {
+        if (object_) {
+            const Matrix4x4& wMat = object_->GetmatWorld();
+            Vector3 u = { wMat.m[1][0], wMat.m[1][1], wMat.m[1][2] };
+            float len = u.Length();
+            if (len > 0.0001f) return u / len;
+        }
+        return { 0.0f, 1.0f, 0.0f };
+    }
+    Vector3 GetWorldRight() const {
+        if (object_) {
+            const Matrix4x4& wMat = object_->GetmatWorld();
+            Vector3 r = { wMat.m[0][0], wMat.m[0][1], wMat.m[0][2] };
+            float len = r.Length();
+            if (len > 0.0001f) return r / len;
+        }
+        return { 1.0f, 0.0f, 0.0f };
     }
 
     // 動的移動制限（ソフトリミット）
@@ -198,6 +467,23 @@ public:
     bool IsBanking() const;
     Vector3 GetLeftWingPosition() const;
     Vector3 GetRightWingPosition() const;
+    float GetFinalBank() const { return finalBank_; }
+
+    // 入力有効・無効切り替え（タイムオーバー拘束演出時など）
+    void SetEnableInput(bool enable) { isInputEnabled_ = enable; }
+    bool IsInputEnabled() const { return isInputEnabled_; }
+
+    // 処刑フィニッシャーモード設定（通常弾を抑制し、処刑ミサイル発射に専念）
+    void SetExecutionMode(bool active) {
+        bool wasExecution = isExecutionMode_;
+        isExecutionMode_ = active;
+        // 処刑モード突入時：装備中メモリーと武器VFX（ビット・ボム・ファンネル等）を即座に解除・消去
+        if (active && !wasExecution) {
+            PurgeMemory();
+            weaponManager_.ClearVfx();
+        }
+    }
+    bool IsExecutionMode() const { return isExecutionMode_; }
 
 private:
     
@@ -215,8 +501,92 @@ private:
     std::unique_ptr<Object3d> reticle_ = nullptr; 
     std::unique_ptr<Object3d> frontReticle_ = nullptr; 
     std::unique_ptr<Object3d> accessory_ = nullptr; 
+    std::unique_ptr<Object3d> groundMarkerObject_ = nullptr; // 接地マーカー（プロジェクションシャドウ）
+    std::unique_ptr<Object3d> vernierLeft_ = nullptr;        // 左ツインバーニア噴射炎コーン
+    std::unique_ptr<Object3d> vernierRight_ = nullptr;       // 右ツインバーニア噴射炎コーン
+
+    // ロール回避残像（アフターイメージ）用データ構造
+    struct RollAfterImage {
+        std::unique_ptr<Object3d> object = nullptr;
+        float lifeTimer = 0.0f;
+        float maxLife = 12.0f; // 約0.2秒（12フレーム）
+        bool active = false;
+    };
+    static const int MAX_AFTER_IMAGES = 6;
+    std::array<RollAfterImage, MAX_AFTER_IMAGES> rollAfterImages_;
+    float rollAfterImageSpawnTimer_ = 0.0f;
+
+    void UpdateGroundMarker();
+    void UpdateVerniers(float gameSpeed);
+    void UpdateRollAfterImages(float gameSpeed, Object3d* parentCamera);
+    void InitializeModularParts();
+    void ApplyModularPartModels();
+    void SyncWeaponPartModels();
+    void StartWeaponTransformAnim(MemoryType targetType);
+    Vector4 GetMemoryWeaponColor(MemoryType type) const;
+    void UpdateModularWingObjectsAndColliders(float gameSpeed);
+    Vector3 GetWingRootWorldPosition(int wingIndex) const;
+    void GetPartLocalBox(PlayerPart part, Vector3& outLocalOffset, Vector3& outSize) const;
+
+    // -------------------------------------------------------------
+    // 翼パーツ＆武器換装スロット管理（0: 左翼, 1: 右翼）
+    // 親子階層: 本体(object_) -> 胴体武器(bodyWeaponObject_) / 左右翼(modelObject) -> 左右翼端(tipModelObject)
+    // -------------------------------------------------------------
+    struct WingSlot {
+        static constexpr int kMaxHp = 2;
+        WingState state = WingState::Intact;
+        int hp = kMaxHp;
+        float hitCooldown = 0.0f;      // 連続フレームでの多重ダメージ防止（フレーム）
+        float breakAnimTimer = 0.0f;   // 破損直後のワイヤーフレーム強調演出タイマー（秒）
+        float damageFlashTimer = 0.0f; // 損傷・破損直後の警告フラッシュタイマー（秒）
+        float glitchPhase = 0.0f;      // ワイヤーフレーム明滅・グリッチ位相
+        float prismEmitTimer = 0.0f;   // 次の間欠ショート放電までの待ちタイマー（秒）
+        float shortFlashTimer = 0.0f;  // ショート発生瞬間のワイヤーフレーム閃光＆グリッチタイマー（秒）
+        int pendingBurstShorts = 0;    // 「バチバチッ」連発ショート残り回数
+        std::unique_ptr<Object3d> modelObject = nullptr;         // 通常翼モデル（胴体の子）
+        std::unique_ptr<Object3d> tipModelObject = nullptr;      // 翼端パーツ（翼の子・武器交換で差し替え）
+        std::unique_ptr<Object3d> wireframeObject = nullptr;     // 破損時ワイヤーフレーム演出用（翼本体）
+        std::unique_ptr<Object3d> tipWireframeObject = nullptr;  // 破損時ワイヤーフレーム演出用（翼端パーツ）
+        std::unique_ptr<Object3d> colliderObject = nullptr;      // デバッグ用翼OBB可視化
+        bool hasDedicatedModel = false; // 専用翼.objがロードされているか
+        bool hasTipModel = false;       // 翼端パーツ.objがロードされているか
+    };
+    std::array<WingSlot, 2> wings_;
+    std::unique_ptr<Object3d> bodyWeaponObject_ = nullptr; // 胴体武器パーツ（胴体の子・武器交換で差し替え）
+    bool hasBodyWeaponModel_ = false;
+    std::string bodyPartModelName_ = "player_body.obj";
+    std::string leftWingModelName_ = "player_wing_L.obj";
+    std::string rightWingModelName_ = "player_wing_R.obj";
+    std::string bodyWeaponModelName_ = "player_weapon.obj";
+    std::string leftWingTipModelName_ = "player_wing_tip_L.obj";
+    std::string rightWingTipModelName_ = "player_wing_tip_R.obj";
+    bool isUsingModularParts_ = false; // 胴体＋左右翼の3パーツが揃っている場合 true
+    float bodyColliderWidth_ = 1.3f;   // 胴体OBBの横幅
+    Vector3 wingColliderSize_ = { 1.1f, 0.85f, 2.38f };   // 左右翼OBBのサイズ (幅X, 厚みY, 奥行Z)
+    Vector3 wingColliderOffset_ = { 1.2f, 0.0f, -0.2f };  // 左右翼OBBのローカル位置オフセット (Xは左翼で反転)
+    float wingInstabilityPhase_ = 0.0f; // 翼破損時の機体不安定揺れ位相
+    MemoryType pendingMemoryType_ = MemoryType::NONE; // 翼破損中に拾ったメモリ（データ保持のみ、修復時に自動装備）
+    MemoryType lastAppliedWeaponModelType_ = MemoryType::NONE; // 武器モデル同期キャッシュ
+    // メモリー取得時の武装換装演出ステート（旧モデル白熱→奥から手前への全体スキャン→新モデル切替→メモリ色定着）
+    struct WeaponTransformAnim {
+        static constexpr float kSwitchTime = 0.28f;    // スキャン波が機体中央を通過→モデル差し替え時刻 (秒)
+        static constexpr float kScanDuration = 0.52f;  // 奥(+Z)から手前(-Z)へ機体全体をスキャンし終える時刻 (秒)
+        static constexpr float kTotalDuration = 0.66f; // 新モデルがメモリ色へ定着完了する時刻 (秒)
+        bool active = false;
+        bool hasSwitchedModel = false;
+        float timer = 0.0f;
+        float emitAccum = 0.0f;
+        MemoryType targetType = MemoryType::NONE;
+    };
+    WeaponTransformAnim weaponTransformAnim_;
+    WingBreakVfxParams wingBreakVfxParams_;
+    std::vector<WingVfxEvent> pendingWingVfxEvents_;
+    std::vector<WeaponTransformVfxEvent> pendingWeaponTransformEvents_;
+
     Object3dCommon* object3dCommon_ = nullptr; 
     Input* input_ = nullptr;
+    bool isInputEnabled_ = true; // 操作入力フラグ（タイムオーバー時はfalseで移動不能に拘束）
+    bool isExecutionMode_ = false; // 処刑フィニッシャー中フラグ（通常弾発射を抑制）
     
     uint32_t skyboxTexIndex_ = 0; 
 
@@ -237,12 +607,24 @@ private:
     float targetLimitYMin_ = -4.0f;
     float targetLimitYMax_ = 20.0f;
     float followSpeed_ = 0.12f;
-    float bulletSpeed_ = 3.0f;
+    float bulletSpeed_ = 5.5f; // 視認性と当てやすさのバランスを取った弾速 (5.5m/フレーム)
     float terrainKnockbackPower_ = 0.35f; // 壁・地面に当たった時の反発速度
     float terrainPushMargin_ = 0.05f;     // めり込み押し戻しマージン
     float terrainCollisionRadius_ = 0.8f; // 地形・障害物との衝突判定球の半径
     float terrainBlockTimer_ = 0.0f;       // 衝突直後の障害物方向への入力遮断タイマー
     Vector2 terrainBlockDir_ = { 0.0f, 0.0f }; // 遮断する方向ベクトル
+
+    // 照準のZ深度適応・エイムアシスト・ヒット確信フィードバック用
+    void UpdateReticleAndAimAssist(const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, float gameSpeed);
+    Enemy* reticleHoverEnemy_ = nullptr;
+    ArmoredTrainBoss* reticleHoverBoss_ = nullptr;
+    int reticleHoverCarriage_ = -1;
+    Vector3 reticleHoverTargetPos_ = { 0.0f, 0.0f, 0.0f };
+    bool isTargetInReticle_ = false;
+    bool prevTargetInReticle_ = false;
+    float dynamicReticleDistance_ = 45.0f;
+    float reticleSnapAnimTimer_ = 0.0f;
+    Vector3 baseReticleScale_ = { 1.6f, 1.6f, 1.6f };
 
     
     std::string modelName_ = "cube.obj";
@@ -258,6 +640,9 @@ private:
     float currentPitch_ = 0.0f;
     float currentYaw_ = 0.0f;
     float currentBank_ = 0.0f;
+    float currentLocalTurnPitch_ = 0.0f;
+    float finalBank_ = 0.0f;
+    Quaternion currentQuat_ = Quaternion::Identity();
 
     // プレイヤーの論理的な位置とベース回転
     Vector3 logicalPosition_ = { 0.0f, 0.0f, 0.0f }; 
@@ -274,6 +659,13 @@ private:
     bool isRolling_ = false;
     float rollTimer_ = 0.0f;
     float rollDirection_ = 0.0f; 
+
+    // LB/RB（Q/E）二度押しローリング＆長押し90度傾き（ナイフエッジ）制御用
+    float leftShoulderDoubleTapTimer_ = 0.0f;
+    float rightShoulderDoubleTapTimer_ = 0.0f;
+    const float kDoubleTapWindowFrames_ = 18.0f; // 二度押し受付猶予（約0.3秒）
+    bool isTiltingLeft_ = false;
+    bool isTiltingRight_ = false;
     
 
     
@@ -295,6 +687,8 @@ private:
     bool isBoostOverheated_ = false;         // エネルギー枯渇時のオーバーヒート状態
 
     
+    WeaponManager weaponManager_;
+
     WeaponType currentWeapon_ = WeaponType::NORMAL;
     static const int MAX_MISSILES = 8;
     int maxMissiles_ = 4;                  // 現在の最大同時ロックオン可能数（初期4、2個目の強化リングで8）
@@ -330,9 +724,29 @@ private:
     bool isVisible_ = true;
     bool isDoubleShot_ = false;
 
+    // 被弾サイバーパンク演出用（ポストエフェクト・赤フラッシュ・カメラパンチ・3Dプリズム）
+    void TriggerDamageFeedback(const Vector3* hitPos);
+    float damageEffectTimer_ = 0.0f;   // ポストエフェクト用 (0.35s)
+    float damageFlashTimer_ = 0.0f;    // 自機赤フラッシュ＆HUDグリッチ用 (0.15s)
+    float cameraPunchAngle_ = 0.0f;    // カメラロール傾き (rad)
+    float cameraPunchVelocity_ = 0.0f; // バネ減衰用角速度
+    bool isDamageFlashing_ = false;
+    bool hasPendingDamageVfx_ = false;
+    Vector3 pendingDamageHitPos_ = { 0.0f, 0.0f, 0.0f };
+
     // カットシーン演出用
     bool isCutsceneActive_ = false;
+    bool isCutsceneUseQuat_ = false;
+    bool isCutsceneBoosting_ = false;
     Vector3 cutscenePos_ = { 0.0f, 0.0f, 0.0f };
     Vector3 cutsceneRot_ = { 0.0f, 0.0f, 0.0f };
+    Quaternion cutsceneQuat_ = Quaternion::Identity();
+
+    // デモプレイ自動操縦用
+    bool isDemoInputActive_ = false;
+    float demoInputX_ = 0.0f;
+    float demoInputY_ = 0.0f;
+    bool demoRollTrigger_ = false;
+    float demoRollDir_ = 1.0f;
 };
 

@@ -14,6 +14,7 @@
 #include "externals/nlohmann/json.hpp"
 #include <cassert>
 #include <fstream>
+#include <algorithm>
 
 void PostProcess::Initialize(DirectXCommon* dxcommon)
 {
@@ -22,12 +23,12 @@ void PostProcess::Initialize(DirectXCommon* dxcommon)
 	CreateRootSignature();
 	CreateGraphicsPipeline();
 
-	// ポストプロセス用のSRVは後ろの方の番号を固定で使う（既存テクスチャとの競合を避けるため）
-	srvIndex_ = 510;
-	resultSrvIndex_ = 511;
+	// ポストプロセス用のSRVをSrvManagerから安全に割り当て
+	SrvManager* srvManager = SrvManager::GetInstance();
+	srvIndex_ = srvManager->Allocate();
+	resultSrvIndex_ = srvManager->Allocate();
 
 	// RenderTextureのSRV作成
-	SrvManager* srvManager = SrvManager::GetInstance();
 	srvManager->CreateSRVforTexture2D(srvIndex_, dxCommon_->GetRenderTextureResource().Get(), DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, 1);
 	// 書き込み先（結果）テクスチャのSRV作成
 	srvManager->CreateSRVforTexture2D(resultSrvIndex_, dxCommon_->GetPostProcessTextureResource().Get(), DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, 1);
@@ -201,9 +202,38 @@ void PostProcess::Draw(bool drawToSwapchain)
 	if (drawToSwapchain) {
 		targetResource = dxCommon_->GetCurrentBackBufferResource();
 		rtvHandle = dxCommon_->GetCurrentBackBufferRTVHandle();
+
+		// スワップチェーン描画時: 画面全体（黒枠なし）にフルスクリーン拡大描画
+		uint32_t bbWidth = dxCommon_->GetBackBufferWidth();
+		uint32_t bbHeight = dxCommon_->GetBackBufferHeight();
+
+		D3D12_VIEWPORT gameVp{};
+		gameVp.Width = static_cast<float>(bbWidth);
+		gameVp.Height = static_cast<float>(bbHeight);
+		gameVp.TopLeftX = 0.0f;
+		gameVp.TopLeftY = 0.0f;
+		gameVp.MinDepth = 0.0f;
+		gameVp.MaxDepth = 1.0f;
+		commandList->RSSetViewports(1, &gameVp);
+
+		D3D12_RECT gameScissor{ 0, 0, static_cast<LONG>(bbWidth), static_cast<LONG>(bbHeight) };
+		commandList->RSSetScissorRects(1, &gameScissor);
 	} else {
 		targetResource = dxCommon_->GetPostProcessTextureResource();
 		rtvHandle = dxCommon_->GetPostProcessRTVHandle();
+
+		// オフスクリーン描画時: 1280x720 の全画面ビューポートを設定
+		D3D12_VIEWPORT offscreenVp{};
+		offscreenVp.Width = 1280.0f;
+		offscreenVp.Height = 720.0f;
+		offscreenVp.TopLeftX = 0.0f;
+		offscreenVp.TopLeftY = 0.0f;
+		offscreenVp.MinDepth = 0.0f;
+		offscreenVp.MaxDepth = 1.0f;
+		commandList->RSSetViewports(1, &offscreenVp);
+
+		D3D12_RECT offscreenScissor{ 0, 0, 1280, 720 };
+		commandList->RSSetScissorRects(1, &offscreenScissor);
 
 		// 初回以外は PIXEL_SHADER_RESOURCE -> RENDER_TARGET へ遷移
 		static bool isFirstDraw = true;
@@ -251,16 +281,8 @@ void PostProcess::Draw(bool drawToSwapchain)
 	data_.enableRandom = 0;
 
 	for (auto& effect : effects_) {
-		if (effect->isActive_) {
-			if (effect->name_ == "Grayscale") data_.enableGrayscale = 1;
-			else if (effect->name_ == "Sepia") data_.enableSepia = 1;
-			else if (effect->name_ == "Vignetting") data_.enableVignette = 1;
-			else if (effect->name_ == "Smoothing") data_.enableSmoothing = 1;
-			else if (effect->name_ == "GaussianFilter") data_.enableGaussian = 1;
-			else if (effect->name_ == "Outline") data_.enableOutline = 1;
-			else if (effect->name_ == "RadialBlur") data_.enableRadialBlur = 1;
-			else if (effect->name_ == "Dissolve") data_.enableDissolve = 1;
-			else if (effect->name_ == "Random(Glitch)") data_.enableRandom = 1;
+		if (effect->IsActive()) {
+			effect->ApplyToData(data_);
 		}
 	}
 
@@ -313,8 +335,23 @@ void PostProcess::PostDraw(bool drawToSwapchain)
 	commandList->ResourceBarrier(barrierCount, barriers);
 	if (!drawToSwapchain) {
 		D3D12_CPU_DESCRIPTOR_HANDLE backBufferRtvHandle = dxCommon_->GetCurrentBackBufferRTVHandle();
-		D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = dxCommon_->GetDSVHandle();
-		commandList->OMSetRenderTargets(1, &backBufferRtvHandle, false, &dsvHandle);
+		// スワップチェーン描画にDSVは不要。1280x720のDSVをバインドすると1280x720外がクリップされるためnullptrにする
+		commandList->OMSetRenderTargets(1, &backBufferRtvHandle, false, nullptr);
+
+		// スワップチェーン全体のViewport・Scissorを設定
+		uint32_t bbWidth = dxCommon_->GetBackBufferWidth();
+		uint32_t bbHeight = dxCommon_->GetBackBufferHeight();
+		D3D12_VIEWPORT scVp{};
+		scVp.Width = static_cast<float>(bbWidth);
+		scVp.Height = static_cast<float>(bbHeight);
+		scVp.TopLeftX = 0.0f;
+		scVp.TopLeftY = 0.0f;
+		scVp.MinDepth = 0.0f;
+		scVp.MaxDepth = 1.0f;
+		commandList->RSSetViewports(1, &scVp);
+
+		D3D12_RECT scScissor{ 0, 0, static_cast<LONG>(bbWidth), static_cast<LONG>(bbHeight) };
+		commandList->RSSetScissorRects(1, &scScissor);
 	}
 }
 
@@ -331,11 +368,15 @@ void PostProcess::DrawImGuiContent()
 {
 #ifdef USE_IMGUI
 	for (auto& effect : effects_) {
-		ImGui::PushID(effect->name_.c_str());
-		ImGui::Checkbox(effect->name_.c_str(), &effect->isActive_);
+		const std::string& name = effect->GetName();
+		bool isActive = effect->IsActive();
+		ImGui::PushID(name.c_str());
+		if (ImGui::Checkbox(name.c_str(), &isActive)) {
+			effect->SetActive(isActive);
+		}
 		
 		// ONの時だけ詳細なパラメータUIを表示
-		if (effect->isActive_) {
+		if (effect->IsActive()) {
 			ImGui::Indent();
 			effect->DrawImGui();
 			ImGui::Unindent();
@@ -360,33 +401,9 @@ void PostProcess::SaveToJson()
 
 	for (const auto& effect : effects_) {
 		nlohmann::json effectJson;
-		effectJson["isActive"] = effect->isActive_;
-		
-		if (effect->name_ == "Sepia") {
-			effectJson["strength"] = data_.sepiaStrength;
-		} else if (effect->name_ == "Vignetting") {
-			effectJson["intensity"] = data_.vignetteIntensity;
-			effectJson["power"] = data_.vignettePower;
-		} else if (effect->name_ == "Smoothing") {
-			effectJson["kernelSize"] = data_.smoothingKernelSize;
-		} else if (effect->name_ == "GaussianFilter") {
-			effectJson["sigma"] = data_.gaussianSigma;
-		} else if (effect->name_ == "Outline") {
-			effectJson["threshold"] = data_.outlineThreshold;
-		} else if (effect->name_ == "RadialBlur") {
-			effectJson["centerX"] = data_.radialBlurCenterX;
-			effectJson["centerY"] = data_.radialBlurCenterY;
-			effectJson["intensity"] = data_.radialBlurIntensity;
-		} else if (effect->name_ == "Dissolve") {
-			effectJson["threshold"] = data_.dissolveThreshold;
-			effectJson["edgeWidth"] = data_.dissolveEdgeWidth;
-			effectJson["edgeColor"] = { data_.dissolveEdgeColor[0], data_.dissolveEdgeColor[1], data_.dissolveEdgeColor[2] };
-		} else if (effect->name_ == "Random(Glitch)") {
-			effectJson["glitchStrength"] = data_.glitchStrength;
-			effectJson["noiseStrength"] = data_.noiseStrength;
-		}
-
-		j[effect->name_] = effectJson;
+		effectJson["isActive"] = effect->IsActive();
+		effect->SaveToJson(effectJson);
+		j[effect->GetName()] = effectJson;
 	}
 
 	std::ofstream file("resources/json/settings/postprocess.json");
@@ -404,38 +421,11 @@ void PostProcess::LoadFromJson()
 	file >> j;
 
 	for (auto& effect : effects_) {
-		if (j.contains(effect->name_)) {
-			auto& effectJson = j[effect->name_];
-			
-			if (effectJson.contains("isActive")) effect->isActive_ = effectJson["isActive"];
-			
-			if (effect->name_ == "Sepia" && effectJson.contains("strength")) {
-				data_.sepiaStrength = effectJson["strength"];
-			} else if (effect->name_ == "Vignetting") {
-				if (effectJson.contains("intensity")) data_.vignetteIntensity = effectJson["intensity"];
-				if (effectJson.contains("power")) data_.vignettePower = effectJson["power"];
-			} else if (effect->name_ == "Smoothing") {
-				if (effectJson.contains("kernelSize")) data_.smoothingKernelSize = effectJson["kernelSize"];
-			} else if (effect->name_ == "GaussianFilter") {
-				if (effectJson.contains("sigma")) data_.gaussianSigma = effectJson["sigma"];
-			} else if (effect->name_ == "Outline") {
-				if (effectJson.contains("threshold")) data_.outlineThreshold = effectJson["threshold"];
-			} else if (effect->name_ == "RadialBlur") {
-				if (effectJson.contains("centerX")) data_.radialBlurCenterX = effectJson["centerX"];
-				if (effectJson.contains("centerY")) data_.radialBlurCenterY = effectJson["centerY"];
-				if (effectJson.contains("intensity")) data_.radialBlurIntensity = effectJson["intensity"];
-			} else if (effect->name_ == "Dissolve") {
-				if (effectJson.contains("threshold")) data_.dissolveThreshold = effectJson["threshold"];
-				if (effectJson.contains("edgeWidth")) data_.dissolveEdgeWidth = effectJson["edgeWidth"];
-				if (effectJson.contains("edgeColor")) {
-					data_.dissolveEdgeColor[0] = effectJson["edgeColor"][0];
-					data_.dissolveEdgeColor[1] = effectJson["edgeColor"][1];
-					data_.dissolveEdgeColor[2] = effectJson["edgeColor"][2];
-				}
-			} else if (effect->name_ == "Random(Glitch)") {
-				if (effectJson.contains("glitchStrength")) data_.glitchStrength = effectJson["glitchStrength"];
-				if (effectJson.contains("noiseStrength")) data_.noiseStrength = effectJson["noiseStrength"];
-			}
+		const std::string& name = effect->GetName();
+		if (j.contains(name)) {
+			const auto& effectJson = j[name];
+			if (effectJson.contains("isActive")) effect->SetActive(effectJson["isActive"]);
+			effect->LoadFromJson(effectJson);
 		}
 	}
 }

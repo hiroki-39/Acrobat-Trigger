@@ -21,7 +21,7 @@ public:
         ParticleForGPU* instancingData = nullptr;
         uint32_t numInstance = 0;
         
-        int shapeType = 0; // 0: Quad(Plane), 1: Ring, 2: Cylinder
+        int shapeType = 0; // 0: Quad(Plane), 1: Ring, 2: Cylinder, 3: HexRing(Honeycomb)
         
         // アニメーション設定
         float uvScrollSpeed = 0.0f;
@@ -72,7 +72,19 @@ public:
     void ClearParticles();
 
     // ノードへのアクセス
-    std::vector<std::unique_ptr<Node>>& GetNodes() { return nodes_; }
+    const std::vector<std::unique_ptr<Node>>& GetNodes() const { return nodes_; }
+    size_t GetNodeCount() const { return nodes_.size(); }
+    Node* GetNode(size_t index) { return index < nodes_.size() ? nodes_[index].get() : nullptr; }
+    void SetAllUseBillboard(bool useBillboard) {
+        for (auto& node : nodes_) {
+            if (node) node->emitter.SetUseBillboard(useBillboard);
+        }
+    }
+    void OffsetAllParticles(const Vector3& offset) {
+        for (auto& node : nodes_) {
+            if (node) node->emitter.OffsetParticles(offset);
+        }
+    }
     void ClearNodes() { nodes_.clear(); }
     void SetupRendererForNode(Node* node);
 

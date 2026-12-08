@@ -11,12 +11,27 @@ class ParticleRenderer
 {
 public:
 	ParticleRenderer() = default;
+	~ParticleRenderer();
+
+	// コピー禁止（二重解放防止）
+	ParticleRenderer(const ParticleRenderer&) = delete;
+	ParticleRenderer& operator=(const ParticleRenderer&) = delete;
+
+	// ムーブ対応
+	ParticleRenderer(ParticleRenderer&& other) noexcept;
+	ParticleRenderer& operator=(ParticleRenderer&& other) noexcept;
+
+	// 明示的解放
+	void Finalize();
 
 	// 初期化：DX と SRV 管理、インスタンス数を指定
 	void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, uint32_t maxInstances);
 
 	// モデル頂点を渡して頂点バッファを作成（main から呼ぶ）
 	void CreateVertexBuffer(const void* vertexData, uint32_t vertexCount, uint32_t vertexStride);
+
+	// 動的メッシュ用に既存の頂点バッファ内容を更新する（作成済みバッファ容量以内）
+	void UpdateVertexBuffer(const void* vertexData, uint32_t vertexCount);
 
 	// マテリアル用 CBV を内部で作成して初期化（main から呼ぶ）
 	void CreateMaterialBuffer(size_t sizeInBytes, const void* initData);
@@ -66,4 +81,3 @@ private:
 
 	uint32_t maxInstances_ = 0;
 };
-

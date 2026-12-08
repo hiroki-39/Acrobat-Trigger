@@ -1,4 +1,4 @@
-#define NOMINMAX
+﻿#define NOMINMAX
 #include "TitleScene.h"
 #include "KHEngine/Core/Services/EngineServices.h"
 #include "KHEngine/Graphics/Resource/Texture/TextureManager.h"
@@ -16,6 +16,7 @@
 #include "KHEngine/Graphics/PostProcess/PostProcess.h"
 #include "KHEngine/Sound/Core/SoundManager.h"
 #include "externals/imgui/imgui.h"
+#include "KHEngine/UI/UITextManager.h"
 #include "externals/nlohmann/json.hpp"
 #include "KHEngine/Scene/LevelLoader.h"
 #include "KHEngine/Core/Resource/ResourceLocator.h"
@@ -31,6 +32,24 @@ void TitleScene::Initialize()
 {
     auto services = Services();
     if (!services) return;
+
+    // 前シーン（ゲームオーバー等）のポストエフェクトが残存しないよう完全に無効化
+    if (auto pp = services->GetPostProcess())
+    {
+        pp->SetEffectActive("Random(Glitch)", false);
+        pp->SetEffectActive("Grayscale", false);
+        pp->SetEffectActive("Vignetting", false);
+        pp->SetEffectActive("RadialBlur", false);
+        if (auto* d = pp->GetData())
+        {
+            d->glitchStrength = 0.0f;
+            d->noiseStrength = 0.0f;
+            d->damagePulse = 0.0f;
+            d->lowHpIntensity = 0.0f;
+            d->radialBlurIntensity = 0.0f;
+            d->vignetteIntensity = 0.0f;
+        }
+    }
 
     auto dxCommon = services->GetDirectXCommon();
     auto object3dCommon = services->GetObject3dCommon();
@@ -84,13 +103,23 @@ void TitleScene::Initialize()
         modelManager->LoadModel("under_building.obj");
         modelManager->LoadModel("wall.obj");
 
-        // 2. プレイヤー・敵・弾・障害物モデル
+        // 2. プレイヤー（分割パーツ＋旧モデルフォールバック）・敵・弾・障害物モデル
+        modelManager->LoadModel("player/player_body/player_body.obj");
+        modelManager->LoadModel("player/player_wing_L/player_wing_L.obj");
+        modelManager->LoadModel("player/player_wing_R/player_wing_R.obj");
+        modelManager->LoadModel("player/weapon/normal/player_weapon/player_weapon.obj");
+        modelManager->LoadModel("player/weapon/normal/player_weapon_normal.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_L/player_wing_tip_L.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_L_normal.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_R/player_wing_tip_R.obj");
+        modelManager->LoadModel("player/weapon/normal/player_wing_tip_R_normal.obj");
         modelManager->LoadModel("player.obj");
         modelManager->LoadModel("cube.obj");
         modelManager->LoadModel("plane.obj");
         modelManager->LoadModel("enemy.obj");
         modelManager->LoadModel("fixedTurret.obj");
         modelManager->LoadModel("missile.obj");
+        modelManager->LoadModel("missile_enemy.obj");
         modelManager->LoadModel("RockOn.obj");
         modelManager->LoadModel("collider_cube_player.obj");
         modelManager->LoadModel("collider_sphere_enemy.obj");
@@ -106,6 +135,8 @@ void TitleScene::Initialize()
     texManager->LoadTexture("uvChecker.png");
     texManager->LoadTexture("circle.png");
     texManager->LoadTexture("circle2.png");
+    texManager->LoadTexture("digital_ring.png");
+    texManager->LoadTexture("star_blink.png");
     texManager->LoadTexture("gradationLine.png");
     texManager->LoadTexture("sprites/white.png");
     texManager->LoadTexture("prticle_kira.png");
@@ -268,9 +299,28 @@ void TitleScene::Initialize()
     // -------------------------------------------------------------
     if (object3dCommon)
     {
+        auto* modelMgr = ModelManager::GetInstance();
+        auto resolveTitleModel = [modelMgr](const std::vector<std::string>& cands) -> std::string {
+            if (!modelMgr) return "";
+            for (const auto& c : cands) {
+                modelMgr->LoadModel(c);
+                if (modelMgr->FindModel(c) != nullptr) return c;
+            }
+            return "";
+        };
+
+        std::string bodyModel = resolveTitleModel({
+            "player/player_body/player_body.obj",
+            "player/player_body.obj",
+            "player_body.obj",
+            "player.obj"
+        });
+
         playerObj_ = std::make_unique<Object3d>();
         playerObj_->Initialize(object3dCommon);
-        playerObj_->SetModel("player.obj");
+        if (!bodyModel.empty()) {
+            playerObj_->SetModel(bodyModel);
+        }
 
         // プレイヤー設定ファイルからスケールとカラーを読み込み
         std::ifstream file("resources/json/player/player_settings.json");
@@ -319,6 +369,38 @@ void TitleScene::Initialize()
         playerObj_->SetTranslate(playerPos_);
         playerObj_->SetRotation(playerRot_);
         playerObj_->Update();
+
+        // 分割パーツ（左右翼・通常武器・左右翼端）を胴体の子オブジェクトとして組み立てる
+        playerSubParts_.clear();
+        if (bodyModel != "player.obj") {
+            const std::vector<std::vector<std::string>> subPartCands = {
+                { "player/player_wing_L/player_wing_L.obj", "player/player_wing_L.obj", "player_wing_L.obj" },
+                { "player/player_wing_R/player_wing_R.obj", "player/player_wing_R.obj", "player_wing_R.obj" },
+                { "player/weapon/normal/player_weapon_normal.obj", "player/weapon/normal/player_weapon/player_weapon.obj", "player/weapon/normal/player_weapon.obj" },
+                { "player/weapon/normal/player_wing_tip_L_normal.obj", "player/weapon/normal/player_wing_tip_L/player_wing_tip_L.obj", "player/weapon/normal/player_wing_tip_L.obj" },
+                { "player/weapon/normal/player_wing_tip_R_normal.obj", "player/weapon/normal/player_wing_tip_R/player_wing_tip_R.obj", "player/weapon/normal/player_wing_tip_R.obj" }
+            };
+            for (const auto& cands : subPartCands) {
+                std::string resolved = resolveTitleModel(cands);
+                if (resolved.empty()) continue;
+                auto part = std::make_unique<Object3d>();
+                part->Initialize(object3dCommon);
+                part->SetModel(resolved);
+                part->SetParent(playerObj_.get());
+                part->SetTranslate({ 0.0f, 0.0f, 0.0f });
+                part->SetRotation({ 0.0f, 0.0f, 0.0f });
+                part->SetScale({ 1.0f, 1.0f, 1.0f });
+                part->SetColor(playerColor_);
+                part->SetSelectLightings(8);
+                if (skybox_) {
+                    part->SetEnvironmentTextureIndex(skybox_->GetCubemapSrvIndex());
+                }
+                part->SetEnvironmentCoefficient(0.0f);
+                part->SetEnableLighting(true);
+                part->Update();
+                playerSubParts_.push_back(std::move(part));
+            }
+        }
     }
 
     // -------------------------------------------------------------
@@ -329,19 +411,13 @@ void TitleScene::Initialize()
         ParticleManager::GetInstance()->RegisterQuad("quad", "circle2.png");
         ParticleManager::GetInstance()->RegisterCylinder("Cylinder", "resources/sprites/effect/gradationLine.png", 16, 0.5f, 0.5f, 4.0f);
 
-        thrusterEffect_.Initialize(dxCommon, srvManager);
-        thrusterEffect_.LoadFromJson("thruster.json");
-        if (playerObj_)
-        {
-            thrusterEffect_.SetParentMatrix(&playerObj_->GetmatWorld());
-        }
-        thrusterEffect_.SetPosition(nozzleOffset_);
+        playerThrusterVfx_.Initialize(dxCommon, srvManager);
 
         windEffect_.Initialize(dxCommon, srvManager);
         windEffect_.LoadFromJson("wind.json");
-        for (auto& node : windEffect_.GetNodes())
+        for (const auto& node : windEffect_.GetNodes())
         {
-            node->emitter.SetUseBillboard(false);
+            node->emitter.SetUseBillboard(true);
             auto param = node->emitter.GetParameter();
             param.minVelocity.z = -10.0f;
             param.maxVelocity.z = -14.0f;
@@ -355,8 +431,19 @@ void TitleScene::Initialize()
         randomEngine_.seed(1337);
     }
 
-    // 3Dポリゴン破片用モデルのロード
-    ModelManager::GetInstance()->LoadModel("polygon_shard.obj");
+    // GPUボクセルパーティクルシステムの初期化
+    gpuParticleSystem_ = std::make_unique<GPUParticleSystem>();
+    gpuParticleSystem_->Initialize(dxCommon, srvManager);
+
+    // 640個のボクセルインスタンス用バッファ（UPLOAD Heap: 640 × 64B = 40KB）
+    voxelBufferResource_ = dxCommon->CreateBufferResource(sizeof(GPUParticleData) * kMaxVoxelCubes);
+    voxelBufferResource_->Map(0, nullptr, reinterpret_cast<void**>(&mappedVoxelBuffer_));
+    std::memset(mappedVoxelBuffer_, 0, sizeof(GPUParticleData) * kMaxVoxelCubes);
+
+    voxelSrvIndex_ = srvManager->Allocate();
+    srvManager->CreateSRVforStructuredBuffer(voxelSrvIndex_, voxelBufferResource_.Get(), static_cast<UINT>(kMaxVoxelCubes), sizeof(GPUParticleData));
+
+    voxelCubes_.resize(kMaxVoxelCubes);
 
     // 演出タイマーの初期化（起動直後から手前飛び込み登場演出開始）
     isIntro_ = true;
@@ -366,12 +453,15 @@ void TitleScene::Initialize()
     isDiving_ = false;
     diveTimer_ = 0.0f;
     demoTimer_ = 0.0f;
+    promptBlinkTimer_ = 0.0f;
+    if (auto uiText = UITextManager::GetInstance()) {
+        uiText->SetVisible("StartPrompt", true, "TITLE");
+    }
     flightProgressZ_ = 0.0f;
     dissolveProgress_ = 0.0f;
-    polyShards3D_.clear();
 
     // タイトルBGMの再生（ループ再生、音量0.25）
-    SoundManager::GetInstance()->PlayBGM("tileBGM.mp3", 0.25f, true);
+    SoundManager::GetInstance()->PlayBGM("tileBGM.mp3", 0.125f, true);
 }
 
 void TitleScene::UpdateDebugCamera(float dt)
@@ -472,69 +562,247 @@ void TitleScene::UpdateDebugCamera(float dt)
     debugCamera_->Update();
 }
 
-void TitleScene::SpawnShipPolygonShards(const Vector3& shipPos)
+void TitleScene::SpawnShipVoxelCubes(const Vector3& shipPos)
 {
-    auto services = Services();
-    if (!services) return;
-    auto object3dCommon = services->GetObject3dCommon();
-    if (!object3dCommon) return;
-
-    polyShards3D_.clear();
-
-    std::mt19937 rng(54321);
-    std::uniform_real_distribution<float> distOffset(-1.8f, 1.8f);
-    std::uniform_real_distribution<float> distVel(-10.0f, 10.0f);
-    std::uniform_real_distribution<float> distVelY(-6.0f, 9.0f);
-    std::uniform_real_distribution<float> distVelZ(-4.0f, 16.0f);
-    std::uniform_real_distribution<float> distRot(-3.14f, 3.14f);
-    std::uniform_real_distribution<float> distRotSpd(-8.0f, 8.0f);
-    std::uniform_real_distribution<float> distScale(0.40f, 1.10f);
-
-    // 自機周囲から飛び散る48個の3Dポリゴン破片
-    for (int i = 0; i < 48; ++i)
+    if (voxelCubes_.size() < kMaxVoxelCubes)
     {
-        PolygonShard3D shard;
-        shard.position = {
-            shipPos.x + distOffset(rng) * 1.5f,
-            shipPos.y + distOffset(rng) * 0.7f,
-            shipPos.z + distOffset(rng) * 2.0f
-        };
-        shard.velocity = {
-            distVel(rng),
-            distVelY(rng) + 1.5f,
-            distVelZ(rng) + forwardSpeed_
-        };
-        shard.rotation = { distRot(rng), distRot(rng), distRot(rng) };
-        shard.rotSpeed = { distRotSpd(rng), distRotSpd(rng), distRotSpd(rng) };
-        float sc = distScale(rng);
-        shard.scale = { sc, sc, sc };
-        shard.life = 1.0f;
+        voxelCubes_.resize(kMaxVoxelCubes);
+    }
 
-        // エメラルドグリーン＆ネオンシアンの発光ポリゴンカラー
-        if (i % 3 == 0)
-            shard.color = { 0.10f, 1.0f, 0.85f, 1.0f };
-        else if (i % 3 == 1)
-            shard.color = { 0.25f, 0.95f, 1.0f, 1.0f };
+    std::mt19937 rng(42424);
+    std::uniform_real_distribution<float> distNoise(-0.25f, 0.25f);
+    std::uniform_real_distribution<float> distRot(-3.14f, 3.14f);
+    std::uniform_real_distribution<float> distRotSpd(-6.0f, 6.0f);
+    std::uniform_real_distribution<float> distRise(5.0f, 11.5f);
+    std::uniform_real_distribution<float> distMaxLife(0.60f, 1.10f);
+    std::uniform_real_distribution<float> distAroundX(-4.2f, 4.2f);
+    std::uniform_real_distribution<float> distAroundY(-1.2f, 1.8f);
+    std::uniform_real_distribution<float> distAroundZ(-3.2f, 3.2f);
+
+    const Vector4 palette[5] = {
+        { 0.20f, 0.95f, 1.00f, 1.0f }, // 鮮烈なサイバーシアン（自機メイン発光色）
+        { 0.40f, 1.00f, 0.95f, 1.0f }, // エメラルドシアン（自機リムライト色）
+        { 0.55f, 0.90f, 1.00f, 1.0f }, // クリスタルアイスブルー
+        { 0.95f, 1.00f, 1.00f, 1.0f }, // 白熱コアホワイト（自機ディゾルブフラッシュ色）
+        { 0.15f, 0.85f, 1.00f, 1.0f }  // ディープサイバーブルー
+    };
+
+    size_t cubeIndex = 0;
+
+    // [グループ1: 機体輪郭サンプリングボクセル (240個)]
+    for (int i = 0; i < 240 && cubeIndex < voxelCubes_.size(); ++i)
+    {
+        auto& cube = voxelCubes_[cubeIndex++];
+        float t = static_cast<float>(i) / 240.0f;
+        Vector3 offset = { 0.0f, 0.0f, 0.0f };
+
+        if (i < 80)
+        {
+            float z = -2.8f + (static_cast<float>(i) / 80.0f) * 5.6f;
+            float y = 0.20f + std::sinf((z + 2.8f) / 5.6f * 3.14159f) * 0.45f;
+            float x = distNoise(rng) * 0.55f;
+            offset = { x, y, z };
+        }
+        else if (i < 160)
+        {
+            float side = (i % 2 == 0) ? 1.0f : -1.0f;
+            float span = (static_cast<float>(i - 80) / 80.0f);
+            float x = side * (0.6f + span * 3.2f);
+            float z = -0.5f - (span * 2.2f);
+            float y = -0.15f + (span * 0.35f);
+            offset = { x + distNoise(rng) * 0.2f, y, z + distNoise(rng) * 0.2f };
+        }
         else
-            shard.color = { 0.05f, 0.85f, 0.65f, 1.0f };
+        {
+            float u = static_cast<float>(i - 160) / 80.0f;
+            float x = ((i % 2 == 0) ? 0.6f : -0.6f) + distNoise(rng) * 0.3f;
+            float y = 0.3f + u * 1.1f;
+            float z = -1.8f - u * 1.4f;
+            offset = { x, y, z };
+        }
 
-        shard.object = std::make_unique<Object3d>();
-        shard.object->Initialize(object3dCommon);
-        shard.object->SetModel("polygon_shard.obj");
-        shard.object->SetSelectLightings(6); // ネオン高輝度プラズマ発光シェーダー
-        shard.object->SetColor(shard.color);
-        shard.object->SetScale(shard.scale);
-        shard.object->SetRotation(shard.rotation);
-        shard.object->SetTranslate(shard.position);
-        shard.object->Update();
+        cube.position = { shipPos.x + offset.x, shipPos.y + offset.y, shipPos.z + offset.z };
+        cube.velocity = {
+            offset.x * 0.4f + distNoise(rng) * 0.5f,
+            distRise(rng),
+            forwardSpeed_ + distNoise(rng) * 1.0f
+        };
+        cube.rotation = { distRot(rng), distRot(rng), distRot(rng) };
+        cube.rotSpeed = { distRotSpd(rng), distRotSpd(rng), distRotSpd(rng) };
+        cube.baseScale = 0.08f + std::abs(distNoise(rng)) * 0.10f;
+        cube.scale = { 0.0f, 0.0f, 0.0f };
+        cube.color = palette[i % 5];
+        cube.delay = t * 0.35f;
+        cube.life = 0.0f;
+        cube.maxLife = distMaxLife(rng);
+        cube.noiseSeed = static_cast<float>(i) * 1.618f;
+        cube.isForwardDiffuse = false;
+    }
 
-        polyShards3D_.push_back(std::move(shard));
+    // [グループ2: 機体周辺エンベロープ・包み込みボクセル (280個)]
+    for (int i = 0; i < 280 && cubeIndex < voxelCubes_.size(); ++i)
+    {
+        auto& cube = voxelCubes_[cubeIndex++];
+        float rx = distAroundX(rng);
+        float ry = distAroundY(rng);
+        float rz = distAroundZ(rng);
+
+        cube.position = {
+            shipPos.x + rx,
+            shipPos.y + ry,
+            shipPos.z + rz
+        };
+        cube.velocity = {
+            rx * 0.35f + distNoise(rng) * 0.6f,
+            distRise(rng) * 1.15f,
+            forwardSpeed_ + distNoise(rng) * 1.2f
+        };
+        cube.rotation = { distRot(rng), distRot(rng), distRot(rng) };
+        cube.rotSpeed = { distRotSpd(rng) * 1.2f, distRotSpd(rng) * 1.2f, distRotSpd(rng) * 1.2f };
+        cube.baseScale = (i % 4 == 0) ? 0.05f + std::abs(distNoise(rng)) * 0.06f : 0.11f + std::abs(distNoise(rng)) * 0.14f;
+        cube.scale = { 0.0f, 0.0f, 0.0f };
+        cube.color = palette[(i + 1) % 5];
+        cube.delay = (static_cast<float>(i) / 280.0f) * 0.40f;
+        cube.life = 0.0f;
+        cube.maxLife = distMaxLife(rng);
+        cube.noiseSeed = static_cast<float>(i + 300) * 2.314f;
+        cube.isForwardDiffuse = (i % 2 == 0);
+    }
+
+    // [グループ3: 機体外周オーラ・渦状スパイラルボクセル (120個)]
+    for (int i = 0; i < 120 && cubeIndex < voxelCubes_.size(); ++i)
+    {
+        auto& cube = voxelCubes_[cubeIndex++];
+        float angle = (static_cast<float>(i) / 120.0f) * 6.283185f * 2.0f;
+        float radius = 1.8f + (static_cast<float>(i % 30) / 30.0f) * 3.0f;
+        float hOffset = -0.8f + (static_cast<float>(i % 20) / 20.0f) * 2.4f;
+
+        cube.position = {
+            shipPos.x + std::cosf(angle) * radius,
+            shipPos.y + hOffset,
+            shipPos.z + std::sinf(angle) * radius * 0.7f
+        };
+        cube.velocity = {
+            -std::sinf(angle) * 2.2f + distNoise(rng) * 0.4f,
+            distRise(rng) * 1.05f,
+            forwardSpeed_ + std::cosf(angle) * 1.2f
+        };
+        cube.rotation = { distRot(rng), distRot(rng), distRot(rng) };
+        cube.rotSpeed = { distRotSpd(rng), distRotSpd(rng), distRotSpd(rng) };
+        cube.baseScale = (i % 2 == 0) ? 0.08f + std::abs(distNoise(rng)) * 0.08f : 0.16f + std::abs(distNoise(rng)) * 0.12f;
+        cube.scale = { 0.0f, 0.0f, 0.0f };
+        cube.color = palette[(i + 3) % 5];
+        cube.delay = (static_cast<float>(i) / 120.0f) * 0.38f;
+        cube.life = 0.0f;
+        cube.maxLife = distMaxLife(rng) * 1.15f;
+        cube.noiseSeed = static_cast<float>(i + 600) * 3.1415f;
+        cube.isForwardDiffuse = false;
+    }
+
+    // 初期状態バッファ書き込み
+    if (mappedVoxelBuffer_)
+    {
+        for (size_t i = 0; i < kMaxVoxelCubes; ++i)
+        {
+            mappedVoxelBuffer_[i].translate = voxelCubes_[i].position;
+            mappedVoxelBuffer_[i].scale = { 0.0f, 0.0f, 0.0f };
+            mappedVoxelBuffer_[i].color = voxelCubes_[i].color;
+            mappedVoxelBuffer_[i].currentTime = 0.0f;
+            mappedVoxelBuffer_[i].lifeTime = voxelCubes_[i].maxLife;
+        }
+    }
+}
+
+void TitleScene::UpdateShipVoxelCubes(float dt, const Vector3& curPos)
+{
+    if (!mappedVoxelBuffer_) return;
+
+    std::mt19937 respawnRng(static_cast<unsigned int>(diveTimer_ * 10000.0f) + 1234);
+    std::uniform_real_distribution<float> dDistX(-3.6f, 3.6f);
+    std::uniform_real_distribution<float> dDistZ(-2.8f, 2.8f);
+    std::uniform_real_distribution<float> dNoise(-0.25f, 0.25f);
+    std::uniform_real_distribution<float> dRise(5.0f, 10.5f);
+
+    for (size_t idx = 0; idx < voxelCubes_.size(); ++idx)
+    {
+        auto& cube = voxelCubes_[idx];
+
+        if (diveTimer_ < cube.delay)
+        {
+            mappedVoxelBuffer_[idx].scale = { 0.0f, 0.0f, 0.0f };
+            mappedVoxelBuffer_[idx].color = { 0.0f, 0.0f, 0.0f, 0.0f };
+            continue;
+        }
+
+        cube.life += dt;
+
+        if (cube.life >= cube.maxLife && diveTimer_ < 0.68f)
+        {
+            cube.life = 0.0f;
+            float rx = dDistX(respawnRng);
+            float ry = -0.6f + std::abs(dNoise(respawnRng)) * 1.6f;
+            float rz = dDistZ(respawnRng);
+
+            cube.position = {
+                curPos.x + rx * 0.75f,
+                curPos.y + ry,
+                curPos.z + rz * 0.70f
+            };
+            cube.velocity = {
+                dNoise(respawnRng) * 1.8f + rx * 0.2f,
+                dRise(respawnRng) * 0.95f,
+                forwardSpeed_ + dNoise(respawnRng) * 1.5f
+            };
+            cube.maxLife = 0.50f + std::abs(dNoise(respawnRng)) * 0.85f;
+        }
+
+        float lifeRatio = std::clamp(cube.life / cube.maxLife, 0.0f, 1.0f);
+
+        cube.position.y += cube.velocity.y * dt;
+
+        float noiseWindX = std::sinf(cube.life * 4.5f + cube.noiseSeed) * 0.95f * dt;
+        cube.position.x += (cube.velocity.x * 0.30f * dt) + noiseWindX;
+
+        cube.position.z += cube.velocity.z * dt;
+        if (cube.isForwardDiffuse && diveTimer_ > 0.30f)
+        {
+            float diffuseSpeed = (diveTimer_ - 0.30f) * 14.0f;
+            cube.position.z -= diffuseSpeed * dt;
+            cube.position.x += std::sinf(cube.noiseSeed) * 3.0f * dt;
+        }
+
+        float scaleAnim = 1.0f;
+        if (cube.life < 0.10f)
+        {
+            scaleAnim = cube.life / 0.10f;
+        }
+        else
+        {
+            scaleAnim = std::clamp((1.0f - lifeRatio) * 1.25f, 0.0f, 1.0f);
+        }
+        float curScale = cube.baseScale * scaleAnim;
+        cube.scale = { curScale, curScale, curScale };
+
+        Vector4 col = cube.color;
+        col.w = cube.color.w * std::clamp((1.0f - lifeRatio * lifeRatio), 0.0f, 1.0f);
+
+        mappedVoxelBuffer_[idx].translate = cube.position;
+        mappedVoxelBuffer_[idx].scale = cube.scale;
+        mappedVoxelBuffer_[idx].color = col;
+        mappedVoxelBuffer_[idx].currentTime = cube.life;
+        mappedVoxelBuffer_[idx].lifeTime = cube.maxLife;
     }
 }
 
 void TitleScene::TriggerStartTransition(bool isPreview)
 {
     if (isDiving_) return;
+
+    // 決定ボタン押下により、決定ボタンUIを即座に非表示（消去）
+    if (auto uiText = UITextManager::GetInstance())
+    {
+        uiText->SetVisible("StartPrompt", false, "TITLE");
+    }
 
     auto services = Services();
     if (services)
@@ -551,20 +819,13 @@ void TitleScene::TriggerStartTransition(bool isPreview)
     diveStartCamRot_ = cameraRot_;
     diveStartProgressZ_ = flightProgressZ_;
 
-    // 仮想空間自機ポリゴン消滅演出の状態リセット
+    // 仮想空間自機ボクセル昇華演出の状態リセット
     dissolveProgress_ = 0.0f;
-    glitchStarted_ = false;
-    polyShards3D_.clear();
 
     if (startTransitionType_ == StartTransitionType::VirtualShatter)
     {
-        // タイムライン（合計 1.15秒）:
-        //  0.00s〜0.45s: 決定ボタン押下 ➔ 自機がポリゴンに分解し、破片が周囲へ美しく分散（グリッチなし）
-        //  0.45s〜1.15s: ポリゴンが分散したところから、激しいグリッチ振動＆カメラシェイクが発動！
-        //  1.15s: 通常のシーンフェードトランジションでゲームシーンへ移行
         diveDuration_ = isPreview ? 1.35f : 1.15f;
-
-        SpawnShipPolygonShards(diveStartPos_);
+        SpawnShipVoxelCubes(diveStartPos_);
     }
     else if (startTransitionType_ == StartTransitionType::SonicAfterburner)
     {
@@ -595,6 +856,31 @@ void TitleScene::Update()
     bool isPlaying = true;
 #endif
     const float dt = isPlaying ? (1.0f / 60.0f) : 0.0f;
+
+    // -------------------------------------------------------------
+    // 決定ボタンUI（StartPrompt）のアーケード風滑らか点滅演出 ＆ 決定時非表示制御
+    // -------------------------------------------------------------
+    if (auto uiText = UITextManager::GetInstance())
+    {
+        if (!isDiving_)
+        {
+            promptBlinkTimer_ += dt;
+            // アーケードゲーム風の滑らかな明滅（サイン波によるパルス: 0.12f 〜 1.0f）
+            float wave = sinf(promptBlinkTimer_ * 4.0f); // 約1.57秒周期でゆったり心地よい明滅
+            float alpha = wave * 0.44f + 0.56f;          // 0.12f 〜 1.00f
+            float brightness = wave * 0.20f + 0.80f;     // 明るさのゆらぎ
+
+            uiText->SetVisible("StartPrompt", true, "TITLE");
+            // 基本色: サイバーシアン { 0.35f, 0.88f, 1.0f } に滑らかなアルファと発光色を反映
+            Vector4 promptCol = { 0.35f * brightness, 0.88f * brightness, 1.0f * brightness, alpha };
+            uiText->SetColor("StartPrompt", promptCol, "TITLE");
+        }
+        else
+        {
+            // 決定ボタン押下中（出撃・ダイブ演出中）は文字を完全に非表示
+            uiText->SetVisible("StartPrompt", false, "TITLE");
+        }
+    }
 
     // -------------------------------------------------------------
     // デバッグカメラ切り替え（F2キー） / ミュート切り替え（Mキー）
@@ -644,7 +930,8 @@ void TitleScene::Update()
     // -------------------------------------------------------------
     bool isDecisionPressed = false;
 
-    if (input && isPlaying)
+    // イントロ中（機体が手前から進入して巡航が始まるまで）は決定ボタンを無効化
+    if (input && isPlaying && !isIntro_)
     {
         if (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) ||
             input->TriggerPadButton(XINPUT_GAMEPAD_A) || input->TriggerPadButton(XINPUT_GAMEPAD_START))
@@ -669,8 +956,7 @@ void TitleScene::Update()
     {
         demoTimer_ = 0.0f;
     }
-
-    if (isDecisionPressed && !isDiving_)
+    if (isDecisionPressed && !isDiving_ && !isIntro_)
     {
         TriggerStartTransition(false); // 通常のゲームプレイ突入
     }
@@ -712,7 +998,6 @@ void TitleScene::Update()
                 isPreviewTransition_ = false;
                 diveTimer_ = 0.0f;
                 dissolveProgress_ = 0.0f;
-                polyShards3D_.clear();
                 playerColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
                 if (playerObj_) playerObj_->SetColor(playerColor_);
             }
@@ -733,99 +1018,50 @@ void TitleScene::Update()
         if (startTransitionType_ == StartTransitionType::VirtualShatter)
         {
             // =========================================================
-            // 【仮想空間自機ポリゴン消滅シーケンス（合計 1.15秒）】
-            //  0.00s〜0.45s: 自機がポリゴンに分解し、破片が四散して分散（この間はグリッチ＆シェイクOFFで視認性を確保）
-            //  0.45s〜1.15s: ポリゴンが分散した瞬間、空間グリッチ振動＆激しいカメラシェイク発動！
-            //  1.15s: 通常のフェードトランジションでゲームシーンへ移行
+            // 【仮想空間自機ボクセル昇華シーケンス】
+            //  ・決定ボタン押下時の急加速（スピードアップ）を排除し、巡航速度のまま滑らかに等速前進
+            //  ・0.00s〜0.48s で自機がボクセルディゾルブ消滅
+            //  ・前回の美しいボクセル演出（機体輪郭からの湧き出し・上昇・ゆらぎ・リスポーン）を
+            //    GPUインスタンシング（DrawCall 1回）で超高速描画
             // =========================================================
+
             flightProgressZ_ += forwardSpeed_ * dt;
             float deltaZ = flightProgressZ_ - diveStartProgressZ_;
 
             curPos.x = diveStartPos_.x;
             curPos.y = diveStartPos_.y;
             curPos.z = diveStartPos_.z + deltaZ;
+            curRot = diveStartRot_;
 
-            // 0.00s〜0.45s で自機がポリゴンディゾルブ消滅（0.45s時点で完全に透明・分解）
-            dissolveProgress_ = std::clamp(diveTimer_ / 0.45f, 0.0f, 1.0f);
+            // 0.00s〜0.48s で自機がボクセルディゾルブ消滅
+            dissolveProgress_ = std::clamp(diveTimer_ / 0.48f, 0.0f, 1.0f);
 
-            // 自機のマテリアルアルファ値をディゾルブ進行度に応じて減衰（シェーダー case 8 でポリゴンブロックが分解）
+            // 自機のマテリアルアルファ値を減衰
             playerColor_.w = 1.0f - dissolveProgress_;
             if (playerObj_)
             {
                 playerObj_->SetColor(playerColor_);
             }
 
-            // ポリゴン分散後のグリッチ判定（0.45s以降に発動）
-            bool isGlitchActive = (diveTimer_ >= 0.45f);
-
-            if (isGlitchActive && !glitchStarted_)
-            {
-                glitchStarted_ = true;
-                // 分散完了時のグリッチ発生インパクト音再生
-                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.75f);
-            }
-
-            // ポストプロセス（デジタルグリッチ振動演出: 0.45s以降のみ有効化）
+            // 演出の画面ノイズ（ポストプロセスのグリッチ・ノイズ）を無効化
             if (auto pp = services->GetPostProcess())
             {
-                pp->SetEffectActive("Random(Glitch)", isGlitchActive);
-                if (isGlitchActive)
-                {
-                    if (auto* d = pp->GetData())
-                    {
-                        float glitchPhase = (diveTimer_ - 0.45f) / 0.70f;
-                        d->glitchStrength = 0.22f + glitchPhase * 0.15f;
-                        d->noiseStrength = 0.12f + glitchPhase * 0.08f;
-                    }
-                }
+                pp->SetEffectActive("Random(Glitch)", false);
             }
 
-            // 決定時も前方に急加速・速度上昇せず、通常の巡航位置を安定維持
             dodgeThrustBoost_ = 0.0f;
-            curRot = diveStartRot_;
 
-            // カメラ制御: 0.45s以降にグリッチ振動（激しいカメラシェイク）を発動
+            // カメラ制御: 巡航速度のまま等速前進追従
             if (!isDebugCamera_ || !debugCamera_)
             {
-                if (isGlitchActive)
-                {
-                    float glitchPhase = (diveTimer_ - 0.45f) / 0.70f;
-                    float shakeAmp = 0.22f + glitchPhase * 0.18f;
-                    cameraPos_.x = diveStartCamPos_.x + std::sinf(diveTimer_ * 95.0f) * shakeAmp;
-                    cameraPos_.y = diveStartCamPos_.y + std::cosf(diveTimer_ * 115.0f) * shakeAmp * 0.8f;
-                }
-                else
-                {
-                    // 分散中（0.0s〜0.45s）はカメラを安定させ、ポリゴンの飛散を美しく見せる
-                    cameraPos_.x = diveStartCamPos_.x;
-                    cameraPos_.y = diveStartCamPos_.y;
-                }
+                cameraPos_.x = diveStartCamPos_.x;
+                cameraPos_.y = diveStartCamPos_.y;
                 cameraPos_.z = diveStartCamPos_.z + deltaZ;
                 cameraRot_ = diveStartCamRot_;
             }
 
-            // 3Dポリゴン破片の更新（機体から四散して消滅）
-            for (auto& shard : polyShards3D_)
-            {
-                if (!shard.object) continue;
-                shard.position.x += shard.velocity.x * dt;
-                shard.position.y += shard.velocity.y * dt;
-                shard.position.z += shard.velocity.z * dt;
-                shard.rotation.x += shard.rotSpeed.x * dt;
-                shard.rotation.y += shard.rotSpeed.y * dt;
-                shard.rotation.z += shard.rotSpeed.z * dt;
-
-                // 0.0sから分散開始し、1.10sにかけてフェードアウト
-                float shardFade = std::clamp(1.0f - (diveTimer_ / 1.10f), 0.0f, 1.0f);
-                Vector4 col = shard.color;
-                col.w = shardFade;
-                shard.object->SetColor(col);
-                shard.object->SetCamera(activeCamera);
-                shard.object->SetTranslate(shard.position);
-                shard.object->SetRotation(shard.rotation);
-                shard.object->SetScale(shard.scale * (1.0f + dissolveProgress_ * 0.3f));
-                shard.object->Update();
-            }
+            // 美しいボクセル演出シミュレーション（GPUバッファ書き込み）
+            UpdateShipVoxelCubes(dt, curPos);
         }
         else if (startTransitionType_ == StartTransitionType::SonicAfterburner)
         {
@@ -942,13 +1178,7 @@ void TitleScene::Update()
                 flightProgressZ_ -= kLoopPeriodZ;
 
                 // ワールド座標で発生しているスピードライン（気流粒子）も同距離分シフトし、継ぎ目なく連続表示させる
-                for (auto& node : windEffect_.GetNodes())
-                {
-                    if (node)
-                    {
-                        node->emitter.OffsetParticles({ 0.0f, 0.0f, -kLoopPeriodZ });
-                    }
-                }
+                windEffect_.OffsetAllParticles({ 0.0f, 0.0f, -kLoopPeriodZ });
             }
         }
 
@@ -1455,6 +1685,15 @@ void TitleScene::Update()
         playerObj_->SetColor(playerColor_);
         playerObj_->SetEnvironmentCoefficient(envCoefficient_);
         playerObj_->Update();
+
+        // 分割パーツにもカラー（ディゾルブ用アルファ含む）・環境係数を同期して更新
+        for (auto& part : playerSubParts_)
+        {
+            if (!part) continue;
+            part->SetColor(playerColor_);
+            part->SetEnvironmentCoefficient(envCoefficient_);
+            part->Update();
+        }
     }
 
     // -------------------------------------------------------------
@@ -1475,73 +1714,27 @@ void TitleScene::Update()
         Matrix4x4 projectionMatrix = activeCamera->GetProjectionMatrix();
         Matrix4x4 billboardMatrix = Billboard::CreateFromCamera(activeCamera, true);
 
-        // 1. スラスター（ブースト炎）
-        // 自機（playerObj_）と親子関係を結び、機体の姿勢・移動・ロール回転に完全連動
+        // 1. スラスター（3パーツ幾何学バーナー＋トレイル＋ハニカム衝撃波）
         if (playerObj_)
         {
-            thrusterEffect_.SetParentMatrix(&playerObj_->GetmatWorld());
+            bool isThrusterActive = isPlaying && (playerColor_.w > 0.1f);
+            bool isTitleBoost = isIntro_
+                || (isDiving_ && startTransitionType_ != StartTransitionType::VirtualShatter)
+                || (dodgeThrustBoost_ > 0.35f);
+            bool isTitleRoll = (std::abs(curRot.z) > 1.2f);
+            bool isTitleWingVapor = (std::abs(curRot.z) > 0.45f);
+            playerThrusterVfx_.Update(
+                isPlaying ? dt : 0.0f,
+                playerObj_->GetmatWorld(),
+                viewMatrix,
+                projectionMatrix,
+                billboardMatrix,
+                isThrusterActive,
+                isTitleBoost,
+                isTitleRoll,
+                isTitleWingVapor,
+                randomEngine_);
         }
-        thrusterEffect_.SetPosition(nozzleOffset_);
-
-        if (isDiving_)
-        {
-            if (startTransitionType_ == StartTransitionType::VirtualShatter)
-            {
-                // 仮想空間自機ポリゴン消滅演出: エメラルドシアン〜高輝度ホワイトシアン
-                thrusterEffect_.SetBaseColor(dissolveProgress_ > 0.0f ? Vector4{ 0.85f, 1.0f, 0.96f, 1.0f } : Vector4{ 0.25f, 1.0f, 0.85f, 1.0f });
-            }
-            else if (startTransitionType_ == StartTransitionType::SonicAfterburner)
-            {
-                // 超音速アフターバーナー: 白熱オレンジ〜ホワイトシアンの超巨大高エネルギー炎
-                float t = diveTimer_ / diveDuration_;
-                Vector4 cyanWhite = { 0.80f, 0.95f, 1.0f, 1.0f };
-                Vector4 blazingOrange = { 1.0f, 0.6f, 0.1f, 1.0f };
-                thrusterEffect_.SetBaseColor(t > 0.18f ? cyanWhite : blazingOrange);
-            }
-            else
-            {
-                // カメラブレイク: 鮮烈な高出力バーニングオレンジ
-                thrusterEffect_.SetBaseColor({ 1.0f, 0.48f, 0.08f, 1.0f });
-            }
-        }
-        else if (isIntro_ || motionBlend < 1.0f)
-        {
-            // 起動時の追い抜き飛び込み登場演出中〜巡航移行にかけて、オレンジからシアンブルーへ滑らかにカラーフェード
-            Vector4 orange = { 1.0f, 0.55f, 0.1f, 1.0f };
-            Vector4 cyan = { 0.5f, 0.85f, 1.0f, 1.0f };
-            float tCol = isIntro_ ? 0.0f : motionBlend;
-            Vector4 blendedCol = {
-                std::lerp(orange.x, cyan.x, tCol),
-                std::lerp(orange.y, cyan.y, tCol),
-                std::lerp(orange.z, cyan.z, tCol),
-                1.0f
-            };
-            thrusterEffect_.SetBaseColor(blendedCol);
-        }
-        else if (dodgeThrustBoost_ > 0.1f)
-        {
-            // アクロバット建物回避中は高エネルギーアフターバーナー発光（白熱シアンブースト）
-            float b = std::clamp(dodgeThrustBoost_, 0.0f, 1.0f);
-            Vector4 cyan = { 0.5f, 0.85f, 1.0f, 1.0f };
-            Vector4 highBoost = { 0.9f, 0.95f, 1.0f, 1.0f };
-            Vector4 boostedCol = {
-                std::lerp(cyan.x, highBoost.x, b),
-                std::lerp(cyan.y, highBoost.y, b),
-                std::lerp(cyan.z, highBoost.z, b),
-                1.0f
-            };
-            thrusterEffect_.SetBaseColor(boostedCol);
-        }
-        else
-        {
-            // 巡航中はクールな高エネルギーシアンブルー
-            thrusterEffect_.SetBaseColor({ 0.5f, 0.85f, 1.0f, 1.0f });
-        }
-        if (isPlaying)
-        {
-            thrusterEffect_.Play();
-        }
-        thrusterEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 
         // 2. スピードライン（奥から手前へ一直線に突き抜ける光の筋）
         if (isPlaying)
@@ -1782,7 +1975,7 @@ void TitleScene::Update()
                 ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.2f, 1.0f), "■ スタート演出切り替え (Start Transition)");
                 int currentType = static_cast<int>(startTransitionType_);
                 const char* typeNames[] = {
-                    "新演出(A案): オート4連射 ➔ 画面亀裂 ➔ 仮想空間粉砕ブレイク",
+                    "新演出(A案): オート4連射 -> 画面亀裂 -> 仮想空間粉砕ブレイク",
                     "案1: 超音速アフターバーナー上昇 (大空へ急上昇突破)",
                     "案2: 左旋回クライムブレイク (建造物を飛び越え左上空へ離脱)"
                 };
@@ -1791,7 +1984,7 @@ void TitleScene::Update()
                     startTransitionType_ = static_cast<StartTransitionType>(currentType);
                 }
 
-                if (ImGui::Button("▶ この演出をプレビュー再生 (シーン遷移なし)##PreviewBtn", ImVec2(-1, 34)))
+                if (ImGui::Button("> この演出をプレビュー再生 (シーン遷移なし)##PreviewBtn", ImVec2(-1, 34)))
                 {
                     TriggerStartTransition(true); // プレビューモード
                 }
@@ -1900,10 +2093,9 @@ void TitleScene::Update()
 
                 ImGui::Spacing();
                 ImGui::TextColored(ImVec4(0.4f, 0.85f, 1.0f, 1.0f), "■ スピードライン演出 (Speed Line)");
-                auto& speedNodes = windEffect_.GetNodes();
-                if (!speedNodes.empty())
+                if (auto* speedNode = windEffect_.GetNode(0))
                 {
-                    auto& emitter = speedNodes[0]->emitter;
+                    auto& emitter = speedNode->emitter;
                     auto param = emitter.GetParameter();
                     float currentSpeed = -param.minVelocity.z;
                     if (ImGui::SliderFloat("ライン速度 (Speed)", &currentSpeed, 10.0f, 200.0f, "%.1f"))
@@ -2072,8 +2264,8 @@ void TitleScene::Update()
             {
                 if (ImGui::Button("エフェクト専用画面 (Effect Studio) を開く", ImVec2(-1, 36)))
                 {
-                    EffectStudio::GetInstance()->GetShowViewport() = true;
-                    EffectStudio::GetInstance()->GetShowEditor() = true;
+                    EffectStudio::GetInstance()->SetShowViewport(true);
+                    EffectStudio::GetInstance()->SetShowEditor(true);
                 }
                 ImGui::TextDisabled("※エフェクトの編集・作成・保存は「エフェクト画面」および「エフェクトエディター」で行えます。");
             }
@@ -2135,20 +2327,24 @@ void TitleScene::Draw()
     if (playerObj_ && playerColor_.w > 0.001f)
     {
         playerObj_->Draw();
+        for (auto& part : playerSubParts_)
+        {
+            if (part) part->Draw();
+        }
     }
 
-    for (const auto& shard : polyShards3D_)
+    Camera* activeCamera = (isDebugCamera_ && debugCamera_) ? debugCamera_.get() : camera_.get();
+    if (gpuParticleSystem_ && activeCamera && voxelBufferResource_.Get())
     {
-        if (shard.object)
-        {
-            shard.object->Draw();
-        }
+        auto texManager = TextureManager::GetInstance();
+        uint32_t defaultTexIndex = texManager ? texManager->GetDefaultTextureIndex() : 0;
+        gpuParticleSystem_->DrawCustomCubes(activeCamera->GetViewProjectionMatrix(), voxelSrvIndex_, static_cast<uint32_t>(kMaxVoxelCubes), defaultTexIndex, GPUParticleBlendMode::Alpha);
     }
 
     // 4. スラスターブースト＆スピードライン描画
     if (playerColor_.w > 0.1f)
     {
-        thrusterEffect_.Draw();
+        playerThrusterVfx_.Draw();
         windEffect_.Draw();
     }
 }
@@ -2172,8 +2368,8 @@ void TitleScene::Finalize()
     // タイトルBGM停止
     SoundManager::GetInstance()->StopBGM();
 
-    polyShards3D_.clear();
     titleMapNodes_.clear();
+    playerSubParts_.clear();
     playerObj_.reset();
     skybox_.reset();
     debugCamera_.reset();

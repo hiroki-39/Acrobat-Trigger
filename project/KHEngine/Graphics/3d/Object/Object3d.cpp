@@ -181,6 +181,46 @@ void Object3d::SetSelectLightings(int32_t v)
 	}
 }
 
+void Object3d::SetGlitchParams(float time, float intensity)
+{
+	if (!materialResource_ && dxCommon)
+	{
+		SetColor(GetColor());
+	}
+	if (materialData_)
+	{
+		materialData_->shininess = time;
+		materialData_->fresnelF0 = intensity;
+		hasCustomMaterial_ = true;
+	}
+}
+
+void Object3d::SetShininess(float shininess)
+{
+	if (!materialResource_ && dxCommon)
+	{
+		SetColor(GetColor());
+	}
+	if (materialData_)
+	{
+		materialData_->shininess = shininess;
+		hasCustomMaterial_ = true;
+	}
+}
+
+void Object3d::SetFresnelF0(float fresnelF0)
+{
+	if (!materialResource_ && dxCommon)
+	{
+		SetColor(GetColor());
+	}
+	if (materialData_)
+	{
+		materialData_->fresnelF0 = fresnelF0;
+		hasCustomMaterial_ = true;
+	}
+}
+
 int32_t Object3d::GetSelectLightings() const
 {
 	if (hasCustomMaterial_ && materialData_)
@@ -222,9 +262,13 @@ void Object3d::SetModel(const std::string& filePath)
 	{
 		Vector4 curColor = materialData_->color;
 		int32_t curSelect = materialData_->selectLightings;
+		float curFresnelF0 = materialData_->fresnelF0;
+		float curShininess = materialData_->shininess;
 		*materialData_ = *model->GetMaterialData();
 		materialData_->color = curColor; // 設定したカラーを保持
 		materialData_->selectLightings = curSelect;
+		materialData_->fresnelF0 = curFresnelF0;
+		materialData_->shininess = curShininess;
 	}
 }
 
@@ -501,6 +545,8 @@ float Object3d::GetSpotLightAngleDeg() const
 	return 0.0f;
 }
 
+// メッシュコリジョン用のワールド座標系三角形リストと全体AABB（Broad-Phase用）を遅延生成してキャッシュする
+// 描画専用オブジェクトではメモリ・CPUコストを払わず、初めて判定が呼ばれた時だけ1度構築する（Lazy Initialization）
 void Object3d::EnsureTriangles() const {
 	if (isTrianglesInitialized_) return;
 	isTrianglesInitialized_ = true;
@@ -511,6 +557,7 @@ void Object3d::EnsureTriangles() const {
 			wMat = Matrix4x4::Multiply(wMat, parent_->GetmatWorld());
 		}
 		triangles_ = model->GetWorldTriangles(wMat);
+
 		if (!triangles_.empty()) {
 			hasMeshCollider_ = true;
 			broadAABB_.min = { 1e9f, 1e9f, 1e9f };
@@ -529,11 +576,14 @@ void Object3d::EnsureTriangles() const {
 	}
 }
 
+// 球体 vs メッシュの衝突判定（Broad-Phase → Mid-Phase → Narrow-Phase の3段階カリング）
+// 最も深くめり込んでいる三角形の衝突結果（bestResult）を採用することで、安定した押し戻しを行う
 bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();
 	if (!hasMeshCollider_) return false;
 
+	// 【第1段階: Broad-Phase】オブジェクト全体を包むAABBで瞬時に除外
 	if (!CollisionMath::IsCollision(sphere, broadAABB_)) {
 		return false;
 	}
@@ -580,11 +630,14 @@ bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* o
 	return false;
 }
 
+// OBB vs メッシュの衝突判定（Broad-Phase → Mid-Phase → Narrow-Phase の3段階カリング）
+// デバッグ可視化用に、Mid-Phaseを通過した三角形(outTestedTriangles)と実際に衝突した三角形(outHitTriangles)も収集可能
 bool Object3d::CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult, std::vector<Triangle>* outTestedTriangles, std::vector<Triangle>* outHitTriangles) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();
 	if (!hasMeshCollider_) return false;
 
+	// 【第1段階: Broad-Phase】OBBとメッシュ全体AABBの交差判定で離れた地形を即除外
 	if (!CollisionMath::IsCollision(obb, broadAABB_)) {
 		return false;
 	}
@@ -649,6 +702,7 @@ bool Object3d::CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult,
 	return false;
 }
 
+// 指定した (x, z) 座標から startY より下方向へレイを飛ばし、最も高い地面の高さ(outGroundY)と法線(outNormal)を取得する
 bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Vector3* outNormal) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();

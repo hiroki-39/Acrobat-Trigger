@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include "KHEngine/Graphics/3d/Object/Object3dCommon.h"
 #include "KHEngine/Math/MathCommon.h"
 #include "KHEngine/Math/CollisionMath.h"
@@ -73,6 +73,7 @@ public://メンバ関数
 	// --- Getter ---
 	const Vector3& GetScale() const { return transform.scale; }
 	const Vector3& GetRotation() const { return transform.rotation; }
+	const Quaternion& GetRotationQuaternion() const { return transform.rotationQuat; }
 	const Vector3& GetTranslate() const { return transform.translate; }
 	const Matrix4x4& GetmatWorld() const { return worldMatrix_; }
 	Vector4 GetDirectionalLightColor() const;
@@ -99,7 +100,8 @@ public://メンバ関数
 	void SetModel(Model* model) { this->model = model; }
 	void SetModel(const std::string& filePath);
 	void SetScale(const Vector3& scale) { transform.scale = scale; }
-	void SetRotation(const Vector3& rotation) { transform.rotation = rotation; }
+	void SetRotation(const Vector3& rotation) { transform.rotation = rotation; transform.useQuaternion = false; }
+	void SetRotationQuaternion(const Quaternion& quat) { transform.rotationQuat = quat; transform.useQuaternion = true; }
 	void SetTranslate(const Vector3& translate) { transform.translate = translate; }
 	void SetCamera(Camera* camera) { this->camera = camera; }
 	void SetDirectionalLightColor(const Vector4& color);
@@ -107,6 +109,7 @@ public://メンバ関数
 	void SetDirectionalLightIntensity(float intensity);
 	
 	void SetParent(const Object3d* parent) { parent_ = parent; }
+	const Object3d* GetParent() const { return parent_; }
 
 	// PointLight setters
 	void SetPointLightColor(const Vector4& color);
@@ -131,6 +134,9 @@ public://メンバ関数
 	void SetEnableLighting(bool enable);
 	void SetSelectLightings(int32_t v);
 	int32_t GetSelectLightings() const;
+	void SetGlitchParams(float time, float intensity);
+	void SetShininess(float shininess);
+	void SetFresnelF0(float fresnelF0);
 
 	// インスタンス固有マテリアルカラー設定
 	void SetColor(const Vector4& color);
@@ -144,6 +150,10 @@ public://メンバ関数
 	size_t GetMeshTriangleCount() const { EnsureTriangles(); return triangles_.size(); }
 	void SetCollisionEnabled(bool enable) { isCollisionEnabled_ = enable; }
 	bool IsCollisionEnabled() const { return isCollisionEnabled_; }
+	void SetName(const std::string& name) { name_ = name; }
+	const std::string& GetName() const { return name_; }
+	void SetBackgroundMountain(bool enable) { isBackgroundMountain_ = enable; }
+	bool IsBackgroundMountain() const { return isBackgroundMountain_; }
 
 	// バウンディング球の取得（カリング用）
 	bool GetBoundingSphere(Vector3& outCenter, float& outRadius) const;
@@ -229,5 +239,7 @@ private://メンバ変数
 	mutable bool hasMeshCollider_ = false;
 	mutable bool isTrianglesInitialized_ = false;
 	bool isCollisionEnabled_ = true;
+	std::string name_;
+	bool isBackgroundMountain_ = false;
 	void EnsureTriangles() const;
 };

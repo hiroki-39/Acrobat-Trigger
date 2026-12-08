@@ -4,6 +4,7 @@
 
 namespace CollisionMath {
 
+    // 球 vs 球 の交差判定（中心間距離の2乗と半径和の2乗を比較し、平方根計算を省略）
     bool IsCollision(const Sphere& s1, const Sphere& s2) {
         float dx = s1.center.x - s2.center.x;
         float dy = s1.center.y - s2.center.y;
@@ -13,6 +14,7 @@ namespace CollisionMath {
         return distanceSq <= (radiusSum * radiusSum);
     }
 
+    // 球 vs AABB の交差判定（AABB上で球中心に最も近い点をクランプで求め、半径以内か判定）
     bool IsCollision(const Sphere& sphere, const AABB& aabb) {
         // AABB上の球の中心に最も近い点を求める
         Vector3 closestPoint;
@@ -29,6 +31,7 @@ namespace CollisionMath {
         return distanceSq <= (sphere.radius * sphere.radius);
     }
 
+    // 球 vs OBB の交差判定（球中心をOBBの各ローカル軸へ射影・クランプしてOBB上の最近接点を求める）
     bool IsCollision(const Sphere& sphere, const OBB& obb) {
         // 球の中心からOBBの中心へのベクトル
         Vector3 d = {
@@ -63,6 +66,7 @@ namespace CollisionMath {
         return distanceSq <= (sphere.radius * sphere.radius);
     }
 
+    // 中心座標・全体サイズ・純粋な回転行列から OBB（有向境界ボックス）を構築する
     OBB CreateOBB(const Vector3& center, const Vector3& size, const Matrix4x4& rotateMatrix) {
         OBB obb;
         obb.center = center;
@@ -75,6 +79,7 @@ namespace CollisionMath {
         return obb;
     }
 
+    // レイ vs 球 の交差判定（2次方程式の判別式で交差を判定し、最小の正の交点距離を返す）
     bool Raycast(const Ray& ray, const Sphere& sphere, float* outDistance) {
         Vector3 m = { ray.origin.x - sphere.center.x, ray.origin.y - sphere.center.y, ray.origin.z - sphere.center.z };
         float b = m.x * ray.direction.x + m.y * ray.direction.y + m.z * ray.direction.z;
@@ -96,6 +101,7 @@ namespace CollisionMath {
         return true;
     }
 
+    // レイ vs AABB の交差判定（スラブ法：X/Y/Z各軸の平行スラブとの交差区間 tmin〜tmax の重なりを判定）
     bool Raycast(const Ray& ray, const AABB& aabb, float* outDistance) {
         float tmin = 0.0f;
         float tmax = 100000.0f; // 十分に大きな値
@@ -124,6 +130,7 @@ namespace CollisionMath {
         return true;
     }
 
+    // レイ vs OBB の交差判定（OBBの3つのローカル軸方向をスラブとして交差区間を求める）
     bool Raycast(const Ray& ray, const OBB& obb, float* outDistance) {
         float tmin = 0.0f;
         float tmax = 100000.0f;
@@ -151,6 +158,9 @@ namespace CollisionMath {
         return true;
     }
 
+    // 三角形(a, b, c)上で点pに最も近い点（最近接点）を算出する
+    // ボロノイ領域（3頂点・3辺・面内部の7領域）に分類して判定することで、
+    // 常に最短距離となる点を O(1) で厳密に求められる（『Real-Time Collision Detection』準拠）
     Vector3 ClosestPointOnTriangle(const Vector3& p, const Vector3& a, const Vector3& b, const Vector3& c) {
         Vector3 ab = { b.x - a.x, b.y - a.y, b.z - a.z };
         Vector3 ac = { c.x - a.x, c.y - a.y, c.z - a.z };
@@ -195,6 +205,9 @@ namespace CollisionMath {
         return { a.x + ab.x * v + ac.x * w, a.y + ab.y * v + ac.y * w, a.z + ab.z * v + ac.z * w };
     }
 
+    // 球体 vs 三角形 の厳密な交差判定
+    // 最近接点と球中心の距離の2乗が半径の2乗以下なら衝突とみなし、
+    // 押し戻し用の法線・接触点・めり込み深さを算出する
     bool IsCollision(const Sphere& sphere, const Triangle& tri, CollisionResult* outResult) {
         Vector3 closest = ClosestPointOnTriangle(sphere.center, tri.p0, tri.p1, tri.p2);
         Vector3 diff = { sphere.center.x - closest.x, sphere.center.y - closest.y, sphere.center.z - closest.z };
@@ -220,6 +233,7 @@ namespace CollisionMath {
         return false;
     }
 
+    // 回転した OBB を隙間なく包み込むワールド座標系の外接 AABB を計算する（Broad/Mid-Phase カリング用）
     AABB GetBoundingAABB(const OBB& obb) {
         float rx = obb.halfExtents.x * std::abs(obb.orientations[0].x) +
                    obb.halfExtents.y * std::abs(obb.orientations[1].x) +
@@ -236,6 +250,7 @@ namespace CollisionMath {
         };
     }
 
+    // OBB vs AABB の高速交差判定（OBBの外接AABB同士で重なりを判定する Broad-Phase 用簡易判定）
     bool IsCollision(const OBB& obb, const AABB& aabb) {
         AABB bAABB = GetBoundingAABB(obb);
         return (bAABB.min.x <= aabb.max.x && bAABB.max.x >= aabb.min.x) &&
@@ -268,8 +283,12 @@ namespace CollisionMath {
         rad = (fe_y) * (h_x) + (fe_x) * (h_y); \
         if (minP > rad || maxP < -rad) return false;
 
+    // OBB vs 三角形 の交差判定（SAT：分離軸定理 / Separating Axis Theorem）
+    // OBBをローカル空間へ変換することで「AABB vs 三角形」に帰着させ、計算コストを大幅に削減している。
+    // 判定する分離軸は計13本（OBBの3主軸 + 三角形の面法線1本 + 両者のエッジ/軸の外積9本）。
+    // いずれか1本でも射影区間が分離していれば「非衝突」として即座に早期リターンする。
     bool IsCollision(const OBB& obb, const Triangle& tri, CollisionResult* outResult) {
-        // 1. 三角形の3頂点をOBBローカル座標系に変換
+        // 1. 三角形の3頂点をOBBローカル座標系に変換（内積による基底変換でOBBを原点中心のAABBとみなせる）
         Vector3 d0 = { tri.p0.x - obb.center.x, tri.p0.y - obb.center.y, tri.p0.z - obb.center.z };
         Vector3 d1 = { tri.p1.x - obb.center.x, tri.p1.y - obb.center.y, tri.p1.z - obb.center.z };
         Vector3 d2 = { tri.p2.x - obb.center.x, tri.p2.y - obb.center.y, tri.p2.z - obb.center.z };
