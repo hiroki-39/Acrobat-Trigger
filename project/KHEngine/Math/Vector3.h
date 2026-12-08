@@ -13,14 +13,44 @@ public:
 
     // --- コンストラクタ ---
     constexpr Vector3() : x(0), y(0), z(0) {}
+
+    /// <summary>
+    /// Vector3のコンストラクタ。
+    /// </summary>
+    /// <param name="x">x</param>
+    /// <param name="y">y</param>
+    /// <param name="z">z</param>
     constexpr Vector3(float x, float y, float z) : x(x), y(y), z(z) {}
 
     // --- 演算子 ---
     Vector3 operator+(const Vector3& v) const { return { x + v.x, y + v.y, z + v.z }; }
+
+    /// <summary>
+    /// 減算／単項マイナス演算子。
+    /// </summary>
+    /// <param name="v">設定値</param>
+    /// <returns>処理結果の戻り値。</returns>
     Vector3 operator-(const Vector3& v) const { return { x - v.x, y - v.y, z - v.z }; }
+
+    /// <summary>
+    /// 乗算演算子。
+    /// </summary>
+    /// <param name="s">s</param>
+    /// <returns>処理結果の戻り値。</returns>
     Vector3 operator*(float s) const { return { x * s, y * s, z * s }; }
+
+    /// <summary>
+    /// 除算演算子。
+    /// </summary>
+    /// <param name="s">s</param>
+    /// <returns>処理結果の戻り値。</returns>
     Vector3 operator/(float s) const { return { x / s, y / s, z / s }; }
 
+    /// <summary>
+    /// 加算代入演算子。
+    /// </summary>
+    /// <param name="v">設定値</param>
+    /// <returns>処理結果の戻り値。</returns>
     Vector3& operator+=(const Vector3& v)
     {
         x += v.x;
@@ -29,6 +59,11 @@ public:
         return *this;
 	}
 
+    /// <summary>
+    /// 減算代入演算子。
+    /// </summary>
+    /// <param name="v">設定値</param>
+    /// <returns>処理結果の戻り値。</returns>
     Vector3& operator-=(const Vector3& v)
     {
         x -= v.x;
@@ -37,6 +72,11 @@ public:
         return *this;
 	}
 
+    /// <summary>
+    /// 乗算代入演算子。
+    /// </summary>
+    /// <param name="s">s</param>
+    /// <returns>処理結果の戻り値。</returns>
     Vector3& operator*=(float s)
     {
         x *= s;
@@ -45,6 +85,11 @@ public:
         return *this;
     }
 
+    /// <summary>
+    /// 除算代入演算子。
+    /// </summary>
+    /// <param name="s">s</param>
+    /// <returns>処理結果の戻り値。</returns>
     Vector3& operator/=(float s)
     {
         x /= s;

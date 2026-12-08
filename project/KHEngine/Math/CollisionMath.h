@@ -49,11 +49,54 @@ struct CollisionResult {
 namespace CollisionMath {
     // 交差判定関数
     bool IsCollision(const Sphere& s1, const Sphere& s2);
+
+    /// <summary>
+    /// 衝突かどうかを判定する。
+    /// </summary>
+    /// <param name="sphere">sphere</param>
+    /// <param name="aabb">aabb</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsCollision(const Sphere& sphere, const AABB& aabb);
+
+    /// <summary>
+    /// 衝突かどうかを判定する。
+    /// </summary>
+    /// <param name="sphere">sphere</param>
+    /// <param name="obb">obb</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsCollision(const Sphere& sphere, const OBB& obb);
+
+    /// <summary>
+    /// 衝突かどうかを判定する。
+    /// </summary>
+    /// <param name="sphere">sphere</param>
+    /// <param name="tri">tri</param>
+    /// <param name="outResult">outResult</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsCollision(const Sphere& sphere, const Triangle& tri, CollisionResult* outResult = nullptr);
+
+    /// <summary>
+    /// 衝突かどうかを判定する。
+    /// </summary>
+    /// <param name="obb">obb</param>
+    /// <param name="aabb">aabb</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsCollision(const OBB& obb, const AABB& aabb);
+
+    /// <summary>
+    /// 衝突かどうかを判定する。
+    /// </summary>
+    /// <param name="obb">obb</param>
+    /// <param name="tri">tri</param>
+    /// <param name="outResult">outResult</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsCollision(const OBB& obb, const Triangle& tri, CollisionResult* outResult = nullptr);
+
+    /// <summary>
+    /// BoundingAABBを取得する。
+    /// </summary>
+    /// <param name="obb">obb</param>
+    /// <returns>取得したBoundingAABB。</returns>
     AABB GetBoundingAABB(const OBB& obb);
     
     // 最近接点計算ヘルパー
@@ -61,7 +104,23 @@ namespace CollisionMath {
     
     // Raycast関数
     bool Raycast(const Ray& ray, const Sphere& sphere, float* outDistance = nullptr);
+
+    /// <summary>
+    /// レイキャスト処理を行う。
+    /// </summary>
+    /// <param name="ray">ray</param>
+    /// <param name="aabb">aabb</param>
+    /// <param name="outDistance">out距離計算</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool Raycast(const Ray& ray, const AABB& aabb, float* outDistance = nullptr);
+
+    /// <summary>
+    /// レイキャスト処理を行う。
+    /// </summary>
+    /// <param name="ray">ray</param>
+    /// <param name="obb">obb</param>
+    /// <param name="outDistance">out距離計算</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool Raycast(const Ray& ray, const OBB& obb, float* outDistance = nullptr);
     
     // OBBの構築ヘルパー

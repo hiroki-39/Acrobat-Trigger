@@ -141,17 +141,72 @@ public:
 	/// </summary>
 	void Draw(bool drawThruster, bool drawWind, KHEngine::Object3dCommon* object3dCommon);
 
+	/// <summary>
+	/// スラスターエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したスラスターエフェクト。</returns>
 	KHEngine::ParticleEffect* GetThrusterEffect() { return &thrusterEffect_; }
+
+	/// <summary>
+	/// Explosionエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したExplosionエフェクト。</returns>
 	KHEngine::ParticleEffect* GetExplosionEffect() { return &explosionEffect_; }
+
+	/// <summary>
+	/// ヒットエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したヒットエフェクト。</returns>
 	KHEngine::ParticleEffect* GetHitEffect() { return &hitEffect_; }
+
+	/// <summary>
+	/// 回避エフェクトを取得する。
+	/// </summary>
+	/// <returns>取得した回避エフェクト。</returns>
 	KHEngine::ParticleEffect* GetDodgeEffect() { return &dodgeEffect_; }
+
+	/// <summary>
+	/// Trailエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したTrailエフェクト。</returns>
 	KHEngine::ParticleEffect* GetTrailEffect() { return &trailEffect_; }
+
+	/// <summary>
+	/// ミサイルSmokeエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したミサイルSmokeエフェクト。</returns>
 	KHEngine::ParticleEffect* GetMissileSmokeEffect() { return &missileSmokeEffect_; }
+
+	/// <summary>
+	/// リングエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したリングエフェクト。</returns>
 	KHEngine::ParticleEffect* GetRingEffect() { return &ringEffect_; }
+
+	/// <summary>
+	/// Healリングエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したHealリングエフェクト。</returns>
 	KHEngine::ParticleEffect* GetHealRingEffect() { return &healRingEffect_; }
+
+	/// <summary>
+	/// Windエフェクトを取得する。
+	/// </summary>
+	/// <returns>取得したWindエフェクト。</returns>
 	KHEngine::ParticleEffect* GetWindEffect() { return &windEffect_; }
 
 private:
+	/// <summary>
+	/// Voxelパーティクルの追加を行う。
+	/// </summary>
+	/// <param name="object3dCommon">Object3dCommonインスタンス</param>
+	/// <param name="position">座標</param>
+	/// <param name="velocity">速度ベクトル</param>
+	/// <param name="rotation">回転角</param>
+	/// <param name="rotSpeed">rot速度</param>
+	/// <param name="scale">スケール値</param>
+	/// <param name="color">色（RGBA）</param>
+	/// <param name="maxLife">maxLife</param>
 	void AddVoxelParticle(
 		KHEngine::Object3dCommon* object3dCommon,
 		const KHEngine::Vector3& position,

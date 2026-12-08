@@ -9,8 +9,17 @@
 
 class TerrainCollisionDebugger {
 public:
+    /// <summary>
+    /// シングルトンインスタンスを取得する。
+    /// </summary>
+    /// <returns>取得したシングルトンインスタンス。</returns>
     static TerrainCollisionDebugger* GetInstance();
 
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
+    /// <param name="dxCommon">DirectXCommonインスタンス</param>
+    /// <param name="object3dCommon">Object3dCommonインスタンス</param>
     void Initialize(KHEngine::DirectXCommon* dxCommon, KHEngine::Object3dCommon* object3dCommon);
     
     // 毎フレームの判定前に呼び出し
@@ -35,19 +44,61 @@ public:
 
     // ゲッター・セッター
     bool IsHit() const { return isHitThisFrame_; }
+
+    /// <summary>
+    /// デバッグ有効状態かどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsDebugEnabled() const { return isDebugEnabled_; }
+
+    /// <summary>
+    /// デバッグ有効状態を設定する。
+    /// </summary>
+    /// <param name="enable">有効化フラグ</param>
     void SetDebugEnabled(bool enable) { isDebugEnabled_ = enable; }
+
+    /// <summary>
+    /// デバッグ有効状態の有効／無効を切り替える。
+    /// </summary>
     void ToggleDebugEnabled() { isDebugEnabled_ = !isDebugEnabled_; }
 
+    /// <summary>
+    /// 表示ImGuiMonitorかどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsShowImGuiMonitor() const { return showImGuiMonitor_; }
+
+    /// <summary>
+    /// 表示ImGuiMonitorを設定する。
+    /// </summary>
+    /// <param name="show">show</param>
     void SetShowImGuiMonitor(bool show) { showImGuiMonitor_ = show; }
+
+    /// <summary>
+    /// ImGuiMonitorの有効／無効を切り替える。
+    /// </summary>
     void ToggleImGuiMonitor() { showImGuiMonitor_ = !showImGuiMonitor_; }
 
+    /// <summary>
+    /// LastヒットResultを取得する。
+    /// </summary>
+    /// <returns>取得したLastヒットResult。</returns>
     const KHEngine::CollisionResult& GetLastHitResult() const { return lastHitResult_; }
 
 private:
+    /// <summary>
+    /// TerrainCollisionDebuggerのコンストラクタ。
+    /// </summary>
     TerrainCollisionDebugger() = default;
+
+    /// <summary>
+    /// TerrainCollisionDebuggerのデストラクタ。
+    /// </summary>
     ~TerrainCollisionDebugger() = default;
+
+    /// <summary>
+    /// TerrainCollisionDebuggerのコンストラクタ。
+    /// </summary>
     TerrainCollisionDebugger(const TerrainCollisionDebugger&) = delete;
     TerrainCollisionDebugger& operator=(const TerrainCollisionDebugger&) = delete;
 

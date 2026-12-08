@@ -12,6 +12,10 @@ class SrvManager
 {
 public:// メンバ関数
 
+	/// <summary>
+	/// シングルトンインスタンスを取得する。
+	/// </summary>
+	/// <returns>取得したシングルトンインスタンス。</returns>
 	static SrvManager* GetInstance();
 
 	/// <summary>
@@ -19,6 +23,9 @@ public:// メンバ関数
 	/// </summary>
 	void Initialize(DirectXCommon* dxCommon);
 
+	/// <summary>
+	/// 終了処理とリソース解放を行う。
+	/// </summary>
 	void Finalize();
 
 	/// <summary>

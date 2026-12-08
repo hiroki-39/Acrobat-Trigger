@@ -86,13 +86,53 @@ public:
 		ModeParams depleted;
 	};
 
+	/// <summary>
+	/// 初期化処理を行う。
+	/// </summary>
+	/// <param name="dxCommon">DirectXCommonインスタンス</param>
+	/// <param name="srvManager">SrvManagerインスタンス</param>
 	void Initialize(KHEngine::DirectXCommon* dxCommon, KHEngine::SrvManager* srvManager);
+
+	/// <summary>
+	/// 保持データをすべてクリアする。
+	/// </summary>
 	void Clear();
+
+	/// <summary>
+	/// 設定の読み込みを行う。
+	/// </summary>
+	/// <param name="filepath">filepath</param>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool LoadConfig(const std::string& filepath = "resources/json/effects/weapon_purge_vfx.json");
+
+	/// <summary>
+	/// 設定の保存を行う。
+	/// </summary>
+	/// <param name="filepath">filepath</param>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool SaveConfig(const std::string& filepath = "resources/json/effects/weapon_purge_vfx.json") const;
 
+	/// <summary>
+	/// 生成処理を行う。
+	/// </summary>
+	/// <param name="request">request</param>
+	/// <param name="object3dCommon">Object3dCommonインスタンス</param>
 	void Spawn(const SpawnRequest& request, KHEngine::Object3dCommon* object3dCommon);
+
+	/// <summary>
+	/// 毎フレームの更新処理を行う。
+	/// </summary>
+	/// <param name="dt">フレーム経過時間（秒）</param>
+	/// <param name="viewMatrix">view行列</param>
+	/// <param name="projectionMatrix">projection行列</param>
+	/// <param name="billboardMatrix">billboard行列</param>
+	/// <param name="playerMoveDelta">player移動Delta</param>
 	void Update(float dt, const KHEngine::Matrix4x4& viewMatrix, const KHEngine::Matrix4x4& projectionMatrix, const KHEngine::Matrix4x4& billboardMatrix, const KHEngine::Vector3& playerMoveDelta = { 0.0f, 0.0f, 0.0f });
+
+	/// <summary>
+	/// 描画処理を行う。
+	/// </summary>
+	/// <param name="object3dCommon">Object3dCommonインスタンス</param>
 	void Draw(KHEngine::Object3dCommon* object3dCommon);
 
 	bool HasActiveEffects() const { return !purgedParts_.empty() || prismCount_ > 0 || sparkCount_ > 0; }
@@ -146,10 +186,38 @@ private:
 		KHEngine::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	};
 
+	/// <summary>
+	/// Defaultsの初期化を行う。
+	/// </summary>
 	void InitDefaults();
+
+	/// <summary>
+	/// BurstParticlesの発生を行う。
+	/// </summary>
+	/// <param name="center">center</param>
+	/// <param name="ejectDir">eject方向</param>
+	/// <param name="weaponColor">weapon色</param>
+	/// <param name="params">params</param>
+	/// <param name="isDepleted">isDepleted</param>
 	void EmitBurstParticles(const KHEngine::Vector3& center, const KHEngine::Vector3& ejectDir, const KHEngine::Vector4& weaponColor, const ModeParams& params, bool isDepleted);
+
+	/// <summary>
+	/// TrailParticlesの発生を行う。
+	/// </summary>
+	/// <param name="center">center</param>
+	/// <param name="partVel">part速度</param>
+	/// <param name="weaponColor">weapon色</param>
+	/// <param name="params">params</param>
+	/// <param name="isDepleted">isDepleted</param>
 	void EmitTrailParticles(const KHEngine::Vector3& center, const KHEngine::Vector3& partVel, const KHEngine::Vector4& weaponColor, const ModeParams& params, bool isDepleted);
 
+	/// <summary>
+	/// Decomposeワールド行列処理を行う。
+	/// </summary>
+	/// <param name="mat">mat</param>
+	/// <param name="outPos">out位置</param>
+	/// <param name="outRot">out回転</param>
+	/// <param name="outScale">outスケール</param>
 	static void DecomposeWorldMatrix(const KHEngine::Matrix4x4& mat, KHEngine::Vector3& outPos, KHEngine::Quaternion& outRot, KHEngine::Vector3& outScale);
 
 private:

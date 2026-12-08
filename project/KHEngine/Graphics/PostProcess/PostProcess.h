@@ -19,18 +19,31 @@ public:
 	/// 描画
 	/// </summary>
 	void Draw(bool drawToSwapchain = false);
+
+	/// <summary>
+	/// 描画のポストを行う。
+	/// </summary>
+	/// <param name="drawToSwapchain">drawToSwapchain</param>
 	void PostDraw(bool drawToSwapchain = false);
 
 	/// <summary>
 	/// エディタ(ImGui)での描画
 	/// </summary>
 	void DrawImGui();
+
+	/// <summary>
+	/// ImGuiContentの描画を行う。
+	/// </summary>
 	void DrawImGuiContent();
 
 	/// <summary>
 	/// 設定の保存と読み込み（今回は枠組みだけ）
 	/// </summary>
 	void SaveToJson();
+
+	/// <summary>
+	/// FromJSONの読み込みを行う。
+	/// </summary>
 	void LoadFromJson();
 
 	/// <summary>

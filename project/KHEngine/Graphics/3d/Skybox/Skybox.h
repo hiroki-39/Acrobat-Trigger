@@ -50,11 +50,28 @@ public:
 	void Draw();
 
 
+	/// <summary>
+	/// カメラを設定する。
+	/// </summary>
+	/// <param name="camera">使用するカメラ</param>
 	void SetCamera(Camera* camera) { this->camera_ = camera; }
 
+	/// <summary>
+	/// CubemapSRVインデックスを取得する。
+	/// </summary>
+	/// <returns>取得したCubemapSRVインデックス。</returns>
 	uint32_t GetCubemapSrvIndex() const { return cubemapSrvIndex_; }
 
+	/// <summary>
+	/// VirtualSpaceを設定する。
+	/// </summary>
+	/// <param name="enable">有効化フラグ</param>
 	void SetVirtualSpace(bool enable) { isVirtualSpace_ = enable; }
+
+	/// <summary>
+	/// VirtualSpaceかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsVirtualSpace() const { return isVirtualSpace_; }
 
 private:

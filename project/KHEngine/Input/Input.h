@@ -50,6 +50,7 @@ public:
 	bool TriggerKey(BYTE keyNumber);
 
 	/* --- マウス --- */
+
 	/// <summary>
 	/// マウスボタンの押下チェック（button: 0～3）
 	/// </summary>
@@ -64,10 +65,21 @@ public:
 	/// マウスの移動量（前フレームとの差分）
 	/// </summary>
 	LONG GetMouseMoveX() const;
+
+	/// <summary>
+	/// マウス移動Yを取得する。
+	/// </summary>
+	/// <returns>取得したマウス移動Y。</returns>
 	LONG GetMouseMoveY() const;
+
+	/// <summary>
+	/// マウスWheelを取得する。
+	/// </summary>
+	/// <returns>取得したマウスWheel。</returns>
 	LONG GetMouseWheel() const;
 
 	/* --- コントローラー（XInput） --- */
+
 	/// <summary>
 	/// コントローラボタンの押下チェック（マスク：XINPUT_GAMEPAD_*）
 	/// </summary>

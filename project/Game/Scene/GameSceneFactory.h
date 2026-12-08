@@ -8,6 +8,11 @@
 class GameSceneFactory : public KHEngine::AbstractSceneFactory
 {
 public:
+    /// <summary>
+    /// シーンの生成を行う。
+    /// </summary>
+    /// <param name="sceneName">scene名前</param>
+    /// <returns>処理結果の戻り値。</returns>
     std::unique_ptr<KHEngine::BaseScene> CreateScene(const std::string& sceneName) override
     {
         if (sceneName == "TITLE") return std::make_unique<TitleScene>();

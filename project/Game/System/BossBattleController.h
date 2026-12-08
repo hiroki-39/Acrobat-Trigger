@@ -59,12 +59,34 @@ public:
 	class State
 	{
 	public:
+		/// <summary>
+		/// Stateのデストラクタ。
+		/// </summary>
 		virtual ~State() = default;
+
+		/// <summary>
+		/// 毎フレームの更新処理を行う。
+		/// </summary>
+		/// <param name="ctrl">ctrl</param>
+		/// <param name="dt">フレーム経過時間（秒）</param>
+		/// <param name="ctx">ctx</param>
 		virtual void Update(BossBattleController& ctrl, float dt, const BossBattleContext& ctx) = 0;
+
+		/// <summary>
+		/// ステップ進行を取得する。
+		/// </summary>
+		/// <returns>取得したステップ進行。</returns>
 		virtual Step GetStep() const = 0;
 	};
 
+	/// <summary>
+	/// BossBattleControllerのコンストラクタ。
+	/// </summary>
 	BossBattleController();
+
+	/// <summary>
+	/// BossBattleControllerのデストラクタ。
+	/// </summary>
 	~BossBattleController();
 
 	/// <summary>
@@ -111,22 +133,83 @@ public:
 	/// ボス設定の読み込み / 保存
 	/// </summary>
 	void LoadSettings(ArmoredTrainBoss* boss);
+
+	/// <summary>
+	/// 設定の保存を行う。
+	/// </summary>
+	/// <param name="boss">ボスインスタンス</param>
 	void SaveSettings(ArmoredTrainBoss* boss);
 
+	/// <summary>
+	/// ステップ進行を取得する。
+	/// </summary>
+	/// <returns>取得したステップ進行。</returns>
 	Step GetStep() const { return state_ ? state_->GetStep() : Step::kNotActive; }
+
+	/// <summary>
+	/// Defeatedを設定する。
+	/// </summary>
 	void SetDefeated();
+
+	/// <summary>
+	/// 生成進捗Thresholdを取得する。
+	/// </summary>
+	/// <returns>取得した生成進捗Threshold。</returns>
 	float GetSpawnProgressThreshold() const { return bossSpawnProgressThreshold_; }
+
+	/// <summary>
+	/// 生成進捗Thresholdを設定する。
+	/// </summary>
+	/// <param name="threshold">threshold</param>
 	void SetSpawnProgressThreshold(float threshold) { bossSpawnProgressThreshold_ = threshold; }
 
 	// エディタ・デバッグ制御用インターフェース
 	void ForceStartBattle();
+
+	/// <summary>
+	/// 時間オーバーTestの中断を行う。
+	/// </summary>
 	void AbortTimeOverTest();
+
+	/// <summary>
+	/// ToNot有効状態のリセットを行う。
+	/// </summary>
 	void ResetToNotActive();
+
+	/// <summary>
+	/// 時間オーバーデバッグNonLethalかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsTimeOverDebugNonLethal() const { return isTimeOverDebugNonLethal_; }
+
+	/// <summary>
+	/// 時間オーバーデバッグNonLethalを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetTimeOverDebugNonLethal(bool v) { isTimeOverDebugNonLethal_ = v; }
+
+	/// <summary>
+	/// 時間オーバーデバッグLoopかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsTimeOverDebugLoop() const { return isTimeOverDebugLoop_; }
+
+	/// <summary>
+	/// 時間オーバーデバッグLoopを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetTimeOverDebugLoop(bool v) { isTimeOverDebugLoop_ = v; }
+
+	/// <summary>
+	/// 時間オーバータイマーを取得する。
+	/// </summary>
+	/// <returns>取得した時間オーバータイマー。</returns>
 	float GetTimeOverTimer() const { return bossTimeOverTimer_; }
+
+	/// <summary>
+	/// 時間オーバー継続時間を取得する。
+	/// </summary>
+	/// <returns>取得した時間オーバー継続時間。</returns>
 	float GetTimeOverDuration() const { return kBossTimeOverDuration; }
 
 private:
@@ -137,7 +220,17 @@ private:
 	class DefeatedSequenceState;
 	class FinishedState;
 
+	/// <summary>
+	/// 状態の変更を行う。
+	/// </summary>
+	/// <param name="nextState">next状態</param>
 	void ChangeState(std::unique_ptr<State> nextState);
+
+	/// <summary>
+	/// 時間オーバーCannonEffectsの更新を行う。
+	/// </summary>
+	/// <param name="dt">フレーム経過時間（秒）</param>
+	/// <param name="ctx">ctx</param>
 	void UpdateTimeOverCannonEffects(float dt, const BossBattleContext& ctx);
 
 	std::unique_ptr<State> state_;

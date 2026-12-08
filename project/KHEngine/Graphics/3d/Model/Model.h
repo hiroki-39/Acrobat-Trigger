@@ -19,6 +19,11 @@ public: //構造体
 		Vector2 texcoord;
 		Vector3 normal;
 
+		/// <summary>
+		/// 等価比較演算子。
+		/// </summary>
+		/// <param name="other">other</param>
+		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool operator==(const VertexData& other) const
 		{
 			return position.x == other.position.x && position.y == other.position.y && position.z == other.position.z &&
@@ -81,6 +86,11 @@ public: //メンバ関数
 	/// バウンディング中心と半径を取得
 	/// </summary>
 	const Vector3& GetBoundingCenter() const { return modelData_.boundingCenter; }
+
+	/// <summary>
+	/// Bounding半径を取得する。
+	/// </summary>
+	/// <returns>取得したBounding半径。</returns>
 	float GetBoundingRadius() const { return modelData_.boundingRadius; }
 
 	/// <summary>
@@ -129,14 +139,38 @@ public: //メンバ関数
 	/// </summary>
 	void SetEnableLighting(bool enable);
 
+	/// <summary>
+	/// 選択Lightingsを取得する。
+	/// </summary>
+	/// <returns>取得した選択Lightings。</returns>
 	int32_t GetSelectLightings() const;
+
+	/// <summary>
+	/// EnvironmentCoefficientを取得する。
+	/// </summary>
+	/// <returns>取得したEnvironmentCoefficient。</returns>
 	float GetEnvironmentCoefficient() const;
 
+	/// <summary>
+	/// 選択Lightingsを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetSelectLightings(int32_t v);
+
+	/// <summary>
+	/// EnvironmentCoefficientを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetEnvironmentCoefficient(float v);
 
 	// コリジョン用データ取得
 	const ModelData& GetModelData() const { return modelData_; }
+
+	/// <summary>
+	/// ワールドTrianglesを取得する。
+	/// </summary>
+	/// <param name="worldMat">worldMat</param>
+	/// <returns>取得したワールドTriangles。</returns>
 	std::vector<Triangle> GetWorldTriangles(const Matrix4x4& worldMat) const;
 
 private: //メンバ関数
@@ -163,6 +197,11 @@ private: //メンバ関数
 
 private:
 
+	/// <summary>
+	/// ReadNode処理を行う。
+	/// </summary>
+	/// <param name="node">node</param>
+	/// <returns>処理結果の戻り値。</returns>
 	Node ReadNode(aiNode* node);
 
 private: //メンバ変数

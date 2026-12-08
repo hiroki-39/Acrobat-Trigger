@@ -13,7 +13,14 @@ namespace KHEngine {
 class ParticleRenderer
 {
 public:
+	/// <summary>
+	/// ParticleRendererのコンストラクタ。
+	/// </summary>
 	ParticleRenderer() = default;
+
+	/// <summary>
+	/// ParticleRendererのデストラクタ。
+	/// </summary>
 	~ParticleRenderer();
 
 	// コピー禁止（二重解放防止）
@@ -53,6 +60,12 @@ public:
 
 	// RootSignature と PSO 取得（必要なら外部参照用）
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> GetRootSignature() const { return rootSignature_; }
+
+	/// <summary>
+	/// Pipeline状態ForBlendを取得する。
+	/// </summary>
+	/// <param name="blendMode">blendモード</param>
+	/// <returns>取得したPipeline状態ForBlend。</returns>
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> GetPipelineStateForBlend(BlendMode blendMode) const
 	{
 		int blendIndex = static_cast<int>(blendMode);

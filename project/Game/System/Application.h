@@ -18,23 +18,43 @@ public:
     
     
     
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
     void Initialize() override;
 
     
     
     
+    /// <summary>
+    /// 終了処理とリソース解放を行う。
+    /// </summary>
     void Finalize() override;
 
     
     
     
+    /// <summary>
+    /// 毎フレームの更新処理を行う。
+    /// </summary>
     void Update() override;
 
     
     
     
+    /// <summary>
+    /// 描画処理を行う。
+    /// </summary>
     void Draw() override;
+
+    /// <summary>
+    /// UI要素の描画処理を行う。
+    /// </summary>
     void DrawUI() override;
+
+    /// <summary>
+    /// 遷移の描画を行う。
+    /// </summary>
     void DrawTransition() override;
 
 private:

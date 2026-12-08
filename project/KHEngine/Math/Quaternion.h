@@ -19,19 +19,42 @@ public:
 	float z = 0.0f;
 	float w = 1.0f;
 
+	/// <summary>
+	/// Quaternionのコンストラクタ。
+	/// </summary>
 	Quaternion() = default;
+
+	/// <summary>
+	/// Quaternionのコンストラクタ。
+	/// </summary>
+	/// <param name="x">x</param>
+	/// <param name="y">y</param>
+	/// <param name="z">z</param>
+	/// <param name="w">w</param>
 	Quaternion(float x, float y, float z, float w) : x(x), y(y), z(z), w(w) {}
 
+	/// <summary>
+	/// Identity処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	static Quaternion Identity()
 	{
 		return { 0.0f, 0.0f, 0.0f, 1.0f };
 	}
 
+	/// <summary>
+	/// 長さ計算処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	float Length() const
 	{
 		return std::sqrt(x * x + y * y + z * z + w * w);
 	}
 
+	/// <summary>
+	/// Normalized処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	Quaternion Normalized() const
 	{
 		float len = Length();
@@ -89,6 +112,11 @@ public:
 		};
 	}
 
+	/// <summary>
+	/// 乗算演算子。
+	/// </summary>
+	/// <param name="rhs">rhs</param>
+	/// <returns>処理結果の戻り値。</returns>
 	Quaternion operator*(const Quaternion& rhs) const
 	{
 		return Multiply(*this, rhs);

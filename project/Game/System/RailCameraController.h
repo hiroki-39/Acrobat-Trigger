@@ -7,7 +7,14 @@
 
 class RailCameraController {
 public:
+    /// <summary>
+    /// RailCameraControllerのコンストラクタ。
+    /// </summary>
     RailCameraController() = default;
+
+    /// <summary>
+    /// RailCameraControllerのデストラクタ。
+    /// </summary>
     ~RailCameraController() = default;
 
     /// <summary>
@@ -48,25 +55,49 @@ public:
         ApplyTransform({0.0f, 0.0f, 0.0f});
     }
 
+    /// <summary>
+    /// 現在レールインデックスを取得する。
+    /// </summary>
+    /// <returns>取得した現在レールインデックス。</returns>
     int GetCurrentRailIndex() const { return currentRailIndex_; }
+
+    /// <summary>
+    /// 現在レールインデックスを設定する。
+    /// </summary>
+    /// <param name="idx">インデックス</param>
     void SetCurrentRailIndex(int idx) { currentRailIndex_ = idx; }
 
     /// <summary>
     /// レール基準速度の設定（秒速m/s、ゲーム側で一括管理）
     /// </summary>
     void SetBaseSpeed(float speed) { baseSpeed_ = speed; }
+
+    /// <summary>
+    /// Base速度を取得する。
+    /// </summary>
+    /// <returns>取得したBase速度。</returns>
     float GetBaseSpeed() const { return baseSpeed_; }
 
     /// <summary>
     /// 速度倍率の設定（ブースト・ブレーキ等）
     /// </summary>
     void SetSpeedMultiplier(float mult) { speedMultiplier_ = mult; }
+
+    /// <summary>
+    /// 速度Multiplierを取得する。
+    /// </summary>
+    /// <returns>取得した速度Multiplier。</returns>
     float GetSpeedMultiplier() const { return speedMultiplier_; }
 
     /// <summary>
     /// カメラのローカルオフセット設定
     /// </summary>
     void SetCameraOffset(const KHEngine::Vector3& offset) { cameraOffset_ = offset; }
+
+    /// <summary>
+    /// カメラオフセットを取得する。
+    /// </summary>
+    /// <returns>取得したカメラオフセット。</returns>
     const KHEngine::Vector3& GetCameraOffset() const { return cameraOffset_; }
 
     /// <summary>
@@ -87,17 +118,40 @@ public:
         cinematicLookAt_ = localLookAtTarget;
         cinematicBlend_ = blendWeight;
     }
+
+    /// <summary>
+    /// Cinematic有効状態かどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsCinematicActive() const { return isCinematicActive_; }
+
+    /// <summary>
+    /// Cinematicローカル位置を取得する。
+    /// </summary>
+    /// <returns>取得したCinematicローカル位置。</returns>
     const KHEngine::Vector3& GetCinematicLocalPos() const { return cinematicLocalPos_; }
+
+    /// <summary>
+    /// CinematicLookAtを取得する。
+    /// </summary>
+    /// <returns>取得したCinematicLookAt。</returns>
     const KHEngine::Vector3& GetCinematicLookAt() const { return cinematicLookAt_; }
 
     /// <summary>
     /// ImGuiデバッグUI
     /// </summary>
     void DrawImGui();
+
+    /// <summary>
+    /// ImGuiContentの描画を行う。
+    /// </summary>
     void DrawImGuiContent();
 
 private:
+    /// <summary>
+    /// 座標変換の適用を行う。
+    /// </summary>
+    /// <param name="playerLocalPos">playerローカル位置</param>
     void ApplyTransform(const KHEngine::Vector3& playerLocalPos);
 
 private:

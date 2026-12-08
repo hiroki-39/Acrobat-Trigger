@@ -16,13 +16,36 @@
 class TitleScene : public KHEngine::BaseScene
 {
 public:
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
     void Initialize();
+
+    /// <summary>
+    /// 毎フレームの更新処理を行う。
+    /// </summary>
     void Update();
+
+    /// <summary>
+    /// 描画処理を行う。
+    /// </summary>
     void Draw();
+
+    /// <summary>
+    /// UI要素の描画処理を行う。
+    /// </summary>
     void DrawUI() override;
+
+    /// <summary>
+    /// 終了処理とリソース解放を行う。
+    /// </summary>
     void Finalize();
 
 private:
+    /// <summary>
+    /// デバッグカメラの更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
     void UpdateDebugCamera(float dt);
 
     // 3D環境
@@ -107,7 +130,17 @@ private:
     KHEngine::GPUParticleData* mappedVoxelBuffer_ = nullptr;
     uint32_t voxelSrvIndex_ = 0;
 
+    /// <summary>
+    /// ShipVoxelCubesの生成を行う。
+    /// </summary>
+    /// <param name="shipPos">ship位置</param>
     void SpawnShipVoxelCubes(const KHEngine::Vector3& shipPos);
+
+    /// <summary>
+    /// ShipVoxelCubesの更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="curPos">cur位置</param>
     void UpdateShipVoxelCubes(float dt, const KHEngine::Vector3& curPos);
 
     // 案2（左旋回クライムブレイク）リアルタイム調整用パラメータ
@@ -118,6 +151,10 @@ private:
     bool prop2PausePreview_ = false;               // プレビュー一時停止（ポーズ）
     float prop2PreviewProgress_ = 0.65f;           // 一時停止中の演出進行度シークバー (0.0 ~ 1.0)
 
+    /// <summary>
+    /// 開始遷移の発動を行う。
+    /// </summary>
+    /// <param name="isPreview">isPreview</param>
     void TriggerStartTransition(bool isPreview);
     float promptBlinkTimer_ = 0.0f;
 

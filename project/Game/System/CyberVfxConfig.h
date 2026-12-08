@@ -159,6 +159,10 @@ public:
 	};
 
 public:
+	/// <summary>
+	/// シングルトンインスタンスを取得する。
+	/// </summary>
+	/// <returns>取得したシングルトンインスタンス。</returns>
 	static CyberVfxConfig* GetInstance();
 
 	/// <summary>
@@ -191,13 +195,28 @@ public:
 	/// </summary>
 	void DrawImGui(bool* pOpen = nullptr);
 
+	/// <summary>
+	/// Palette処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	const PaletteConfig& Palette() const { return palette_; }
 
+	/// <summary>
+	/// 武器処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	const WeaponVfxConfig& Weapon() const { return weapon_; }
 
+	/// <summary>
+	/// スラスター処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	const ThrusterVfxConfig& Thruster() const { return thruster_; }
 
 private:
+	/// <summary>
+	/// CyberVfxConfigのコンストラクタ。
+	/// </summary>
 	CyberVfxConfig() = default;
 
 	PaletteConfig palette_{};

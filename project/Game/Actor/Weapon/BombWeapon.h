@@ -90,8 +90,32 @@ public:
         bool rapidShrink = false; // コア閃光用：最大輝度点灯後に急速縮小
     };
 
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
+    /// <param name="owner">owner</param>
+    /// <param name="object3dCommon">Object3dCommonインスタンス</param>
     void Initialize(Player* owner, KHEngine::Object3dCommon* object3dCommon) override;
+
+    /// <summary>
+    /// 毎フレームの更新処理を行う。
+    /// </summary>
+    /// <param name="gameSpeed">game速度</param>
+    /// <param name="enemies">enemies</param>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="parentCamera">parentカメラ</param>
     void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, KHEngine::Object3d* parentCamera) override;
+
+    /// <summary>
+    /// Attack処理を行う。
+    /// </summary>
+    /// <param name="input">入力管理インスタンス</param>
+    /// <param name="bullets">bullets</param>
+    /// <param name="missiles">missiles</param>
+    /// <param name="enemies">enemies</param>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="parentCamera">parentカメラ</param>
+    /// <param name="gameSpeed">game速度</param>
     void Attack(KHEngine::Input* input,
                 std::list<std::unique_ptr<PlayerBullet>>& bullets,
                 std::list<std::unique_ptr<PlayerMissile>>& missiles,
@@ -99,16 +123,58 @@ public:
                 ArmoredTrainBoss* boss,
                 KHEngine::Object3d* parentCamera,
                 float gameSpeed) override;
+
+    /// <summary>
+    /// 描画処理を行う。
+    /// </summary>
     void Draw() override;
+
+    /// <summary>
+    /// UI要素の描画処理を行う。
+    /// </summary>
     void DrawUI() override;
+
+    /// <summary>
+    /// 状態を初期状態へリセットする。
+    /// </summary>
     void Reset() override;
+
+    /// <summary>
+    /// Depletedかどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsDepleted() const override;
+
+    /// <summary>
+    /// 種別を取得する。
+    /// </summary>
+    /// <returns>取得した種別。</returns>
     MemoryType GetType() const override { return MemoryType::kBomb; }
+
+    /// <summary>
+    /// Remaining割合を取得する。
+    /// </summary>
+    /// <returns>取得したRemaining割合。</returns>
     float GetRemainingRatio() const override {
         return maxAmmo_ > 0 ? (static_cast<float>(ammo_) / static_cast<float>(maxAmmo_)) : 0.0f;
     }
+
+    /// <summary>
+    /// Ammoテキストを取得する。
+    /// </summary>
+    /// <returns>取得したAmmoテキスト。</returns>
     std::string GetAmmoText() const override;
+
+    /// <summary>
+    /// Ammoを取得する。
+    /// </summary>
+    /// <returns>取得したAmmo。</returns>
     int GetAmmo() const override { return ammo_; }
+
+    /// <summary>
+    /// 最大Ammoを取得する。
+    /// </summary>
+    /// <returns>取得した最大Ammo。</returns>
     int GetMaxAmmo() const override { return maxAmmo_; }
 
     // 現在爆発中のボムがあるか判定（敵弾消去等の判定に使用）
@@ -121,18 +187,76 @@ private:
         KHEngine::Vector3 normal;
     };
 
+    /// <summary>
+    /// BillboardRenderersの初期化を行う。
+    /// </summary>
     void InitBillboardRenderers();
+
+    /// <summary>
+    /// TrailRenderersの初期化を行う。
+    /// </summary>
     void InitTrailRenderers();
 
+    /// <summary>
+    /// Voxelの生成を行う。
+    /// </summary>
+    /// <param name="pos">座標</param>
+    /// <param name="vel">速度ベクトル</param>
+    /// <param name="rotSpeed">rot速度</param>
+    /// <param name="scale">スケール値</param>
+    /// <param name="maxLife">maxLife</param>
+    /// <param name="drag">drag</param>
+    /// <param name="useThreeStage">useThreeStage</param>
+    /// <param name="fixedColor">fixed色</param>
     void SpawnVoxel(const KHEngine::Vector3& pos, const KHEngine::Vector3& vel, const KHEngine::Vector3& rotSpeed, const KHEngine::Vector3& scale, float maxLife, float drag, bool useThreeStage = true, const KHEngine::Vector4& fixedColor = { 1.0f, 1.0f, 1.0f, 1.0f });
+
+    /// <summary>
+    /// BillboardVFXの生成を行う。
+    /// </summary>
+    /// <param name="desc">desc</param>
     void SpawnBillboardVfx(const BillboardVfxParticle& desc);
+
+    /// <summary>
+    /// Muzzleフラッシュの発動を行う。
+    /// </summary>
+    /// <param name="muzzlePos">muzzle位置</param>
     void TriggerMuzzleFlash(const KHEngine::Vector3& muzzlePos);
+
+    /// <summary>
+    /// ExplosionVFXの発動を行う。
+    /// </summary>
+    /// <param name="center">center</param>
     void TriggerExplosionVfx(const KHEngine::Vector3& center);
 
+    /// <summary>
+    /// Voxelsの更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
     void UpdateVoxels(float dt);
+
+    /// <summary>
+    /// BillboardVFXの更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="viewMatrix">view行列</param>
+    /// <param name="projectionMatrix">projection行列</param>
+    /// <param name="billboardMatrix">billboard行列</param>
     void UpdateBillboardVfx(float dt, const KHEngine::Matrix4x4& viewMatrix, const KHEngine::Matrix4x4& projectionMatrix, const KHEngine::Matrix4x4& billboardMatrix);
+
+    /// <summary>
+    /// Trailsの更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="viewMatrix">view行列</param>
+    /// <param name="projectionMatrix">projection行列</param>
     void UpdateTrails(float dt, const KHEngine::Matrix4x4& viewMatrix, const KHEngine::Matrix4x4& projectionMatrix);
 
+    /// <summary>
+    /// EvaluateThreeStage色処理を行う。
+    /// </summary>
+    /// <param name="ratio">ratio</param>
+    /// <param name="alphaScale">alphaスケール</param>
+    /// <returns>処理結果の戻り値。</returns>
     static KHEngine::Vector4 EvaluateThreeStageColor(float ratio, float alphaScale = 1.0f);
 
     Player* owner_ = nullptr;

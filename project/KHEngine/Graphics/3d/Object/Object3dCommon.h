@@ -18,10 +18,19 @@ public://メンバ関数
 	/// 共通描画設定
 	/// </summary>
 	void SetCommonDrawSetting();
+
+	/// <summary>
+	/// Wireframe描画設定を設定する。
+	/// </summary>
 	void SetWireframeDrawSetting(); // ワイヤーフレーム用の描画設定
 
 	// --- Getter ---
 	DirectXCommon* GetDirectXCommon() const { return dxCommon_; }
+
+	/// <summary>
+	/// デフォルトカメラを取得する。
+	/// </summary>
+	/// <returns>取得したデフォルトカメラ。</returns>
 	Camera* GetDefaultCamera() const { return defaultCamera_; }
 
 	// --- Setter ---

@@ -64,13 +64,46 @@ public:
 	/// </summary>
 	void DrawOverlayUI(bool isPlayingPhase, bool isFinisherMovie, Player* player, KHEngine::Camera* activeCamera);
 
+	/// <summary>
+	/// AcquiredEnhanceリング個数を取得する。
+	/// </summary>
+	/// <returns>取得したAcquiredEnhanceリング個数。</returns>
 	int GetAcquiredEnhanceRingCount() const { return acquiredEnhanceRingCount_; }
+
+	/// <summary>
+	/// AcquiredEnhanceリング個数を設定する。
+	/// </summary>
+	/// <param name="acquiredEnhanceRingCount_">acquiredEnhanceリング個数</param>
 	void SetAcquiredEnhanceRingCount(int count) { acquiredEnhanceRingCount_ = std::clamp(count, 0, kMaxEnhanceRingIcons); }
+
+	/// <summary>
+	/// IncrementEnhanceリング個数処理を行う。
+	/// </summary>
+	/// <param name="acquiredEnhanceRingCount_">acquiredEnhanceリング個数</param>
 	void IncrementEnhanceRingCount() { acquiredEnhanceRingCount_ = std::min(kMaxEnhanceRingIcons, acquiredEnhanceRingCount_ + 1); }
 
+	/// <summary>
+	/// リングアイコン色を取得する。
+	/// </summary>
+	/// <returns>取得したリングアイコン色。</returns>
 	const KHEngine::Vector4& GetRingIconColor() const { return ringIconColor_; }
+
+	/// <summary>
+	/// リングアイコン色を設定する。
+	/// </summary>
+	/// <param name="color">色（RGBA）</param>
 	void SetRingIconColor(const KHEngine::Vector4& color) { ringIconColor_ = color; }
+
+	/// <summary>
+	/// リングOutline色を取得する。
+	/// </summary>
+	/// <returns>取得したリングOutline色。</returns>
 	const KHEngine::Vector4& GetRingOutlineColor() const { return ringOutlineColor_; }
+
+	/// <summary>
+	/// リングOutline色を設定する。
+	/// </summary>
+	/// <param name="color">色（RGBA）</param>
 	void SetRingOutlineColor(const KHEngine::Vector4& color) { ringOutlineColor_ = color; }
 
 private:

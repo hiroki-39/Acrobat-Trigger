@@ -24,6 +24,12 @@ public:
     
 	// コンストラクタ（引数付き）
     Transform(const Vector3& pos, const Vector3& rot, const Vector3& scl)
+
+        /// <summary>
+        /// translate処理を行う。
+        /// </summary>
+        /// <param name="scl">scl</param>
+        /// <returns>処理結果の戻り値。</returns>
         : translate(pos), rotation(rot), rotationQuat(Quaternion::Identity()), useQuaternion(false), scale(scl)
     {
     }

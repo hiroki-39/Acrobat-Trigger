@@ -5,7 +5,14 @@
 
 class Rail {
 public:
+    /// <summary>
+    /// Railのコンストラクタ。
+    /// </summary>
     Rail();
+
+    /// <summary>
+    /// Railのデストラクタ。
+    /// </summary>
     ~Rail();
 
     /// <summary>
@@ -38,8 +45,23 @@ public:
     /// ゲーム側で一括設定する基準速度を設定する
     /// </summary>
     void SetCustomSpeed(float speed) { customSpeed_ = speed; }
+
+    /// <summary>
+    /// Custom速度を取得する。
+    /// </summary>
+    /// <returns>取得したCustom速度。</returns>
     float GetCustomSpeed() const { return customSpeed_; }
+
+    /// <summary>
+    /// UseCustom速度を設定する。
+    /// </summary>
+    /// <param name="use">use</param>
     void SetUseCustomSpeed(bool use) { useCustomSpeed_ = use; }
+
+    /// <summary>
+    /// UsingCustom速度かどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsUsingCustomSpeed() const { return useCustomSpeed_; }
 
     /// <summary>
@@ -71,14 +93,46 @@ public:
         float limitYMax = 8.0f;
     };
 
+    /// <summary>
+    /// NarrowZoneの追加を行う。
+    /// </summary>
+    /// <param name="startT">startT</param>
+    /// <param name="endT">endT</param>
+    /// <param name="limitX">limitX</param>
+    /// <param name="limitYMin">limitY最小</param>
+    /// <param name="limitYMax">limitY最大</param>
     void AddNarrowZone(float startT, float endT, float limitX = 10.0f, float limitYMin = -3.0f, float limitYMax = 8.0f);
+
+    /// <summary>
+    /// 移動Limitsを取得する。
+    /// </summary>
+    /// <param name="t">補間係数（0.0〜1.0）</param>
+    /// <param name="outLimitX">outLimitX</param>
+    /// <param name="outLimitYMin">outLimitY最小</param>
+    /// <param name="outLimitYMax">outLimitY最大</param>
     void GetMoveLimits(float t, float& outLimitX, float& outLimitYMin, float& outLimitYMax) const;
+
+    /// <summary>
+    /// デフォルト移動Limitsを設定する。
+    /// </summary>
+    /// <param name="limitX">limitX</param>
+    /// <param name="limitYMin">limitY最小</param>
+    /// <param name="limitYMax">limitY最大</param>
     void SetDefaultMoveLimits(float limitX, float limitYMin, float limitYMax) {
         defaultLimitX_ = limitX;
         defaultLimitYMin_ = limitYMin;
         defaultLimitYMax_ = limitYMax;
     }
+
+    /// <summary>
+    /// NarrowZonesを取得する。
+    /// </summary>
+    /// <returns>取得したNarrowZones。</returns>
     const std::vector<NarrowZone>& GetNarrowZones() const { return narrowZones_; }
+
+    /// <summary>
+    /// NarrowZonesのクリアを行う。
+    /// </summary>
     void ClearNarrowZones() { narrowZones_.clear(); }
 
     // 弧長サンプリングによる距離ベースパラメータ化
@@ -87,6 +141,11 @@ public:
         float distance = 0.0f;
     };
 
+    /// <summary>
+    /// TFrom距離計算を取得する。
+    /// </summary>
+    /// <param name="distance">distance</param>
+    /// <returns>取得したTFrom距離計算。</returns>
     float GetTFromDistance(float distance) const;
 
 private:
@@ -104,6 +163,18 @@ private:
 
     // 区間と区間内進行度を計算する補助関数
     void GetSegment(float rawT, int& outIndex, float& outLocalT) const;
+
+    /// <summary>
+    /// EvaluateRaw位置処理を行う。
+    /// </summary>
+    /// <param name="rawT">rawT</param>
+    /// <returns>処理結果の戻り値。</returns>
     KHEngine::Vector3 EvaluateRawPosition(float rawT) const;
+
+    /// <summary>
+    /// EvaluateRaw前方ベクトル処理を行う。
+    /// </summary>
+    /// <param name="rawT">rawT</param>
+    /// <returns>処理結果の戻り値。</returns>
     KHEngine::Vector3 EvaluateRawForward(float rawT) const;
 };

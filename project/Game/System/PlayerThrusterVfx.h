@@ -23,7 +23,16 @@ namespace KHEngine { class SrvManager; }
 class PlayerThrusterVfx
 {
 public:
+	/// <summary>
+	/// 初期化処理を行う。
+	/// </summary>
+	/// <param name="dxCommon">DirectXCommonインスタンス</param>
+	/// <param name="srvManager">SrvManagerインスタンス</param>
 	void Initialize(KHEngine::DirectXCommon* dxCommon, KHEngine::SrvManager* srvManager);
+
+	/// <summary>
+	/// 保持データをすべてクリアする。
+	/// </summary>
 	void Clear();
 
 	/// <summary>
@@ -53,6 +62,9 @@ public:
 		const std::vector<KHEngine::Vector3>* funnelPositions = nullptr,
 		const std::vector<uint8_t>* funnelIsAttacking = nullptr);
 
+	/// <summary>
+	/// 描画処理を行う。
+	/// </summary>
 	void Draw();
 
 private:
@@ -98,20 +110,70 @@ private:
 		float maxLife = 0.35f;
 	};
 
+	/// <summary>
+	/// Coneメッシュの初期化を行う。
+	/// </summary>
 	void InitConeMesh();
+
+	/// <summary>
+	/// Trailメッシュの初期化を行う。
+	/// </summary>
 	void InitTrailMesh();
+
+	/// <summary>
+	/// Sparkメッシュの初期化を行う。
+	/// </summary>
 	void InitSparkMesh();
+
+	/// <summary>
+	/// Honeycombメッシュの初期化を行う。
+	/// </summary>
 	void InitHoneycombMesh();
 
+	/// <summary>
+	/// Trailキューの更新を行う。
+	/// </summary>
+	/// <param name="trail">trail</param>
+	/// <param name="currentPos">current位置</param>
+	/// <param name="dt">フレーム経過時間（秒）</param>
+	/// <param name="maxLife">maxLife</param>
+	/// <param name="emit">emit</param>
 	void UpdateTrailQueue(std::deque<TrailPoint>& trail, const KHEngine::Vector3& currentPos, float dt, float maxLife, bool emit);
+
+	/// <summary>
+	/// RibbonVerticesの構築を行う。
+	/// </summary>
+	/// <param name="trail">trail</param>
+	/// <param name="cameraPos">camera位置</param>
+	/// <param name="baseHalfWidth">baseHalfWidth</param>
+	/// <param name="outVertices">outVertices</param>
 	void BuildRibbonVertices(
 		const std::deque<TrailPoint>& trail,
 		const KHEngine::Vector3& cameraPos,
 		float baseHalfWidth,
 		std::vector<VertexData>& outVertices);
 
+	/// <summary>
+	/// Pointの座標変換を行う。
+	/// </summary>
+	/// <param name="p">p</param>
+	/// <param name="m">m</param>
+	/// <returns>処理結果の戻り値。</returns>
 	static KHEngine::Vector3 TransformPoint(const KHEngine::Vector3& p, const KHEngine::Matrix4x4& m);
+
+	/// <summary>
+	/// ExtractNormalizedAxis処理を行う。
+	/// </summary>
+	/// <param name="m">m</param>
+	/// <param name="row">row</param>
+	/// <returns>処理結果の戻り値。</returns>
 	static KHEngine::Vector3 ExtractNormalizedAxis(const KHEngine::Matrix4x4& m, int row);
+
+	/// <summary>
+	/// Extractカメラ位置処理を行う。
+	/// </summary>
+	/// <param name="viewMatrix">view行列</param>
+	/// <returns>処理結果の戻り値。</returns>
 	static KHEngine::Vector3 ExtractCameraPosition(const KHEngine::Matrix4x4& viewMatrix);
 
 private:

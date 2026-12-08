@@ -54,7 +54,14 @@ struct LevelLoadContext
 class GamePlayLevelManager
 {
 public:
+	/// <summary>
+	/// GamePlayLevelManagerのコンストラクタ。
+	/// </summary>
 	GamePlayLevelManager();
+
+	/// <summary>
+	/// GamePlayLevelManagerのデストラクタ。
+	/// </summary>
 	~GamePlayLevelManager();
 
 	/// <summary>

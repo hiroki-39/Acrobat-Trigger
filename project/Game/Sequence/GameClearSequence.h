@@ -57,7 +57,16 @@ public:
 	/// </summary>
 	void DrawUI(bool isClearPhase, const GameClearContext& ctx);
 
+	/// <summary>
+	/// 開始プレイヤー位置を取得する。
+	/// </summary>
+	/// <returns>取得した開始プレイヤー位置。</returns>
 	const KHEngine::Vector3& GetStartPlayerPos() const { return clearStartPlayerPos_; }
+
+	/// <summary>
+	/// Totalタイマーを取得する。
+	/// </summary>
+	/// <returns>取得したTotalタイマー。</returns>
 	float GetTotalTimer() const { return clearTotalTimer_; }
 
 private:

@@ -23,36 +23,120 @@ public:
         kBossTrain    // 装甲列車ボスエディタ
     };
 
+    /// <summary>
+    /// シングルトンインスタンスを取得する。
+    /// </summary>
+    /// <returns>取得したシングルトンインスタンス。</returns>
     static EnemyStudio* GetInstance();
 
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
+    /// <param name="dxCommon">DirectXCommonインスタンス</param>
+    /// <param name="srvManager">SrvManagerインスタンス</param>
+    /// <param name="object3dCommon">Object3dCommonインスタンス</param>
     void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, Object3dCommon* object3dCommon);
+
+    /// <summary>
+    /// 毎フレームの更新処理を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
     void Update(float dt);
+
+    /// <summary>
+    /// 描画処理を行う。
+    /// </summary>
     void Render();
 
     // ImGui ウィンドウ描画
     void DrawViewportWindow(); // エネミー画面（3Dビューポート）
+
+    /// <summary>
+    /// Controlウィンドウの描画を行う。
+    /// </summary>
     void DrawControlWindow();  // エネミーエディター（設定・ファイル管理）
 
     // 表示フラグ
     bool IsShowViewport() const { return showViewport_; }
+
+    /// <summary>
+    /// 表示ビューポートを設定する。
+    /// </summary>
+    /// <param name="show">show</param>
     void SetShowViewport(bool show) { showViewport_ = show; }
+
+    /// <summary>
+    /// 表示エディタかどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsShowEditor() const { return showEditor_; }
+
+    /// <summary>
+    /// 表示エディタを設定する。
+    /// </summary>
+    /// <param name="show">show</param>
     void SetShowEditor(bool show) { showEditor_ = show; }
+
+    /// <summary>
+    /// エディタモードを取得する。
+    /// </summary>
+    /// <returns>取得したエディタモード。</returns>
     EditorMode GetEditorMode() const { return editorMode_; }
+
+    /// <summary>
+    /// エディタモードを設定する。
+    /// </summary>
+    /// <param name="mode">mode</param>
     void SetEditorMode(EditorMode mode) { editorMode_ = mode; }
 
 private:
+    /// <summary>
+    /// EnemyStudioのコンストラクタ。
+    /// </summary>
     EnemyStudio() = default;
+
+    /// <summary>
+    /// EnemyStudioのデストラクタ。
+    /// </summary>
     ~EnemyStudio() = default;
+
+    /// <summary>
+    /// EnemyStudioのコンストラクタ。
+    /// </summary>
     EnemyStudio(const EnemyStudio&) = delete;
     EnemyStudio& operator=(const EnemyStudio&) = delete;
 
+    /// <summary>
+    /// 描画Targetsの生成を行う。
+    /// </summary>
     void CreateRenderTargets();
+
+    /// <summary>
+    /// カメラ入力のハンドルを行う。
+    /// </summary>
+    /// <param name="contentWidth">contentWidth</param>
+    /// <param name="contentHeight">contentHeight</param>
     void HandleCameraInput(float contentWidth, float contentHeight);
+
+    /// <summary>
+    /// PreviewObjectsの更新を行う。
+    /// </summary>
     void RefreshPreviewObjects();
 
     // グリッド描画ヘルパー
     void DrawGridOverlay(const struct ImVec2& imagePos, const struct ImVec2& imageSize);
+
+    /// <summary>
+    /// 3DLineの描画を行う。
+    /// </summary>
+    /// <param name="drawList">drawリスト</param>
+    /// <param name="start">start</param>
+    /// <param name="end">end</param>
+    /// <param name="vpMat">vpMat</param>
+    /// <param name="minPos">min位置</param>
+    /// <param name="size">サイズ</param>
+    /// <param name="color">色（RGBA）</param>
+    /// <param name="thickness">thickness</param>
     void Draw3DLine(struct ImDrawList* drawList, const Vector3& start, const Vector3& end,
                     const Matrix4x4& vpMat, const struct ImVec2& minPos, const struct ImVec2& size,
                     uint32_t color, float thickness = 1.0f);
@@ -118,10 +202,18 @@ private:
     int selectedCarriageIndex_ = 1; // 選択中車両 (0〜3)
     int selectedTurretIndex_ = -1;
     int selectedMissilePodIndex_ = -1;
+
+    /// <summary>
+    /// ボスControlUIの描画を行う。
+    /// </summary>
     void DrawBossControlUI();
 
     // 利用可能なモデル一覧
     std::vector<std::string> availableModels_;
+
+    /// <summary>
+    /// AvailableModelsの更新を行う。
+    /// </summary>
     void RefreshAvailableModels();
 };
 

@@ -61,9 +61,26 @@ public:
         float maxLife = 0.35f;
     };
 
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
+    /// <param name="object3dCommon">Object3dCommonインスタンス</param>
     void Initialize(KHEngine::Object3dCommon* object3dCommon);
+
+    /// <summary>
+    /// 保持データをすべてクリアする。
+    /// </summary>
     void Clear();
+
+    /// <summary>
+    /// 毎フレームの更新処理を行う。
+    /// </summary>
+    /// <param name="gameSpeed">game速度</param>
     void Update(float gameSpeed);
+
+    /// <summary>
+    /// 描画処理を行う。
+    /// </summary>
     void Draw();
 
     /// <summary>
@@ -86,6 +103,12 @@ public:
     /// </summary>
     void TriggerBulletHit(const KHEngine::Vector3& pos, const KHEngine::Vector3& vel);
 
+    /// <summary>
+    /// EvaluateThreeStage色処理を行う。
+    /// </summary>
+    /// <param name="ratio">ratio</param>
+    /// <param name="alphaScale">alphaスケール</param>
+    /// <returns>処理結果の戻り値。</returns>
     static KHEngine::Vector4 EvaluateThreeStageColor(float ratio, float alphaScale = 1.0f);
 
 private:
@@ -95,7 +118,21 @@ private:
         KHEngine::Vector3 normal;
     };
 
+    /// <summary>
+    /// Billboardの生成を行う。
+    /// </summary>
+    /// <param name="desc">desc</param>
     void SpawnBillboard(const BillboardParticle& desc);
+
+    /// <summary>
+    /// Voxelの生成を行う。
+    /// </summary>
+    /// <param name="pos">座標</param>
+    /// <param name="vel">速度ベクトル</param>
+    /// <param name="rotSpeed">rot速度</param>
+    /// <param name="scale">スケール値</param>
+    /// <param name="maxLife">maxLife</param>
+    /// <param name="drag">drag</param>
     void SpawnVoxel(const KHEngine::Vector3& pos, const KHEngine::Vector3& vel, const KHEngine::Vector3& rotSpeed, const KHEngine::Vector3& scale, float maxLife, float drag);
 
     KHEngine::Object3dCommon* object3dCommon_ = nullptr;

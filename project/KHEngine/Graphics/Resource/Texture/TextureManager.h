@@ -74,6 +74,9 @@ private://静的メンバ関数
 	// デストラクタ
 	~TextureManager() = default;
 
+	/// <summary>
+	/// TextureManagerのコンストラクタ。
+	/// </summary>
 	TextureManager(TextureManager&) = delete;
 
 	TextureManager& operator=(TextureManager&) = delete;

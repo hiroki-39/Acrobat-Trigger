@@ -12,6 +12,10 @@ namespace KHEngine {
  */
 class EditorSystem {
 public:
+    /// <summary>
+    /// シングルトンインスタンスを取得する。
+    /// </summary>
+    /// <returns>取得したシングルトンインスタンス。</returns>
     static EditorSystem* GetInstance();
     
     // 初期化
@@ -22,18 +26,47 @@ public:
 
     // ゲーム画面ビューポートのスクリーン座標・サイズ（UIクリッピング等用）
     ImVec2 GetViewportPos() const { return viewportPos_; }
+
+    /// <summary>
+    /// ビューポートサイズを取得する。
+    /// </summary>
+    /// <returns>取得したビューポートサイズ。</returns>
     ImVec2 GetViewportSize() const { return viewportSize_; }
 
 private:
+    /// <summary>
+    /// EditorSystemのコンストラクタ。
+    /// </summary>
     EditorSystem() = default;
+
+    /// <summary>
+    /// EditorSystemのデストラクタ。
+    /// </summary>
     ~EditorSystem() = default;
+
+    /// <summary>
+    /// EditorSystemのコンストラクタ。
+    /// </summary>
     EditorSystem(const EditorSystem&) = delete;
     EditorSystem& operator=(const EditorSystem&) = delete;
 
     // 各ウィンドウの描画
     void DrawMenuBar();
+
+    /// <summary>
+    /// ビューポートの描画を行う。
+    /// </summary>
+    /// <param name="srvIndex">srvインデックス</param>
     void DrawViewport(uint32_t srvIndex);
+
+    /// <summary>
+    /// パーティクルエディタの描画を行う。
+    /// </summary>
     void DrawParticleEditor();
+
+    /// <summary>
+    /// Performanceの描画を行う。
+    /// </summary>
     void DrawPerformance();
 
     DirectXCommon* dxCommon_ = nullptr;

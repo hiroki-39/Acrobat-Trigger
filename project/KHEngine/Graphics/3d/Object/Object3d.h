@@ -95,87 +95,385 @@ namespace KHEngine
 
 		// --- Getter ---
 		const Vector3& GetScale() const { return transform_.scale; }
+
+		/// <summary>
+		/// 回転を取得する。
+		/// </summary>
+		/// <returns>取得した回転。</returns>
 		const Vector3& GetRotation() const { return transform_.rotation; }
+
+		/// <summary>
+		/// 回転Quaternionを取得する。
+		/// </summary>
+		/// <returns>取得した回転Quaternion。</returns>
 		const Quaternion& GetRotationQuaternion() const { return transform_.rotationQuat; }
+
+		/// <summary>
+		/// Translateを取得する。
+		/// </summary>
+		/// <returns>取得したTranslate。</returns>
 		const Vector3& GetTranslate() const { return transform_.translate; }
+
+		/// <summary>
+		/// Getmatワールド処理を行う。
+		/// </summary>
+		/// <returns>処理結果の戻り値。</returns>
 		const Matrix4x4& GetmatWorld() const { return worldMatrix_; }
+
+		/// <summary>
+		/// Directionalライト色を取得する。
+		/// </summary>
+		/// <returns>取得したDirectionalライト色。</returns>
 		Vector4 GetDirectionalLightColor() const;
+
+		/// <summary>
+		/// Directionalライト方向を取得する。
+		/// </summary>
+		/// <returns>取得したDirectionalライト方向。</returns>
 		Vector3 GetDirectionalLightDirection() const;
+
+		/// <summary>
+		/// DirectionalライトIntensityを取得する。
+		/// </summary>
+		/// <returns>取得したDirectionalライトIntensity。</returns>
 		float GetDirectionalLightIntensity() const;
 
 		// PointLight getters
 		Vector4 GetPointLightColor() const;
+
+		/// <summary>
+		/// Pointライト位置を取得する。
+		/// </summary>
+		/// <returns>取得したPointライト位置。</returns>
 		Vector3 GetPointLightPosition() const;
+
+		/// <summary>
+		/// PointライトIntensityを取得する。
+		/// </summary>
+		/// <returns>取得したPointライトIntensity。</returns>
 		float GetPointLightIntensity() const;
+
+		/// <summary>
+		/// Pointライト半径を取得する。
+		/// </summary>
+		/// <returns>取得したPointライト半径。</returns>
 		float GetPointLightRadius() const;
+
+		/// <summary>
+		/// PointライトDecryを取得する。
+		/// </summary>
+		/// <returns>取得したPointライトDecry。</returns>
 		float GetPointLightDecry() const;
 
 		// SpotLight getters
 		Vector4 GetSpotLightColor() const;
+
+		/// <summary>
+		/// Spotライト位置を取得する。
+		/// </summary>
+		/// <returns>取得したSpotライト位置。</returns>
 		Vector3 GetSpotLightPosition() const;
+
+		/// <summary>
+		/// Spotライト方向を取得する。
+		/// </summary>
+		/// <returns>取得したSpotライト方向。</returns>
 		Vector3 GetSpotLightDirection() const;
+
+		/// <summary>
+		/// SpotライトIntensityを取得する。
+		/// </summary>
+		/// <returns>取得したSpotライトIntensity。</returns>
 		float GetSpotLightIntensity() const;
+
+		/// <summary>
+		/// Spotライト距離計算を取得する。
+		/// </summary>
+		/// <returns>取得したSpotライト距離計算。</returns>
 		float GetSpotLightDistance() const;
+
+		/// <summary>
+		/// SpotライトDecayを取得する。
+		/// </summary>
+		/// <returns>取得したSpotライトDecay。</returns>
 		float GetSpotLightDecay() const;
+
+		/// <summary>
+		/// SpotライトAngleDegを取得する。
+		/// </summary>
+		/// <returns>取得したSpotライトAngleDeg。</returns>
 		float GetSpotLightAngleDeg() const;
 
 		// --- Setter ---
 		void SetModel(Model* model) { this->model_ = model; }
+
+		/// <summary>
+		/// モデルを設定する。
+		/// </summary>
+		/// <param name="filePath">ファイルパス</param>
 		void SetModel(const std::string& filePath);
+
+		/// <summary>
+		/// スケールを設定する。
+		/// </summary>
+		/// <param name="scale">スケール値</param>
 		void SetScale(const Vector3& scale) { transform_.scale = scale; }
+
+		/// <summary>
+		/// 回転を設定する。
+		/// </summary>
+		/// <param name="rotation">回転角</param>
 		void SetRotation(const Vector3& rotation) { transform_.rotation = rotation; transform_.useQuaternion = false; }
+
+		/// <summary>
+		/// 回転Quaternionを設定する。
+		/// </summary>
+		/// <param name="quat">回転クォータニオン</param>
 		void SetRotationQuaternion(const Quaternion& quat) { transform_.rotationQuat = quat; transform_.useQuaternion = true; }
+
+		/// <summary>
+		/// Translateを設定する。
+		/// </summary>
+		/// <param name="translate">translate</param>
 		void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
+
+		/// <summary>
+		/// カメラを設定する。
+		/// </summary>
+		/// <param name="camera">使用するカメラ</param>
 		void SetCamera(Camera* camera) { this->camera_ = camera; }
+
+		/// <summary>
+		/// Directionalライト色を設定する。
+		/// </summary>
+		/// <param name="color">色（RGBA）</param>
 		void SetDirectionalLightColor(const Vector4& color);
+
+		/// <summary>
+		/// Directionalライト方向を設定する。
+		/// </summary>
+		/// <param name="direction">方向ベクトル</param>
 		void SetDirectionalLightDirection(const Vector3& direction);
+
+		/// <summary>
+		/// DirectionalライトIntensityを設定する。
+		/// </summary>
+		/// <param name="intensity">intensity</param>
 		void SetDirectionalLightIntensity(float intensity);
 
+		/// <summary>
+		/// Parentを設定する。
+		/// </summary>
+		/// <param name="parent">parent</param>
 		void SetParent(const Object3d* parent) { parent_ = parent; }
+
+		/// <summary>
+		/// Parentを取得する。
+		/// </summary>
+		/// <returns>取得したParent。</returns>
 		const Object3d* GetParent() const { return parent_; }
 
 		// PointLight setters
 		void SetPointLightColor(const Vector4& color);
+
+		/// <summary>
+		/// Pointライト位置を設定する。
+		/// </summary>
+		/// <param name="position">座標</param>
 		void SetPointLightPosition(const Vector3& position);
+
+		/// <summary>
+		/// PointライトIntensityを設定する。
+		/// </summary>
+		/// <param name="intensity">intensity</param>
 		void SetPointLightIntensity(float intensity);
+
+		/// <summary>
+		/// Pointライト半径を設定する。
+		/// </summary>
+		/// <param name="radius">半径</param>
 		void SetPointLightRadius(float radius);
+
+		/// <summary>
+		/// PointライトDecryを設定する。
+		/// </summary>
+		/// <param name="decry">decry</param>
 		void SetPointLightDecry(float decry);
 
 		// SpotLight setters
 		void SetSpotLightColor(const Vector4& color);
+
+		/// <summary>
+		/// Spotライト位置を設定する。
+		/// </summary>
+		/// <param name="position">座標</param>
 		void SetSpotLightPosition(const Vector3& position);
+
+		/// <summary>
+		/// Spotライト方向を設定する。
+		/// </summary>
+		/// <param name="direction">方向ベクトル</param>
 		void SetSpotLightDirection(const Vector3& direction);
+
+		/// <summary>
+		/// SpotライトIntensityを設定する。
+		/// </summary>
+		/// <param name="intensity">intensity</param>
 		void SetSpotLightIntensity(float intensity);
+
+		/// <summary>
+		/// Spotライト距離計算を設定する。
+		/// </summary>
+		/// <param name="distance">distance</param>
 		void SetSpotLightDistance(float distance);
+
+		/// <summary>
+		/// SpotライトDecayを設定する。
+		/// </summary>
+		/// <param name="decay">decay</param>
 		void SetSpotLightDecay(float decay);
+
+		/// <summary>
+		/// SpotライトAngleDegを設定する。
+		/// </summary>
+		/// <param name="angleDeg">angleDeg</param>
 		void SetSpotLightAngleDeg(float angleDeg);
 
 
+		/// <summary>
+		/// モデルを取得する。
+		/// </summary>
+		/// <returns>取得したモデル。</returns>
 		inline Model* GetModel() const { return model_; }
+
+		/// <summary>
+		/// Environmentテクスチャインデックスを設定する。
+		/// </summary>
+		/// <param name="index">インデックス</param>
 		void SetEnvironmentTextureIndex(uint32_t index) { this->environmentTextureIndex_ = index; }
+
+		/// <summary>
+		/// EnvironmentCoefficientを設定する。
+		/// </summary>
+		/// <param name="coefficient">coefficient</param>
 		void SetEnvironmentCoefficient(float coefficient);
+
+		/// <summary>
+		/// 有効化Lightingを設定する。
+		/// </summary>
+		/// <param name="enable">有効化フラグ</param>
 		void SetEnableLighting(bool enable);
+
+		/// <summary>
+		/// 選択Lightingsを設定する。
+		/// </summary>
+		/// <param name="v">設定値</param>
 		void SetSelectLightings(int32_t v);
+
+		/// <summary>
+		/// 選択Lightingsを取得する。
+		/// </summary>
+		/// <returns>取得した選択Lightings。</returns>
 		int32_t GetSelectLightings() const;
+
+		/// <summary>
+		/// Glitchパラメータを設定する。
+		/// </summary>
+		/// <param name="time">時間（秒）</param>
+		/// <param name="intensity">intensity</param>
 		void SetGlitchParams(float time, float intensity);
+
+		/// <summary>
+		/// Shininessを設定する。
+		/// </summary>
+		/// <param name="shininess">shininess</param>
 		void SetShininess(float shininess);
+
+		/// <summary>
+		/// FresnelF0を設定する。
+		/// </summary>
+		/// <param name="fresnelF0">fresnelF0</param>
 		void SetFresnelF0(float fresnelF0);
 
 		// インスタンス固有マテリアルカラー設定
 		void SetColor(const Vector4& color);
+
+		/// <summary>
+		/// 色を取得する。
+		/// </summary>
+		/// <returns>取得した色。</returns>
 		Vector4 GetColor() const;
 
 		// メッシュコリジョン判定
 		bool CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult = nullptr) const;
+
+		/// <summary>
+		/// 衝突WithOBBの判定を行う。
+		/// </summary>
+		/// <param name="obb">obb</param>
+		/// <param name="outResult">outResult</param>
+		/// <param name="outTestedTriangles">outTestedTriangles</param>
+		/// <param name="outHitTriangles">outヒットTriangles</param>
+		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult = nullptr, std::vector<Triangle>* outTestedTriangles = nullptr, std::vector<Triangle>* outHitTriangles = nullptr) const;
+
+		/// <summary>
+		/// Downのレイキャストを行う。
+		/// </summary>
+		/// <param name="x">x</param>
+		/// <param name="z">z</param>
+		/// <param name="startY">startY</param>
+		/// <param name="outGroundY">outGroundY</param>
+		/// <param name="outNormal">outNormal</param>
+		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool RaycastDown(float x, float z, float startY, float* outGroundY, Vector3* outNormal = nullptr) const;
+
+		/// <summary>
+		/// メッシュColliderを保持しているかを判定する。
+		/// </summary>
+		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool HasMeshCollider() const { return hasMeshCollider_; }
+
+		/// <summary>
+		/// メッシュTriangle個数を取得する。
+		/// </summary>
+		/// <returns>取得したメッシュTriangle個数。</returns>
 		size_t GetMeshTriangleCount() const { EnsureTriangles(); return triangles_.size(); }
+
+		/// <summary>
+		/// 衝突有効状態を設定する。
+		/// </summary>
+		/// <param name="enable">有効化フラグ</param>
 		void SetCollisionEnabled(bool enable) { isCollisionEnabled_ = enable; }
+
+		/// <summary>
+		/// 衝突有効状態かどうかを判定する。
+		/// </summary>
+		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool IsCollisionEnabled() const { return isCollisionEnabled_; }
+
+		/// <summary>
+		/// 名前を設定する。
+		/// </summary>
+		/// <param name="name">名前</param>
 		void SetName(const std::string& name) { name_ = name; }
+
+		/// <summary>
+		/// 名前を取得する。
+		/// </summary>
+		/// <returns>取得した名前。</returns>
 		const std::string& GetName() const { return name_; }
+
+		/// <summary>
+		/// BackgroundMountainを設定する。
+		/// </summary>
+		/// <param name="enable">有効化フラグ</param>
 		void SetBackgroundMountain(bool enable) { isBackgroundMountain_ = enable; }
+
+		/// <summary>
+		/// BackgroundMountainかどうかを判定する。
+		/// </summary>
+		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool IsBackgroundMountain() const { return isBackgroundMountain_; }
 
 		// バウンディング球の取得（カリング用）
@@ -264,6 +562,10 @@ namespace KHEngine
 		bool isCollisionEnabled_ = true;
 		std::string name_;
 		bool isBackgroundMountain_ = false;
+
+		/// <summary>
+		/// Trianglesの保証を行う。
+		/// </summary>
 		void EnsureTriangles() const;
 	};
 

@@ -73,7 +73,14 @@ class GPUParticleSystem {
 public:
     static const uint32_t kMaxParticles = 10240;
 
+    /// <summary>
+    /// GPUParticleSystemのコンストラクタ。
+    /// </summary>
     GPUParticleSystem() = default;
+
+    /// <summary>
+    /// GPUParticleSystemのデストラクタ。
+    /// </summary>
     ~GPUParticleSystem();
 
     /// <summary>
@@ -119,9 +126,24 @@ public:
     uint32_t GetParticleSRVIndex() const { return particleSRVIndex_; }
 
 private:
+    /// <summary>
+    /// Buffersの生成を行う。
+    /// </summary>
     void CreateBuffers();
+
+    /// <summary>
+    /// 計算Pipelinesの生成を行う。
+    /// </summary>
     void CreateComputePipelines();
+
+    /// <summary>
+    /// GraphicsPipelinesの生成を行う。
+    /// </summary>
     void CreateGraphicsPipelines();
+
+    /// <summary>
+    /// Dispatch初期化処理を行う。
+    /// </summary>
     void DispatchInitialize();
 
 private:

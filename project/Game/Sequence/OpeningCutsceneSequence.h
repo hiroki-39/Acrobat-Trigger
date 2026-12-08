@@ -74,9 +74,28 @@ public:
 	/// </summary>
 	void ForceComplete(float& terrainMaterializeProgress);
 
+	/// <summary>
+	/// タイマーを取得する。
+	/// </summary>
+	/// <returns>取得したタイマー。</returns>
 	float GetTimer() const { return cutsceneTimer_; }
+
+	/// <summary>
+	/// 継続時間を取得する。
+	/// </summary>
+	/// <returns>取得した継続時間。</returns>
 	float GetDuration() const { return kCutsceneDuration; }
+
+	/// <summary>
+	/// プレイヤーReconstruct透明度を取得する。
+	/// </summary>
+	/// <returns>取得したプレイヤーReconstruct透明度。</returns>
 	float GetPlayerReconstructAlpha() const { return playerReconstructAlpha_; }
+
+	/// <summary>
+	/// スラスターReadyかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsThrusterReady() const { return cutsceneTimer_ >= 3.05f; }
 
 private:

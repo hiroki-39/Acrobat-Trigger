@@ -97,22 +97,92 @@ public:
 	/// </summary>
 	void DrawUI(bool isGameOverPhase, KHEngine::SceneManager* sceneManager);
 
+	/// <summary>
+	/// RetryDematerializingかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsRetryDematerializing() const { return gameOverStep_ == Step::kRetryDematerialize; }
+
+	/// <summary>
+	/// タイマーを取得する。
+	/// </summary>
+	/// <returns>取得したタイマー。</returns>
 	float GetTimer() const { return gameOverTimer_; }
+
+	/// <summary>
+	/// Retry開始レールを設定する。
+	/// </summary>
+	/// <param name="progress">progress</param>
+	/// <param name="index">インデックス</param>
 	void SetRetryStartRail(float progress, int index) { retryStartProgress_ = progress; retryStartRailIndex_ = index; }
 
 	// エディタ調整用アクセサ
 	bool IsDebugPreviewUI() const { return debugPreviewGameOverUI_; }
+
+	/// <summary>
+	/// デバッグPreviewUIを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetDebugPreviewUI(bool v) { debugPreviewGameOverUI_ = v; }
+
+	/// <summary>
+	/// バー表示状態かどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsBarVisible() const { return gameOverBarVisible_; }
+
+	/// <summary>
+	/// バー表示状態を設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetBarVisible(bool v) { gameOverBarVisible_ = v; }
+
+	/// <summary>
+	/// バーWidthを取得する。
+	/// </summary>
+	/// <returns>取得したバーWidth。</returns>
 	float GetBarWidth() const { return gameOverBarWidth_; }
+
+	/// <summary>
+	/// バーWidthを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetBarWidth(float v) { gameOverBarWidth_ = v; }
+
+	/// <summary>
+	/// バーThicknessを取得する。
+	/// </summary>
+	/// <returns>取得したバーThickness。</returns>
 	float GetBarThickness() const { return gameOverBarThickness_; }
+
+	/// <summary>
+	/// バーThicknessを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetBarThickness(float v) { gameOverBarThickness_ = v; }
+
+	/// <summary>
+	/// バーオフセットYを取得する。
+	/// </summary>
+	/// <returns>取得したバーオフセットY。</returns>
 	float GetBarOffsetY() const { return gameOverBarOffsetY_; }
+
+	/// <summary>
+	/// バーオフセットYを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetBarOffsetY(float v) { gameOverBarOffsetY_ = v; }
+
+	/// <summary>
+	/// バー色を取得する。
+	/// </summary>
+	/// <returns>取得したバー色。</returns>
 	const KHEngine::Vector4& GetBarColor() const { return gameOverBarColor_; }
+
+	/// <summary>
+	/// バー色を設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetBarColor(const KHEngine::Vector4& v) { gameOverBarColor_ = v; }
 
 private:

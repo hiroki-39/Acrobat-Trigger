@@ -35,31 +35,123 @@ public:
 
     class IPhaseState {
     public:
+        /// <summary>
+        /// IPhaseStateのデストラクタ。
+        /// </summary>
         virtual ~IPhaseState() = default;
+
+        /// <summary>
+        /// 毎フレームの更新処理を行う。
+        /// </summary>
+        /// <param name="seq">seq</param>
+        /// <param name="dt">フレーム経過時間（秒）</param>
+        /// <param name="boss">ボスインスタンス</param>
+        /// <param name="player">プレイヤーインスタンス</param>
+        /// <param name="inOutGameSpeed">inOutゲーム速度</param>
         virtual void Update(BossFinisherSequence& seq, float dt, ArmoredTrainBoss* boss, Player* player, float& inOutGameSpeed) = 0;
+
+        /// <summary>
+        /// 3Dの描画を行う。
+        /// </summary>
         virtual void Draw3D(BossFinisherSequence&) {}
+
+        /// <summary>
+        /// UI要素の描画処理を行う。
+        /// </summary>
         virtual void DrawUI(BossFinisherSequence&, const UIDrawContext&) {}
+
+        /// <summary>
+        /// フェーズを取得する。
+        /// </summary>
+        /// <returns>取得したフェーズ。</returns>
         virtual Phase GetPhase() const = 0;
     };
 
+    /// <summary>
+    /// BossFinisherSequenceのコンストラクタ。
+    /// </summary>
     BossFinisherSequence();
+
+    /// <summary>
+    /// BossFinisherSequenceのデストラクタ。
+    /// </summary>
     ~BossFinisherSequence();
 
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
+    /// <param name="object3dCommon">Object3dCommonインスタンス</param>
+    /// <param name="camera">使用するカメラ</param>
+    /// <param name="railCam">railCam</param>
+    /// <param name="skyboxTexIndex">skyboxTexインデックス</param>
     void Initialize(KHEngine::Object3dCommon* object3dCommon, KHEngine::Camera* camera, RailCameraController* railCam, uint32_t skyboxTexIndex);
+
+    /// <summary>
+    /// 地形Objectsを設定する。
+    /// </summary>
+    /// <param name="terrainObjects">terrainObjects</param>
     void SetTerrainObjects(const std::vector<std::unique_ptr<KHEngine::Object3d>>* terrainObjects) { terrainObjects_ = terrainObjects; }
     void SetOnVoxelHit(std::function<void(const KHEngine::Vector3&, int, float, float)> cb) { onVoxelHit_ = std::move(cb); }
     void SetOnClearCombatVfx(std::function<void()> cb) { onClearCombatVfx_ = std::move(cb); }
+
+    /// <summary>
+    /// Sequenceの開始を行う。
+    /// </summary>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="player">プレイヤーインスタンス</param>
     void StartSequence(ArmoredTrainBoss* boss, Player* player);
+
+    /// <summary>
+    /// 状態を初期状態へリセットする。
+    /// </summary>
+    /// <param name="player">プレイヤーインスタンス</param>
     void Reset(Player* player = nullptr);
+
+    /// <summary>
+    /// 毎フレームの更新処理を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="player">プレイヤーインスタンス</param>
+    /// <param name="inOutGameSpeed">inOutゲーム速度</param>
     void Update(float dt, ArmoredTrainBoss* boss, Player* player, float& inOutGameSpeed);
+
+    /// <summary>
+    /// 3Dの描画を行う。
+    /// </summary>
     void Draw3D();
+
+    /// <summary>
+    /// UI要素の描画処理を行う。
+    /// </summary>
     void DrawUI();
+
+    /// <summary>
+    /// ImGuiデバッグの描画を行う。
+    /// </summary>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="player">プレイヤーインスタンス</param>
     void DrawImGuiDebug(ArmoredTrainBoss* boss, Player* player);
 
+    /// <summary>
+    /// 有効状態かどうかを判定する。
+    /// </summary>
+    /// <param name="p">p</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsActive() const { Phase p = GetCurrentPhase(); return p != Phase::kInactive && p != Phase::kCompleted; }
     bool IsCompleted() const { return GetCurrentPhase() == Phase::kCompleted; }
+
+    /// <summary>
+    /// RedメモリAbsorbedかどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsRedMemoryAbsorbed() const { return isRedMemoryAbsorbed_; }
     bool HasFiredMissiles() const { return GetCurrentPhase() >= Phase::kPhase3FinisherFire; }
+
+    /// <summary>
+    /// Movieフェーズかどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsMoviePhase() const {
         Phase p = GetCurrentPhase();
         return p == Phase::kPhase3FinisherFire ||
@@ -67,6 +159,11 @@ public:
                p == Phase::kPhase5MissionAccomplished ||
                p == Phase::kCompleted;
     }
+
+    /// <summary>
+    /// 現在フェーズを取得する。
+    /// </summary>
+    /// <returns>取得した現在フェーズ。</returns>
     Phase GetCurrentPhase() const { return phaseState_ ? phaseState_->GetPhase() : Phase::kInactive; }
 
     // 強制的にフェーズをジャンプ（デバッグ用）
@@ -75,20 +172,99 @@ public:
 private:
     // 各フェーズの個別更新処理
     void UpdatePhase1Transition(float dt, ArmoredTrainBoss* boss, Player* player);
+
+    /// <summary>
+    /// フェーズ2Autoロックイベント処理の更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="player">プレイヤーインスタンス</param>
     void UpdatePhase2AutoLockOn(float dt, ArmoredTrainBoss* boss, Player* player);
+
+    /// <summary>
+    /// フェーズ3フィニッシャー発射の更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="player">プレイヤーインスタンス</param>
+    /// <param name="inOutGameSpeed">inOutゲーム速度</param>
     void UpdatePhase3FinisherFire(float dt, ArmoredTrainBoss* boss, Player* player, float& inOutGameSpeed);
+
+    /// <summary>
+    /// フェーズ4データCollapseの更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="player">プレイヤーインスタンス</param>
     void UpdatePhase4DataCollapse(float dt, ArmoredTrainBoss* boss, Player* player);
+
+    /// <summary>
+    /// フェーズ5MissionAccomplishedの更新を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
+    /// <param name="boss">ボスインスタンス</param>
+    /// <param name="player">プレイヤーインスタンス</param>
     void UpdatePhase5MissionAccomplished(float dt, ArmoredTrainBoss* boss, Player* player);
 
     // ヘルパー
     void DrawCollapseAndTrailParticles3D();
+
+    /// <summary>
+    /// LetterboxUIの描画を行う。
+    /// </summary>
+    /// <param name="uiCtx">uiCtx</param>
+    /// <param name="barProgress">bar進捗</param>
     void DrawLetterboxUI(const UIDrawContext& uiCtx, float barProgress) const;
+
+    /// <summary>
+    /// チャージバーUIの描画を行う。
+    /// </summary>
+    /// <param name="uiCtx">uiCtx</param>
     void DrawChargeBarUI(const UIDrawContext& uiCtx) const;
+
+    /// <summary>
+    /// ロックイベント処理レティクルUIの描画を行う。
+    /// </summary>
+    /// <param name="uiCtx">uiCtx</param>
     void DrawLockOnReticleUI(const UIDrawContext& uiCtx) const;
+
+    /// <summary>
+    /// SetupCores処理を行う。
+    /// </summary>
+    /// <param name="boss">ボスインスタンス</param>
     void SetupCores(ArmoredTrainBoss* boss);
+
+    /// <summary>
+    /// ExecutionMissilesの発射を行う。
+    /// </summary>
+    /// <param name="player">プレイヤーインスタンス</param>
     void FireExecutionMissiles(Player* player);
+
+    /// <summary>
+    /// CollapseShardsの生成を行う。
+    /// </summary>
+    /// <param name="boss">ボスインスタンス</param>
     void SpawnCollapseShards(ArmoredTrainBoss* boss);
+
+    /// <summary>
+    /// ワールドPointクリアOf地形かどうかを判定する。
+    /// </summary>
+    /// <param name="worldPos">world位置</param>
+    /// <param name="radius">半径</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsWorldPointClearOfTerrain(const KHEngine::Vector3& worldPos, float radius) const;
+
+    /// <summary>
+    /// ResolveSafeカメラローカル位置処理を行う。
+    /// </summary>
+    /// <param name="desiredLocal">desiredローカル</param>
+    /// <param name="anchorOrigin">anchorOrigin</param>
+    /// <param name="pRight">p右</param>
+    /// <param name="pUp">p上方ベクトル</param>
+    /// <param name="pFwd">pFwd</param>
+    /// <param name="bossHeadLocal">bossHeadローカル</param>
+    /// <param name="bossFwd">bossFwd</param>
+    /// <returns>処理結果の戻り値。</returns>
     KHEngine::Vector3 ResolveSafeCameraLocalPos(const KHEngine::Vector3& desiredLocal, const KHEngine::Vector3& anchorOrigin, const KHEngine::Vector3& pRight, const KHEngine::Vector3& pUp, const KHEngine::Vector3& pFwd, const KHEngine::Vector3& bossHeadLocal, const KHEngine::Vector3& bossFwd) const;
 
 private:
@@ -99,6 +275,11 @@ private:
     class Phase4DataCollapseState;
     class Phase5MissionAccomplishedState;
     class CompletedPhaseState;
+
+    /// <summary>
+    /// フェーズ状態の変更を行う。
+    /// </summary>
+    /// <param name="nextState">next状態</param>
     void ChangePhaseState(std::unique_ptr<IPhaseState> nextState);
     std::unique_ptr<IPhaseState> phaseState_;
 

@@ -30,7 +30,16 @@ public:
 	/// </summary>
 	void DrawUI();
 
+	/// <summary>
+	/// 一時停止状態かどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsPaused() const { return isPaused_; }
+
+	/// <summary>
+	/// 一時停止状態を設定する。
+	/// </summary>
+	/// <param name="paused">paused</param>
 	void SetPaused(bool paused) { isPaused_ = paused; }
 
 private:

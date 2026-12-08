@@ -71,7 +71,14 @@ struct CollisionContext {
 /// </summary>
 class CollisionManager {
 public:
+    /// <summary>
+    /// CollisionManagerのコンストラクタ。
+    /// </summary>
     CollisionManager() = default;
+
+    /// <summary>
+    /// CollisionManagerのデストラクタ。
+    /// </summary>
     ~CollisionManager() = default;
 
     /// <summary>

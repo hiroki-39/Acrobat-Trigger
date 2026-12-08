@@ -34,6 +34,9 @@ struct LockOnTargetHUD {
 /// </summary>
 class IWeapon {
 public:
+    /// <summary>
+    /// IWeaponのデストラクタ。
+    /// </summary>
     virtual ~IWeapon() = default;
 
     /// <summary>
@@ -98,6 +101,10 @@ public:
     void SetVfxSystem(CyberVfxSystem* vfxSystem) { vfxSystem_ = vfxSystem; }
 
 protected:
+    /// <summary>
+    /// VFXSystemを取得する。
+    /// </summary>
+    /// <returns>取得したVFXSystem。</returns>
     CyberVfxSystem* GetVfxSystem() const { return vfxSystem_; }
 
 private:
@@ -109,7 +116,16 @@ private:
 /// </summary>
 class IAmmoWeapon : public IWeapon {
 public:
+    /// <summary>
+    /// Ammoを取得する。
+    /// </summary>
+    /// <returns>取得したAmmo。</returns>
     virtual int GetAmmo() const = 0;
+
+    /// <summary>
+    /// 最大Ammoを取得する。
+    /// </summary>
+    /// <returns>取得した最大Ammo。</returns>
     virtual int GetMaxAmmo() const = 0;
 };
 
@@ -118,5 +134,9 @@ public:
 /// </summary>
 class ILockOnWeapon : public IAmmoWeapon {
 public:
+    /// <summary>
+    /// ロックイベント処理Targetsを取得する。
+    /// </summary>
+    /// <returns>取得したロックイベント処理Targets。</returns>
     virtual std::vector<LockOnTargetHUD> GetLockOnTargets() const = 0;
 };
