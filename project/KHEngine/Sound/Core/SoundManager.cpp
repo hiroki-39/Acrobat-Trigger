@@ -143,25 +143,20 @@ SoundManager::SoundData SoundManager::SoundLoadWave(const char* filename)
 		assert(0);
 	}
 
-	//Dataチャンクのデータ部(波形データ)の読み込み
-	char* pBuffer = new char[data.size];
-	file.read(pBuffer, data.size);
+	//Dataチャンクのデータ部(波形データ)の読み込み（std::vector で安全に管理し new[] を使わない）
+	SoundData soundData = {};
+	soundData.wfex = format.fmt;
+	soundData.buffer.resize(data.size);
+	if (data.size > 0)
+	{
+		file.read(reinterpret_cast<char*>(soundData.buffer.data()), data.size);
+	}
 
 	/*---　3. ファイルを閉じる ---*/
 	//Waveファイルを閉じる
 	file.close();
 
 	/*--- 4. 読み込んだ音声データをreturnする ---*/
-	//returnするための音声データ
-	SoundData soundData = {};
-
-	//波形フォーマット
-	soundData.wfex = format.fmt;
-	////波形データ
-	//soundData.pBuffer = reinterpret_cast<BYTE*>(pBuffer);
-	////波形データのサイズ
-	//soundData.buffersize = data.size;
-
 	return soundData;
 }
 

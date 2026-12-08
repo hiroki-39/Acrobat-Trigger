@@ -12,6 +12,19 @@
 
 class ParticleManager {
 public:
+  // Passkey Idiom（クラス内部からの std::make_unique のみ許可する鍵クラス）
+  class ConstructorKey {
+  private:
+    ConstructorKey() = default;
+    friend class ParticleManager;
+  };
+
+  explicit ParticleManager(ConstructorKey) {}
+  ~ParticleManager() = default;
+
+  ParticleManager(const ParticleManager&) = delete;
+  ParticleManager& operator=(const ParticleManager&) = delete;
+
   static ParticleManager *GetInstance();
 
   // 初期化関連
@@ -42,9 +55,6 @@ public:
   }
 
 private:
-  ParticleManager() = default;
-  ~ParticleManager() = default;
-
   struct ParticleVertex {
     Vector4 position;
     Vector2 texcoord;
@@ -68,5 +78,5 @@ private:
   std::map<std::string, ParticleAsset> assets_;
   std::vector<std::unique_ptr<ParticleEmitter>> emitters_;
 
-  static ParticleManager *instance_;
+  static std::unique_ptr<ParticleManager> instance_;
 };

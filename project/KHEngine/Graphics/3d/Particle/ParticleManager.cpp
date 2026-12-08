@@ -3,19 +3,19 @@
 #include "KHEngine/Graphics/3d/Primitive/Cylinder.h"
 #include <cassert>
 
-ParticleManager* ParticleManager::instance_ = nullptr;
+std::unique_ptr<ParticleManager> ParticleManager::instance_ = nullptr;
 
 ParticleManager* ParticleManager::GetInstance()
 {
     if (instance_ == nullptr)
     {
-        instance_ = new ParticleManager();
+        instance_ = std::make_unique<ParticleManager>(ConstructorKey());
         instance_->RegisterQuad("quad", "circle2.png");
         instance_->RegisterRing("ring", "gradationLine.png", 32, 0.5f, 1.0f);
         instance_->RegisterRing("hexRing", "gradationLine.png", 6, 0.88f, 1.0f);
         instance_->RegisterCylinder("Cylinder", "resources/sprites/gradationLine.png");
     }
-    return instance_;
+    return instance_.get();
 }
 
 void ParticleManager::RegisterQuad(const std::string& name, const std::string& textureFilePath)
