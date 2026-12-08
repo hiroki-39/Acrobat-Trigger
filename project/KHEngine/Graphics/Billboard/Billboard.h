@@ -5,9 +5,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 常にカメラ方向を向くビルボード矩形の描画を行うクラス。
-/// </summary>
 class Billboard
 {
 public:

@@ -172,9 +172,6 @@ void WeaponPurgeVfx::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 	TextureManager::GetInstance()->LoadTexture("line_glow.png");
 
 	struct VertexData { Vector4 position; Vector2 texcoord; Vector3 normal; };
-	/// <summary>
-	/// 武器パージVFX描画用のマテリアル定数バッファ構造体。
-	/// </summary>
 	struct MatCB {
 		Vector4 color;
 		int32_t selectLightings;

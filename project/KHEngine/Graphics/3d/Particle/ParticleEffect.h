@@ -17,9 +17,6 @@ namespace KHEngine {
  */
 class ParticleEffect {
 public:
-    /// <summary>
-    /// パーティクルエフェクトを構成する1エミッターノード設定構造体。
-    /// </summary>
     struct Node {
         char name[64] = "Node";
         ParticleRenderer renderer;

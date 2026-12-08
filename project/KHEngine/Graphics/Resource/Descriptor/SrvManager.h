@@ -8,9 +8,6 @@ namespace KHEngine {
 
 class DirectXCommon;
 
-/// <summary>
-/// SRV用デスクリプタヒープの確保・解放・インデックス管理を行うシングルトンクラス。
-/// </summary>
 class SrvManager
 {
 public:// メンバ関数

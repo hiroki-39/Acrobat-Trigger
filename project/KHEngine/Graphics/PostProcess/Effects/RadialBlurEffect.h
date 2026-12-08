@@ -5,9 +5,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 画面中心から放射状のブラーを掛けるポストプロセスエフェクト。
-/// </summary>
 class RadialBlurEffect : public IPostProcess {
 public:
     RadialBlurEffect(PostProcessData* data) : IPostProcess("RadialBlur"), data_(data) {}

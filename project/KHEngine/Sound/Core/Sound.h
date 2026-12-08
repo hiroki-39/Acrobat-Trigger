@@ -6,9 +6,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 単一の音声リソース再生を扱うサウンドハンドルクラス。
-/// </summary>
 class Sound
 {
 public:

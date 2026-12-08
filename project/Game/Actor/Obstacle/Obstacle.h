@@ -5,9 +5,6 @@
 #include "KHEngine/Scene/LevelLoader.h"
 #include "KHEngine/Math/CollisionMath.h"
 
-/// <summary>
-/// ステージ上の障害物オブジェクトの描画およびメッシュ当たり判定を管理するクラス。
-/// </summary>
 class Obstacle {
 public:
     void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& pos, const KHEngine::Vector3& scale, const KHEngine::Vector3& rotation, const std::string& fileName, uint32_t skyboxTexIndex, const KHEngine::LevelCollider& colliderInfo, bool isDestructible = true);

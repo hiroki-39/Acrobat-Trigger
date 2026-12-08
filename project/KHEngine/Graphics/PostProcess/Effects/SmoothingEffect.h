@@ -5,9 +5,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 平均化フィルタによるスムージングを行うポストプロセスエフェクト。
-/// </summary>
 class SmoothingEffect : public IPostProcess {
 public:
     SmoothingEffect(PostProcessData* data) : IPostProcess("Smoothing"), data_(data) {}

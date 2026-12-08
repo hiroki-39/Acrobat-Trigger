@@ -27,9 +27,6 @@ public:
         kLineGlow
     };
 
-    /// <summary>
-    /// サイバーVFXのビルボード粒子1個分の状態構造体。
-    /// </summary>
     struct BillboardParticle {
         bool active = false;
         TexKind texKind = TexKind::kStarBlink;
@@ -51,9 +48,6 @@ public:
         bool rapidShrink = false;
     };
 
-    /// <summary>
-    /// サイバーVFXの3Dボクセル粒子1個分の状態構造体。
-    /// </summary>
     struct VoxelParticle {
         bool active = false;
         std::unique_ptr<KHEngine::Object3d> obj = nullptr;
@@ -95,9 +89,6 @@ public:
     static KHEngine::Vector4 EvaluateThreeStageColor(float ratio, float alphaScale = 1.0f);
 
 private:
-    /// <summary>
-    /// サイバーVFXメッシュ描画用の頂点データ構造体。
-    /// </summary>
     struct VertexData {
         KHEngine::Vector4 position;
         KHEngine::Vector2 texcoord;

@@ -3,9 +3,6 @@
 #include "KHEngine/Math/Vector3.h"
 #include <vector>
 
-/// <summary>
-/// Catmull-Romスプライン曲線によるレール経路の補間・接線計算・狭路区間を管理するクラス。
-/// </summary>
 class Rail {
 public:
     Rail();

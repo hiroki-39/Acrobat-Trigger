@@ -5,9 +5,6 @@
 #include "GameOverScene.h"
 #include "GameClearScene.h"
 
-/// <summary>
-/// シーン名から対応するゲームシーンのインスタンスを生成するファクトリクラス。
-/// </summary>
 class GameSceneFactory : public KHEngine::AbstractSceneFactory
 {
 public:

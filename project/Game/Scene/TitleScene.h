@@ -13,9 +13,6 @@
 #include "KHEngine/Math/Vector3.h"
 #include "KHEngine/Math/Vector4.h"
 
-/// <summary>
-/// タイトル画面の背景演出・メニュー操作・本編への遷移を管理するシーンクラス。
-/// </summary>
 class TitleScene : public KHEngine::BaseScene
 {
 public:

@@ -11,16 +11,10 @@ namespace KHEngine {
 
 
 
-/// <summary>
-/// キューブマップを用いたスカイボックス背景の描画を管理するクラス。
-/// </summary>
 class Skybox
 {
 public:// 構造体
 
-	/// <summary>
-	/// スカイボックス用のWVP・ワールド行列定数バッファ構造体。
-	/// </summary>
 	struct TransformationMatrix
 	{
 		Matrix4x4 WVP;
@@ -30,9 +24,6 @@ public:// 構造体
 		float padding[3] = { 0.0f, 0.0f, 0.0f };
 	};
 
-	/// <summary>
-	/// スカイボックス立方体メッシュ用の頂点データ構造体。
-	/// </summary>
 	struct SkyboxVertexData
 	{
 		Vector4 position;

@@ -44,9 +44,6 @@ struct PostProcessData {
 	float padding2[3];
 };
 
-/// <summary>
-/// ポストプロセスエフェクトの共通インターフェースクラス。
-/// </summary>
 class IPostProcess {
 public:
   explicit IPostProcess(std::string name = "None") : name_(std::move(name)) {}

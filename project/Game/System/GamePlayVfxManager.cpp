@@ -55,9 +55,6 @@ void GamePlayVfxManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvMana
 	TextureManager::GetInstance()->LoadTexture("line_glow.png");
 	{
 		struct PrismVertex { Vector4 position; Vector2 texcoord; Vector3 normal; };
-		/// <summary>
-		/// プリズム粒子描画用のマテリアル定数バッファ構造体。
-		/// </summary>
 		struct PrismMatCB {
 			Vector4 color;
 			int32_t selectLightings;

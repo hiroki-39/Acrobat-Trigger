@@ -14,9 +14,6 @@ class Enemy;
 class ArmoredTrainBoss;
 namespace KHEngine { class ParticleEmitter; }
 
-/// <summary>
-/// プレイヤー自機の移動・照準・武器切替・被弾・演出を統括管理するクラス。
-/// </summary>
 class Player {
     friend class PlayerSettings;
     friend class PlayerVisualController;
@@ -713,9 +710,6 @@ private:
     int powerUpLevel_ = 0;                 // 強化段階 (0: 通常, 1: ダブルショット, 2: ロックオン8 & 高速化)
     std::array<std::unique_ptr<KHEngine::Object3d>, kMaxMissiles> mountedMissiles_;
     std::array<std::unique_ptr<KHEngine::Object3d>, kMaxMissiles> lockOnReticles_;
-    /// <summary>
-    /// マルチロックオン対象（通常敵またはボス部位）を識別・保持する構造体。
-    /// </summary>
     struct LockOnTarget {
         Enemy* enemy = nullptr;
         ArmoredTrainBoss* boss = nullptr;

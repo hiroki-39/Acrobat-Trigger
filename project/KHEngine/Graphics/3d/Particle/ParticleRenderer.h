@@ -10,9 +10,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// CPUパーティクルのインスタンシング描画用パイプラインとコマンド発行を行うクラス。
-/// </summary>
 class ParticleRenderer
 {
 public:

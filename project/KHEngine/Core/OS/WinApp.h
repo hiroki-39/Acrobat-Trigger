@@ -15,9 +15,6 @@ namespace KHEngine {
 
 
 
-/// <summary>
-/// Win32ウィンドウの生成・メッセージ処理・フルスクリーン切替を管理するクラス。
-/// </summary>
 class WinApp
 {
 public:

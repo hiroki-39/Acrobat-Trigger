@@ -80,9 +80,6 @@ public:
 	bool IsThrusterReady() const { return cutsceneTimer_ >= 3.05f; }
 
 private:
-	/// <summary>
-	/// オープニング演出で自機を再構成するポリゴン破片の状態構造体。
-	/// </summary>
 	struct ReconstructShard
 	{
 		std::unique_ptr<KHEngine::Object3d> object = nullptr;

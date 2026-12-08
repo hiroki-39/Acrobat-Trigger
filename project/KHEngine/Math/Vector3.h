@@ -4,9 +4,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 3次元ベクトルと基本演算を提供する数学クラス。
-/// </summary>
 class Vector3
 {
 public:

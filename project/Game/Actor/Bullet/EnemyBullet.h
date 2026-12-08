@@ -5,9 +5,6 @@
 
 class Player;
 
-/// <summary>
-/// 敵が発射する弾の移動・寿命・描画を管理するクラス。
-/// </summary>
 class EnemyBullet : public BaseBullet {
 public:
     void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& position, const KHEngine::Vector3& velocity, bool isHoming = false, Player* targetPlayer = nullptr);

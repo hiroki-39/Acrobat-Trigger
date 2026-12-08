@@ -9,16 +9,10 @@ namespace KHEngine {
 
 class DirectXCommon;
 
-/// <summary>
-/// OBJ/MTL等の3Dモデル読み込み・メッシュデータ保持・描画を行うクラス。
-/// </summary>
 class Model
 {
 public: //構造体
 
-	/// <summary>
-	/// 3Dモデル1頂点分の座標・UV・法線データ構造体。
-	/// </summary>
 	struct VertexData
 	{
 		Vector4 position;
@@ -33,9 +27,6 @@ public: //構造体
 		}
 	};
 
-	/// <summary>
-	/// シェーダへ転送するマテリアル定数バッファ構造体。
-	/// </summary>
 	struct Material
 	{
 		Vector4 color;
@@ -49,9 +40,6 @@ public: //構造体
 		Vector3 specularColor;
 	};
 
-	/// <summary>
-	/// MTLファイルから読み込んだマテリアル情報とテクスチャ管理構造体。
-	/// </summary>
 	struct MaterialData
 	{
 		std::string name;
@@ -61,9 +49,6 @@ public: //構造体
 		Material* materialData = nullptr;
 	};
 
-	/// <summary>
-	/// マテリアル単位で分割されたサブメッシュの描画範囲構造体。
-	/// </summary>
 	struct SubMesh
 	{
 		uint32_t indexCount = 0;
@@ -71,9 +56,6 @@ public: //構造体
 		uint32_t materialIndex = 0;
 	};
 
-	/// <summary>
-	/// モデル階層構造（ノードツリー）の1ノード情報構造体。
-	/// </summary>
 	struct Node
 	{
 		Matrix4x4 localMatrix;
@@ -81,9 +63,6 @@ public: //構造体
 		std::vector<Node> children;
 	};
 
-	/// <summary>
-	/// 頂点・インデックス・マテリアル・バウンディング情報を集約したモデルデータ構造体。
-	/// </summary>
 	struct ModelData
 	{
 		std::vector<VertexData> vertices;

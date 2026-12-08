@@ -4,9 +4,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 4次元ベクトル（色・同次座標など）と基本演算を提供する数学クラス。
-/// </summary>
 class Vector4
 {
 public:

@@ -56,9 +56,6 @@ public:
 		kFinished           // 撃破完了
 	};
 
-	/// <summary>
-	/// ボス戦進行の各ステップ挙動を定義するステート基底クラス。
-	/// </summary>
 	class State
 	{
 	public:

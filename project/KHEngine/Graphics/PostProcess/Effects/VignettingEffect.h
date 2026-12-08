@@ -5,9 +5,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 画面周辺部を暗くするビネット表現を行うポストプロセスエフェクト。
-/// </summary>
 class VignettingEffect : public IPostProcess {
 public:
     VignettingEffect(PostProcessData* data) : IPostProcess("Vignetting"), data_(data) {}

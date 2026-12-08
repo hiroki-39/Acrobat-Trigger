@@ -10,9 +10,6 @@
 #include "Game/Scene/GameSceneFactory.h"
 #include <memory>
 
-/// <summary>
-/// KHFrameworkを継承し、ゲーム全体の初期化・更新・終了処理を構築するアプリケーションクラス。
-/// </summary>
 class Application : public KHEngine::KHFramework
 {
 

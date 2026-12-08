@@ -13,12 +13,6 @@ namespace KHEngine {
 
 
 class Sprite;
-/// <summary>
-/// 現在シーンの実行とトランジション演出を伴うシーン切替を管理するシングルトンクラス。
-/// </summary>
-/// <summary>
-/// 現在シーンの実行とトランジション演出を伴うシーン切替を管理するシングルトンクラス。
-/// </summary>
 class SceneManager;
 
 /// <summary>
@@ -35,9 +29,6 @@ public:
 	virtual bool ShouldHoldFullBlack() const { return false; }
 };
 
-/// <summary>
-/// 現在シーンの実行とトランジション演出を伴うシーン切替を管理するシングルトンクラス。
-/// </summary>
 class SceneManager
 {
 public:

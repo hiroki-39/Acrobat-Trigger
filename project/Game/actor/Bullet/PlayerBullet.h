@@ -5,9 +5,6 @@
 
 class Enemy;
 
-/// <summary>
-/// プレイヤーが発射する通常弾・拡散弾・チャージ弾などの挙動と描画を管理するクラス。
-/// </summary>
 class PlayerBullet : public BaseBullet {
 public:
     /// <summary>

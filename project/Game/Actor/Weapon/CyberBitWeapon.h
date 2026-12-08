@@ -26,9 +26,6 @@ public:
         kReturning      // 攻撃完了後、弧を描いて自機へ帰還
     };
 
-    /// <summary>
-    /// サイバービット1機分の姿勢・飛行ステート・攻撃タイマーを保持する構造体。
-    /// </summary>
     struct BitUnit;
 
     /// <summary>
@@ -44,9 +41,6 @@ public:
         virtual bool IsAttackFlight() const { return false; }
     };
 
-    /// <summary>
-    /// サイバービットのロックオン対象情報を保持する構造体。
-    /// </summary>
     struct LockOnTarget {
         Enemy* enemy = nullptr;
         ArmoredTrainBoss* boss = nullptr;
@@ -54,9 +48,6 @@ public:
         float lockedTime = 0.0f;
     };
 
-    /// <summary>
-    /// サイバービット1機分の姿勢・飛行ステート・攻撃タイマーを保持する構造体。
-    /// </summary>
     struct BitUnit {
         std::unique_ptr<IBitFlightState> flightState;
         BitFlightState GetStateType() const { return flightState ? flightState->GetType() : BitFlightState::kIdleHover; }

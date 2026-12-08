@@ -13,9 +13,6 @@ namespace KHEngine {
 class AbstractSceneFactory;
 class SceneManager;
 
-/// <summary>
-/// エンジン各サブシステムへの参照を集約提供するサービスロケータークラス。
-/// </summary>
 class EngineServices
 {
 public:

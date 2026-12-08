@@ -4,9 +4,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// Modelクラス群で共有するDirectXCommon参照などの共通情報を管理するクラス。
-/// </summary>
 class ModelCommon
 {
 public://　メンバ関数

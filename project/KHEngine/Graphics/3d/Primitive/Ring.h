@@ -7,9 +7,6 @@ namespace KHEngine {
 
 namespace KHPrimitive {
 
-/// <summary>
-/// リングプリミティブ用の頂点データ構造体。
-/// </summary>
 struct RingVertex {
     Vector4 position;
     Vector2 texcoord;

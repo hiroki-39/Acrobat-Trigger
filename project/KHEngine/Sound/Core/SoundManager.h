@@ -12,9 +12,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// XAudio2によるWAV読み込み・BGM/SE再生・音量制御を管理するシングルトンクラス。
-/// </summary>
 class SoundManager
 {
 public:

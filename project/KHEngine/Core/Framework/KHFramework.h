@@ -19,9 +19,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// ウィンドウ・DirectX・入力・音声・シーン管理のメインループを統括するエンジン基底クラス。
-/// </summary>
 class KHFramework
 {
 public:

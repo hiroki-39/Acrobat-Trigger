@@ -4,9 +4,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 高精度タイマーによるデルタタイム計測およびフレームレート制御を行うクラス。
-/// </summary>
 class Timer
 {
 public://メンバ関数

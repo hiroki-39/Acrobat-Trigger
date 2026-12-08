@@ -56,9 +56,6 @@ public:
 	void Draw();
 
 private:
-	/// <summary>
-	/// スラスターVFX描画用の頂点データ構造体。
-	/// </summary>
 	struct VertexData
 	{
 		KHEngine::Vector4 position;
@@ -66,9 +63,6 @@ private:
 		KHEngine::Vector3 normal;
 	};
 
-	/// <summary>
-	/// スラスター軌跡を構成する1制御点データ構造体。
-	/// </summary>
 	struct TrailPoint
 	{
 		KHEngine::Vector3 position;
@@ -76,9 +70,6 @@ private:
 		float maxLife = 0.25f;
 	};
 
-	/// <summary>
-	/// スラスターから放出されるデジタルスパーク粒子の状態構造体。
-	/// </summary>
 	struct DigitalSpark
 	{
 		KHEngine::Vector3 position;
@@ -90,9 +81,6 @@ private:
 		float maxLife = 0.25f;
 	};
 
-	/// <summary>
-	/// ブースト時に展開されるハニカムリング演出の状態構造体。
-	/// </summary>
 	struct HoneycombRing
 	{
 		KHEngine::Vector3 position;

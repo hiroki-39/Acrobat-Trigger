@@ -5,9 +5,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// ランダムノイズ・グリッチ表現を行うポストプロセスエフェクト。
-/// </summary>
 class RandomEffect : public IPostProcess {
 public:
     RandomEffect(PostProcessData* data) : IPostProcess("Random(Glitch)"), data_(data) {}

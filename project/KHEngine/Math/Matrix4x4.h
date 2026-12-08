@@ -5,9 +5,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// 4x4行列の演算および座標変換行列の生成を提供する数学クラス。
-/// </summary>
 class Matrix4x4
 {
 public:

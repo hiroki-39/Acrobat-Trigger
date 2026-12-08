@@ -100,9 +100,6 @@ struct ParticleEmitterParameter
 struct AccelerationField
 {
     Vector3 acceleration;
-    /// <summary>
-    /// パーティクル発生領域・力場範囲をAABBで表現する構造体。
-    /// </summary>
     struct Area {
         Vector3 min;
         Vector3 max;

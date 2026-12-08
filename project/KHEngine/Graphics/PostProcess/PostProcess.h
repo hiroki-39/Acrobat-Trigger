@@ -7,9 +7,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// オフスクリーン描画結果に対するポストプロセス適用とパラメータ管理を行うクラス。
-/// </summary>
 class PostProcess
 {
 public:

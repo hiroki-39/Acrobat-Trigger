@@ -116,9 +116,6 @@ public:
 	void SetBarColor(const KHEngine::Vector4& v) { gameOverBarColor_ = v; }
 
 private:
-	/// <summary>
-	/// ゲームオーバー演出で飛散するポリゴン破片1個分の状態構造体。
-	/// </summary>
 	struct GameOverShard
 	{
 		std::unique_ptr<KHEngine::Object3d> object;

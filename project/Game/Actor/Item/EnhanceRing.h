@@ -12,9 +12,6 @@ enum class RingType {
     kHeal
 };
 
-/// <summary>
-/// 通過することでプレイヤーの強化や回復を行うエンハンスリングを管理するクラス。
-/// </summary>
 class EnhanceRing {
 public:
     void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& pos, const KHEngine::Vector3& scale, const KHEngine::Vector3& rotation, const std::string& fileName, RingType type, uint32_t skyboxTexIndex, const KHEngine::LevelCollider& colliderInfo);

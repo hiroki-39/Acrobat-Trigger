@@ -9,9 +9,6 @@ namespace KHEngine
 		{
 			namespace Crash
 			{
-				/// <summary>
-				/// 未処理例外発生時にミニダンプファイルを出力するクラッシュハンドラクラス。
-				/// </summary>
 				class CrashDump
 				{
 				public:

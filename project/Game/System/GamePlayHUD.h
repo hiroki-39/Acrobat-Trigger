@@ -74,9 +74,6 @@ public:
 	void SetRingOutlineColor(const KHEngine::Vector4& color) { ringOutlineColor_ = color; }
 
 private:
-	/// <summary>
-	/// 撃破時などに画面上へ浮かび上がるスコアポップアップ1件分の状態構造体。
-	/// </summary>
 	struct ScorePopup
 	{
 		KHEngine::Vector3 worldPos;

@@ -4,9 +4,6 @@
 namespace KHEngine {
 
 
-/// <summary>
-/// モデル・テクスチャ・音声などのアセットファイルパスを解決するロケータークラス。
-/// </summary>
 class ResourceLocator
 {
 public:

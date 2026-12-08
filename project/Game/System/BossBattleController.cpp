@@ -28,9 +28,6 @@
 
 using namespace KHEngine;
 
-/// <summary>
-/// ボス戦開始前の待機ステート。
-/// </summary>
 class BossBattleController::NotActiveState final : public BossBattleController::State
 {
 public:
@@ -38,9 +35,6 @@ public:
 	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kNotActive; }
 };
 
-/// <summary>
-/// ボス戦終了後の完了ステート。
-/// </summary>
 class BossBattleController::FinishedState final : public BossBattleController::State
 {
 public:
@@ -48,9 +42,6 @@ public:
 	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kFinished; }
 };
 
-/// <summary>
-/// ボス撃破シーケンス進行中ステート。
-/// </summary>
 class BossBattleController::DefeatedSequenceState final : public BossBattleController::State
 {
 public:
@@ -58,9 +49,6 @@ public:
 	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kDefeatedSequence; }
 };
 
-/// <summary>
-/// 制限時間超過時の強制攻撃演出ステート。
-/// </summary>
 class BossBattleController::TimeOverAttackState final : public BossBattleController::State
 {
 public:
@@ -68,9 +56,6 @@ public:
 	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kTimeOverAttack; }
 };
 
-/// <summary>
-/// ボスとの通常戦闘フェーズステート。
-/// </summary>
 class BossBattleController::BattleState final : public BossBattleController::State
 {
 public:
@@ -78,9 +63,6 @@ public:
 	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kBattle; }
 };
 
-/// <summary>
-/// ボス出現時の警告アラート演出ステート。
-/// </summary>
 class BossBattleController::WarningAlertState final : public BossBattleController::State
 {
 public:
