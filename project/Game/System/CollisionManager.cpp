@@ -905,25 +905,44 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
         Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
         float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
 
+        // 弾の移動線分全体を包むAABBで、サブステップ前に関係ない地形モデルをまとめて除外
+        const float segMinX = (std::min)(prev.x, curr.x) - bulletRadius;
+        const float segMaxX = (std::max)(prev.x, curr.x) + bulletRadius;
+        const float segMinY = (std::min)(prev.y, curr.y) - bulletRadius;
+        const float segMaxY = (std::max)(prev.y, curr.y) + bulletRadius;
+        const float segMinZ = (std::min)(prev.z, curr.z) - bulletRadius;
+        const float segMaxZ = (std::max)(prev.z, curr.z) + bulletRadius;
+
         // 移動距離が弾の直径を超える場合はサブステップで補間判定し、薄い地形のすり抜けを防止
         int steps = (std::clamp)(static_cast<int>(std::ceil(moveLen / maxStepDist)), 1, 8);
         bool hitTerrain = false;
 
-        for (int s = 1; s <= steps && !hitTerrain; ++s)
+        for (auto& modelObj : *ctx.terrainModels)
         {
-            float t = static_cast<float>(s) / static_cast<float>(steps);
-            Vector3 samplePos = {
-                prev.x + diff.x * t,
-                prev.y + diff.y * t,
-                prev.z + diff.z * t
-            };
-            Sphere bulletSphere = { samplePos, bulletRadius };
+            if (!modelObj || !modelObj->IsCollisionEnabled() || modelObj->IsBackgroundMountain()) continue;
 
-            for (auto& modelObj : *ctx.terrainModels)
+            AABB terrainAABB{};
+            if (!modelObj->GetMeshBroadAABB(terrainAABB)) continue;
+            if (terrainAABB.max.x < segMinX || terrainAABB.min.x > segMaxX ||
+                terrainAABB.max.y < segMinY || terrainAABB.min.y > segMaxY ||
+                terrainAABB.max.z < segMinZ || terrainAABB.min.z > segMaxZ)
             {
-                if (!modelObj || !modelObj->IsCollisionEnabled()) continue;
+                continue;
+            }
+
+            for (int s = 1; s <= steps; ++s)
+            {
+                float t = static_cast<float>(s) / static_cast<float>(steps);
+                Vector3 samplePos = {
+                    prev.x + diff.x * t,
+                    prev.y + diff.y * t,
+                    prev.z + diff.z * t
+                };
+                Sphere bulletSphere = { samplePos, bulletRadius };
+
                 CollisionResult colRes;
-                if (modelObj->CheckCollisionWithSphere(bulletSphere, &colRes))
+                // 弾丸は最初の1三角形に当たれば十分なため anyHit=true で早期終了
+                if (modelObj->CheckCollisionWithSphere(bulletSphere, &colRes, true))
                 {
                     bullet->OnCollision();
                     if (ctx.onSpawnBulletHit)
@@ -935,6 +954,7 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
                     break;
                 }
             }
+            if (hitTerrain) break;
         }
     }
 }

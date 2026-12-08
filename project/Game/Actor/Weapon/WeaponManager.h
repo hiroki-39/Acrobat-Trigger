@@ -6,9 +6,28 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 class Player;
 class Input;
+
+/// <summary>
+/// 武器パージ（通常弾への復帰）が発生した理由
+/// </summary>
+enum class WeaponPurgeReason {
+    None = 0,
+    ManualPurge, // Rキー / パッドX・Yによる手動破棄
+    Depleted,    // 弾切れ／時間切れによる自動復帰
+    SilentReset  // リトライ・処刑モード・翼破損など演出を出さない強制リセット
+};
+
+/// <summary>
+/// 武器パージ演出発火用イベント
+/// </summary>
+struct WeaponPurgeEvent {
+    MemoryType previousType = MemoryType::NONE;
+    WeaponPurgeReason reason = WeaponPurgeReason::None;
+};
 
 /// <summary>
 /// 武器管理システム（メモリシステム）
@@ -42,7 +61,16 @@ public:
     /// <summary>
     /// メモリをパージ（廃棄）して通常弾に戻す（Rキーまたは弾切れ時）
     /// </summary>
-    void PurgeMemory();
+    void PurgeMemory(WeaponPurgeReason reason = WeaponPurgeReason::SilentReset);
+
+    /// <summary>
+    /// 保留中の武器パージ演出イベントを取り出してクリアする
+    /// </summary>
+    std::vector<WeaponPurgeEvent> ConsumePurgeEvents() {
+        std::vector<WeaponPurgeEvent> events = std::move(pendingPurgeEvents_);
+        pendingPurgeEvents_.clear();
+        return events;
+    }
 
     MemoryType GetCurrentType() const { return currentType_; }
     IWeapon* GetCurrentWeapon() const { return currentWeapon_; }
@@ -91,5 +119,6 @@ private:
     IWeapon* currentWeapon_ = nullptr;
 
     std::map<MemoryType, std::unique_ptr<IWeapon>> weapons_;
+    std::vector<WeaponPurgeEvent> pendingPurgeEvents_;
     CyberVfxSystem cyberVfx_;
 };

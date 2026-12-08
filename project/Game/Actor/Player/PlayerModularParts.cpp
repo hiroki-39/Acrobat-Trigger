@@ -341,6 +341,7 @@ void PlayerModularParts::SetWeaponAttachmentModels(Player& player, const std::st
     Update(player, 0.0f);
 }
 
+// 現在装備中の武器タイプ（MemoryType）に応じて、胴体・左翼端・右翼端のアタッチメント3Dモデルを同期する
 void PlayerModularParts::SyncWeaponPartModels(Player& player) {
     auto* modelMgr = ModelManager::GetInstance();
     MemoryType activeType = player.weaponManager_.GetCurrentType();
@@ -387,12 +388,17 @@ Vector4 PlayerModularParts::GetMemoryWeaponColor(const Player& player, MemoryTyp
     }
 }
 
+// メモリ換装時の機体パーツ変形アニメーション＆VFXイベントを開始する
+// 実際のモデル差し替えはアニメ途中のタイミング（hasSwitchedModel）で行い、視覚的な変身感を演出する
 void PlayerModularParts::StartWeaponTransformAnim(Player& player, MemoryType targetType) {
     player.weaponTransformAnim_.active = true;
     player.weaponTransformAnim_.hasSwitchedModel = false;
+    player.weaponTransformAnim_.isRevert = false;
+    player.weaponTransformAnim_.isDepleted = false;
     player.weaponTransformAnim_.timer = 0.0f;
     player.weaponTransformAnim_.emitAccum = 0.0f;
     player.weaponTransformAnim_.targetType = targetType;
+    player.weaponTransformAnim_.sourceType = MemoryType::NONE;
 
     Player::WeaponTransformVfxEvent ev;
     ev.bodyWeaponPos = player.GetWorldPosition();
@@ -404,9 +410,39 @@ void PlayerModularParts::StartWeaponTransformAnim(Player& player, MemoryType tar
     ev.targetColor = GetMemoryWeaponColor(player, targetType);
     ev.progress = 0.0f;
     ev.isSwitchBurst = false;
+    ev.isRevert = false;
+    ev.isDepleted = false;
     player.pendingWeaponTransformEvents_.push_back(ev);
 }
 
+// パージ・弾切れ時の変身解除アニメーション（手前→奥の逆スキャン＋途中で旧パーツ分離＆通常モデル復帰）を開始する
+void PlayerModularParts::StartWeaponRevertAnim(Player& player, MemoryType previousType, bool isDepleted) {
+    player.weaponTransformAnim_.active = true;
+    player.weaponTransformAnim_.hasSwitchedModel = false;
+    player.weaponTransformAnim_.isRevert = true;
+    player.weaponTransformAnim_.isDepleted = isDepleted;
+    player.weaponTransformAnim_.timer = 0.0f;
+    player.weaponTransformAnim_.emitAccum = 0.0f;
+    player.weaponTransformAnim_.targetType = MemoryType::NONE;
+    player.weaponTransformAnim_.sourceType = previousType;
+
+    Player::WeaponTransformVfxEvent ev;
+    ev.bodyWeaponPos = player.GetWorldPosition();
+    ev.leftTipPos = player.GetLeftWingPosition();
+    ev.rightTipPos = player.GetRightWingPosition();
+    ev.rightAxis = player.GetWorldRight();
+    ev.upAxis = player.GetWorldUp();
+    ev.forwardAxis = player.GetWorldForward();
+    ev.targetColor = GetMemoryWeaponColor(player, previousType);
+    ev.progress = 0.0f;
+    ev.isSwitchBurst = false;
+    ev.isRevert = true;
+    ev.isDepleted = isDepleted;
+    player.pendingWeaponTransformEvents_.push_back(ev);
+}
+
+// メモリ取得時の武器換装処理（Player::EquipMemory から委譲される）
+// 翼の破損状態と連動し、破損中は「予約(pendingMemoryType_)」に留め、修理完了時に自動換装する
 void PlayerModularParts::EquipMemory(Player& player, MemoryType type) {
     if (player.isExecutionMode_ || player.isCutsceneActive_) {
         return;
@@ -417,6 +453,7 @@ void PlayerModularParts::EquipMemory(Player& player, MemoryType type) {
         return;
     }
 
+    // いずれかの翼が破壊されている間は換装不可とし、修理後に自動装備できるよう予約だけ保持する
     if (player.HasBrokenWing()) {
         player.pendingMemoryType_ = type;
         return;
@@ -427,12 +464,34 @@ void PlayerModularParts::EquipMemory(Player& player, MemoryType type) {
     StartWeaponTransformAnim(player, type);
 }
 
+// 装備中のメモリをパージして通常弾へ戻し、変形アニメとパーツモデルも通常形態へ同期する
 void PlayerModularParts::PurgeMemory(Player& player) {
-    player.weaponManager_.PurgeMemory();
+    player.weaponManager_.PurgeMemory(WeaponPurgeReason::SilentReset);
     player.pendingMemoryType_ = MemoryType::NONE;
     player.weaponTransformAnim_.active = false;
     player.weaponTransformAnim_.hasSwitchedModel = false;
     SyncWeaponPartModels(player);
+}
+
+// WeaponManager で発生した手動パージ・弾切れイベントを受け取り、
+// 自機側の変身解除スキャンを開始する（モデル切替と旧パーツ3D分離はスキャン通過時に連動発火）
+void PlayerModularParts::ProcessWeaponPurgeEvents(Player& player) {
+    auto purgeEvents = player.weaponManager_.ConsumePurgeEvents();
+    if (purgeEvents.empty()) {
+        return;
+    }
+
+    const auto& lastEv = purgeEvents.back();
+    if (lastEv.previousType == MemoryType::NONE ||
+        player.isCutsceneActive_ || player.isDead_ || player.isExecutionMode_) {
+        player.weaponTransformAnim_.active = false;
+        player.weaponTransformAnim_.hasSwitchedModel = false;
+        player.weaponTransformAnim_.isRevert = false;
+        SyncWeaponPartModels(player);
+        return;
+    }
+
+    StartWeaponRevertAnim(player, lastEv.previousType, lastEv.reason == WeaponPurgeReason::Depleted);
 }
 
 Vector3 PlayerModularParts::GetWingRootWorldPosition(const Player& player, int wingIndex) {
@@ -474,6 +533,7 @@ bool PlayerModularParts::DamageWing(Player& player, Player::PlayerPart wingPart,
         float wingSign = (idx == 0) ? -1.0f : 1.0f;
         player.pendingWingVfxEvents_.push_back({ fxPos, player.GetWorldRight(), player.GetWorldForward(), wingSign, true, false, player.wingBreakVfxParams_ });
 
+        // 翼が破壊された瞬間は、装備中の特殊武器（および換装予約）を強制パージして通常弾へ戻す
         if (player.weaponManager_.GetCurrentType() != MemoryType::NONE || player.pendingMemoryType_ != MemoryType::NONE) {
             player.weaponManager_.PurgeMemory();
             player.pendingMemoryType_ = MemoryType::NONE;
@@ -511,6 +571,7 @@ void PlayerModularParts::RepairWings(Player& player) {
         }
     }
 
+    // 翼の修理完了時、破損中に拾って予約されていたメモリ(pendingMemoryType_)があれば自動で武器換装を発動する
     if (player.pendingMemoryType_ != MemoryType::NONE) {
         MemoryType toEquip = player.pendingMemoryType_;
         player.pendingMemoryType_ = MemoryType::NONE;
@@ -580,11 +641,63 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
     Vector4 transformPartColor = hasMemoryColor ? memoryWeaponColor : player.color_;
 
     if (isTransformActive && gameSpeed > 0.0f) {
+        const bool isRevert = player.weaponTransformAnim_.isRevert;
+        const bool isDepleted = player.weaponTransformAnim_.isDepleted;
+        const float switchTime = isRevert ? Player::WeaponTransformAnim::kRevertSwitchTime : Player::WeaponTransformAnim::kSwitchTime;
+        const float scanDuration = isRevert ? Player::WeaponTransformAnim::kRevertScanDuration : Player::WeaponTransformAnim::kScanDuration;
+        const float totalDuration = isRevert ? Player::WeaponTransformAnim::kRevertTotalDuration : Player::WeaponTransformAnim::kTotalDuration;
+        const Vector4 vfxColor = isRevert
+            ? GetMemoryWeaponColor(player, player.weaponTransformAnim_.sourceType)
+            : GetMemoryWeaponColor(player, player.weaponTransformAnim_.targetType);
+
         player.weaponTransformAnim_.timer += dtSec;
         player.weaponTransformAnim_.emitAccum -= dtSec;
 
-        if (!player.weaponTransformAnim_.hasSwitchedModel && player.weaponTransformAnim_.timer >= Player::WeaponTransformAnim::kSwitchTime) {
+        if (!player.weaponTransformAnim_.hasSwitchedModel && player.weaponTransformAnim_.timer >= switchTime) {
             player.weaponTransformAnim_.hasSwitchedModel = true;
+
+            // 変身解除時は通常モデルへ差し替える直前に旧武器パーツの3D分離スナップショットを発火
+            if (isRevert && player.weaponTransformAnim_.sourceType != MemoryType::NONE) {
+                WeaponPurgeVfx::SpawnRequest req;
+                req.rightAxis = player.GetWorldRight();
+                req.upAxis = player.GetWorldUp();
+                req.forwardAxis = player.GetWorldForward();
+                req.weaponColor = vfxColor;
+                req.isDepleted = isDepleted;
+
+                if (player.hasBodyWeaponModel_ && player.bodyWeaponObject_ && !player.bodyWeaponModelName_.empty()) {
+                    WeaponPurgeVfx::PartSnapshot snap;
+                    snap.slot = WeaponPurgeVfx::PartSlot::BodyWeapon;
+                    snap.modelName = player.bodyWeaponModelName_;
+                    snap.worldMatrix = player.bodyWeaponObject_->GetmatWorld();
+                    snap.visualCenterPos = player.GetWorldPosition();
+                    req.parts.push_back(std::move(snap));
+                }
+                if (player.wings_[0].state != Player::WingState::Broken &&
+                    player.wings_[0].hasTipModel && player.wings_[0].tipModelObject &&
+                    !player.leftWingTipModelName_.empty()) {
+                    WeaponPurgeVfx::PartSnapshot snap;
+                    snap.slot = WeaponPurgeVfx::PartSlot::LeftTip;
+                    snap.modelName = player.leftWingTipModelName_;
+                    snap.worldMatrix = player.wings_[0].tipModelObject->GetmatWorld();
+                    snap.visualCenterPos = player.GetLeftWingPosition();
+                    req.parts.push_back(std::move(snap));
+                }
+                if (player.wings_[1].state != Player::WingState::Broken &&
+                    player.wings_[1].hasTipModel && player.wings_[1].tipModelObject &&
+                    !player.rightWingTipModelName_.empty()) {
+                    WeaponPurgeVfx::PartSnapshot snap;
+                    snap.slot = WeaponPurgeVfx::PartSlot::RightTip;
+                    snap.modelName = player.rightWingTipModelName_;
+                    snap.worldMatrix = player.wings_[1].tipModelObject->GetmatWorld();
+                    snap.visualCenterPos = player.GetRightWingPosition();
+                    req.parts.push_back(std::move(snap));
+                }
+                if (!req.parts.empty()) {
+                    player.pendingWeaponPurgeEvents_.push_back(std::move(req));
+                }
+            }
+
             SyncWeaponPartModels(player);
 
             Player::WeaponTransformVfxEvent burstEv;
@@ -594,13 +707,15 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
             burstEv.rightAxis = player.GetWorldRight();
             burstEv.upAxis = player.GetWorldUp();
             burstEv.forwardAxis = player.GetWorldForward();
-            burstEv.targetColor = GetMemoryWeaponColor(player, player.weaponTransformAnim_.targetType);
+            burstEv.targetColor = isRevert ? Vector4{ 0.35f, 0.95f, 1.0f, 1.0f } : vfxColor;
             burstEv.progress = 1.0f;
             burstEv.isSwitchBurst = true;
+            burstEv.isRevert = isRevert;
+            burstEv.isDepleted = isDepleted;
             player.pendingWeaponTransformEvents_.push_back(burstEv);
         }
 
-        if (player.weaponTransformAnim_.timer <= Player::WeaponTransformAnim::kScanDuration && player.weaponTransformAnim_.emitAccum <= 0.0f) {
+        if (player.weaponTransformAnim_.timer <= scanDuration && player.weaponTransformAnim_.emitAccum <= 0.0f) {
             player.weaponTransformAnim_.emitAccum = 0.016f;
             Player::WeaponTransformVfxEvent ev;
             ev.bodyWeaponPos = player.GetWorldPosition();
@@ -609,23 +724,38 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
             ev.rightAxis = player.GetWorldRight();
             ev.upAxis = player.GetWorldUp();
             ev.forwardAxis = player.GetWorldForward();
-            ev.targetColor = GetMemoryWeaponColor(player, player.weaponTransformAnim_.targetType);
-            ev.progress = std::clamp(player.weaponTransformAnim_.timer / Player::WeaponTransformAnim::kScanDuration, 0.0f, 1.0f);
+            ev.targetColor = (isRevert && player.weaponTransformAnim_.hasSwitchedModel)
+                ? Vector4{ 0.35f, 0.95f, 1.0f, 1.0f }
+                : vfxColor;
+            ev.progress = std::clamp(player.weaponTransformAnim_.timer / scanDuration, 0.0f, 1.0f);
             ev.isSwitchBurst = false;
+            ev.isRevert = isRevert;
+            ev.isDepleted = isDepleted;
             player.pendingWeaponTransformEvents_.push_back(ev);
         }
 
-        if (player.weaponTransformAnim_.timer >= Player::WeaponTransformAnim::kTotalDuration) {
+        if (player.weaponTransformAnim_.timer >= totalDuration) {
             player.weaponTransformAnim_.active = false;
+            player.weaponTransformAnim_.isRevert = false;
             isTransformActive = false;
         }
     }
 
     if (isTransformActive) {
-        Vector4 targetCol = (player.weaponTransformAnim_.targetType != MemoryType::NONE)
-            ? GetMemoryWeaponColor(player, player.weaponTransformAnim_.targetType)
-            : Vector4{ 0.20f, 1.0f, 0.90f, 1.0f };
-        transformProgress = std::clamp(player.weaponTransformAnim_.timer / Player::WeaponTransformAnim::kTotalDuration, 0.0f, 1.0f);
+        const bool isRevert = player.weaponTransformAnim_.isRevert;
+        const float totalDuration = isRevert ? Player::WeaponTransformAnim::kRevertTotalDuration : Player::WeaponTransformAnim::kTotalDuration;
+        Vector4 targetCol;
+        if (isRevert) {
+            // 変身解除：切替前は旧武器色で白熱、切替後は通常弾シアンへ定着
+            targetCol = player.weaponTransformAnim_.hasSwitchedModel
+                ? Vector4{ 0.35f, 0.95f, 1.0f, 1.0f }
+                : GetMemoryWeaponColor(player, player.weaponTransformAnim_.sourceType);
+        } else {
+            targetCol = (player.weaponTransformAnim_.targetType != MemoryType::NONE)
+                ? GetMemoryWeaponColor(player, player.weaponTransformAnim_.targetType)
+                : Vector4{ 0.20f, 1.0f, 0.90f, 1.0f };
+        }
+        transformProgress = std::clamp(player.weaponTransformAnim_.timer / totalDuration, 0.0f, 1.0f);
         transformPartLighting = 16;
         transformPartColor = targetCol;
     }

@@ -43,7 +43,7 @@ void WeaponManager::Update(float gameSpeed, const std::list<std::unique_ptr<Enem
     // Rキー（またはパッドX/Yボタン）でメモリをパージ（廃棄）して通常弾に戻す
     if (input_ && (input_->TriggerKey(DIK_R) || input_->TriggerPadButton(XINPUT_GAMEPAD_X) || input_->TriggerPadButton(XINPUT_GAMEPAD_Y))) {
         if (currentType_ != MemoryType::NONE) {
-            PurgeMemory();
+            PurgeMemory(WeaponPurgeReason::ManualPurge);
         }
     }
 
@@ -52,7 +52,7 @@ void WeaponManager::Update(float gameSpeed, const std::list<std::unique_ptr<Enem
 
         // 弾切れ／時間切れによる自動フォールバック
         if (currentType_ != MemoryType::NONE && currentWeapon_->IsDepleted()) {
-            PurgeMemory();
+            PurgeMemory(WeaponPurgeReason::Depleted);
         }
     }
 
@@ -105,12 +105,16 @@ bool WeaponManager::EquipWeapon(MemoryType type) {
 }
 
 // 装備中のメモリを破棄し、基本装備（MemoryType::NONE = 通常弾）へフォールバックする
-void WeaponManager::PurgeMemory() {
+void WeaponManager::PurgeMemory(WeaponPurgeReason reason) {
     if (currentType_ != MemoryType::NONE) {
+        MemoryType previousType = currentType_;
         currentType_ = MemoryType::NONE;
         currentWeapon_ = weapons_[currentType_].get();
         if (currentWeapon_) {
             currentWeapon_->Reset();
+        }
+        if (reason != WeaponPurgeReason::SilentReset && reason != WeaponPurgeReason::None) {
+            pendingPurgeEvents_.push_back({ previousType, reason });
         }
         // パージSE再生
         SoundManager::GetInstance()->PlaySE("shot.mp3", 0.4f);

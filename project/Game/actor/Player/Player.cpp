@@ -182,6 +182,7 @@ void Player::ClearVisualEffects() {
     hasPendingDamageVfx_ = false;
     pendingWingVfxEvents_.clear();
     pendingWeaponTransformEvents_.clear();
+    pendingWeaponPurgeEvents_.clear();
     weaponTransformAnim_.active = false;
     weaponTransformAnim_.hasSwitchedModel = false;
     weaponTransformAnim_.timer = 0.0f;
@@ -527,6 +528,8 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     UpdateReticleAndAimAssist(enemies, boss, gameSpeed);
     if (!isExecutionMode_) {
         weaponManager_.Update(gameSpeed, enemies, boss, parentCamera);
+        // 手動パージ・弾切れイベントを検知して3Dパーツ分離演出を積む
+        PlayerModularParts::ProcessWeaponPurgeEvents(*this);
         // 弾切れやパージで装備武器が変わった場合、胴体武器・翼端モデルを自動同期（換装アニメ中は待機）
         if (!weaponTransformAnim_.active && weaponManager_.GetCurrentType() != lastAppliedWeaponModelType_) {
             SyncWeaponPartModels();
@@ -617,11 +620,6 @@ void Player::Draw() {
     bool shouldDrawPlayer = true;
     if (object_ && object_->GetColor().w <= 0.001f) {
         shouldDrawPlayer = false;
-    }
-    if (!isCutsceneActive_ && invincibilityTimer_ > 0.0f) {
-        if (std::fmod(invincibilityTimer_ / 4.0f, 2.0f) < 1.0f) {
-            shouldDrawPlayer = false;
-        }
     }
     
     // 武器・発射エフェクト・ファンネル等は自機の被弾点滅に巻き込まれないよう常時描画する（処刑モード中は非表示）

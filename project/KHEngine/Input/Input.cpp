@@ -1,5 +1,6 @@
 #include "Input.h"
 #include "KHEngine/Core/Services/EngineServices.h"
+#include <cstdlib>
 
 using namespace Microsoft::WRL;
 
@@ -97,8 +98,43 @@ void Input::Update()
 	{
 		// 非接続時は状態をクリア
 		padConnected = false;
+		isUsingGamepad_ = false;
 		padStatePre = padState;
 		memset(&padState, 0, sizeof(padState));
+	}
+
+	// 直近の操作デバイス（キーボード vs コントローラー）を自動判定
+	bool anyKeyPressed = false;
+	for (int i = 0; i < 256; ++i)
+	{
+		if (key[i] & 0x80)
+		{
+			anyKeyPressed = true;
+			break;
+		}
+	}
+
+	bool anyPadInput = false;
+	if (padConnected)
+	{
+		const XINPUT_GAMEPAD& gp = padState.Gamepad;
+		const bool hasButtons = (gp.wButtons != 0);
+		const bool hasTrigger = (gp.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) ||
+		                        (gp.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD);
+		const bool hasLeftStick = (std::abs(static_cast<int>(gp.sThumbLX)) > XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE) ||
+		                          (std::abs(static_cast<int>(gp.sThumbLY)) > XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE);
+		const bool hasRightStick = (std::abs(static_cast<int>(gp.sThumbRX)) > XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE) ||
+		                           (std::abs(static_cast<int>(gp.sThumbRY)) > XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
+		anyPadInput = hasButtons || hasTrigger || hasLeftStick || hasRightStick;
+	}
+
+	if (anyPadInput && !anyKeyPressed)
+	{
+		isUsingGamepad_ = true;
+	}
+	else if (anyKeyPressed)
+	{
+		isUsingGamepad_ = false;
 	}
 
 	// 1のキーでデモプレイモードの解除・トグル切り替え（キーボードのみ）

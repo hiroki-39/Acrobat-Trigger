@@ -83,6 +83,17 @@ public:
 	/// </summary>
 	float GetPadLeftStickY() const;
 
+	/// <summary>
+	/// コントローラーが接続されているか
+	/// </summary>
+	bool IsPadConnected() const { return padConnected; }
+
+	/// <summary>
+	/// 直近の操作デバイスがコントローラー（XInput）かどうか
+	/// （コントローラー入力で true、キーボード入力または切断で false に自動切替）
+	/// </summary>
+	bool IsUsingGamepad() const { return isUsingGamepad_; }
+
 
 private:
 
@@ -109,6 +120,7 @@ private:
 	XINPUT_STATE padState = {};
 	XINPUT_STATE padStatePre = {};
 	bool padConnected = false;
+	bool isUsingGamepad_ = false; // 直近入力がゲームパッドか（UI表示切替用）
 
 private:
 	//WindowAPI
