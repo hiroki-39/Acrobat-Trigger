@@ -14,6 +14,9 @@ class ArmoredTrainBoss;
 class ParticleEmitter;
 
 class Player {
+    friend class PlayerSettings;
+    friend class PlayerVisualController;
+    friend class PlayerModularParts;
 public:
     enum class WeaponType {
         NORMAL,
