@@ -7,14 +7,30 @@
 #include <cmath>
 #include <algorithm>
 
+namespace {
+constexpr int kSpreadMaxAmmo = 10;
+constexpr float kSpreadAttackInterval = 10.0f; // 小気味よい連射テンポ（秒間6射）
+constexpr float kSpreadBulletSpeed = 6.0f;
+constexpr float kSpreadBulletDamage = 2.0f;
+constexpr float kSpreadMuzzleForwardOffset = 4.5f;
+constexpr int kSpreadWayCount = 5;
+constexpr float kSpreadAnglesDeg[kSpreadWayCount] = { 0.0f, -7.0f, 7.0f, -14.0f, 14.0f };
+constexpr float kDegToRad = 3.14159265f / 180.0f;
+constexpr Vector3 kSpreadBulletScale = { 1.25f, 1.25f, 10.0f };
+constexpr Vector4 kSpreadCenterColor = { 0.15f, 0.85f, 1.0f, 1.0f };
+constexpr Vector4 kSpreadInnerColor = { 0.45f, 0.35f, 1.0f, 1.0f };
+constexpr Vector4 kSpreadOuterColor = { 0.85f, 0.08f, 0.92f, 1.0f };
+constexpr float kSpreadSeVolume = 0.8f;
+} // namespace
+
 void SpreadWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     owner_ = owner;
     object3dCommon_ = object3dCommon;
-    ammo_ = 10;
-    maxAmmo_ = 10;
+    ammo_ = kSpreadMaxAmmo;
+    maxAmmo_ = kSpreadMaxAmmo;
     attackTimer_ = 0.0f;
-    attackInterval_ = 10.0f; // 小気味よい連射テンポ（秒間6射）
-    bulletSpeed_ = 6.0f;
+    attackInterval_ = kSpreadAttackInterval;
+    bulletSpeed_ = kSpreadBulletSpeed;
 }
 
 void SpreadWeapon::Reset() {
@@ -53,7 +69,7 @@ void SpreadWeapon::Attack(Input* input,
 
             // 基準となる射撃方向（レティクル方向）
             Vector3 targetPos = owner_->GetReticleWorldPosition();
-            Vector3 muzzlePos = { playerPos.x + forwardVec.x * 4.5f, playerPos.y + forwardVec.y * 4.5f, playerPos.z + forwardVec.z * 4.5f };
+            Vector3 muzzlePos = { playerPos.x + forwardVec.x * kSpreadMuzzleForwardOffset, playerPos.y + forwardVec.y * kSpreadMuzzleForwardOffset, playerPos.z + forwardVec.z * kSpreadMuzzleForwardOffset };
 
             Vector3 baseDir = { targetPos.x - muzzlePos.x, targetPos.y - muzzlePos.y, targetPos.z - muzzlePos.z };
             float baseLen = std::sqrtf(baseDir.x * baseDir.x + baseDir.y * baseDir.y + baseDir.z * baseDir.z);
@@ -78,11 +94,8 @@ void SpreadWeapon::Attack(Input* input,
             }
 
             // 扇状5方向の射出角度（度数法: -14, -7, 0, +7, +14）
-            const float anglesDeg[5] = { 0.0f, -7.0f, 7.0f, -14.0f, 14.0f };
-            const float deg2rad = 3.14159265f / 180.0f;
-
-            for (int i = 0; i < 5; ++i) {
-                float rad = anglesDeg[i] * deg2rad;
+            for (int i = 0; i < kSpreadWayCount; ++i) {
+                float rad = kSpreadAnglesDeg[i] * kDegToRad;
                 float cosA = std::cosf(rad);
                 float sinA = std::sinf(rad);
 
@@ -101,17 +114,16 @@ void SpreadWeapon::Attack(Input* input,
 
                 auto bullet = std::make_unique<PlayerBullet>();
                 bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, nullptr);
-                bullet->SetDamage(2.0f);
+                bullet->SetDamage(kSpreadBulletDamage);
                 // ボムVFXに揃えた シアン→ブルー→マゼンタ のサイバーカラーグラデーション
-                Vector4 bulletColor = { 0.15f, 0.85f, 1.0f, 1.0f }; // 中央（0°）：シアンブルー
+                Vector4 bulletColor = kSpreadCenterColor; // 中央（0°）：シアンブルー
                 if (i == 1 || i == 2) {
-                    bulletColor = { 0.45f, 0.35f, 1.0f, 1.0f }; // 内側（±7°）：バイオレットブルー
+                    bulletColor = kSpreadInnerColor; // 内側（±7°）：バイオレットブルー
                 } else if (i >= 3) {
-                    bulletColor = { 0.85f, 0.08f, 0.92f, 1.0f }; // 外側（±14°）：ネオンマゼンタ
+                    bulletColor = kSpreadOuterColor; // 外側（±14°）：ネオンマゼンタ
                 }
                 bullet->SetBulletColor(bulletColor);
-                // 通常弾と同等以上の視認性を誇る大型ビーム形状（Z軸 10m！）
-                bullet->SetBulletScale({ 1.25f, 1.25f, 10.0f });
+                bullet->SetBulletScale(kSpreadBulletScale);
                 bullets.push_back(std::move(bullet));
             }
 
@@ -119,7 +131,7 @@ void SpreadWeapon::Attack(Input* input,
                 GetVfxSystem()->TriggerSpreadMuzzle(muzzlePos);
             }
 
-            SoundManager::GetInstance()->PlaySE("shot.mp3", 0.8f);
+            SoundManager::GetInstance()->PlaySE("shot.mp3", kSpreadSeVolume);
         }
     }
 }

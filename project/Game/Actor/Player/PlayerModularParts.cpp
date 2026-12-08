@@ -7,6 +7,22 @@
 #include <filesystem>
 
 namespace {
+// 翼破損・換装演出の定数群
+constexpr float kWingHitCooldownFrames = 50.0f;
+constexpr float kWingDamagedFlashDuration = 0.25f;
+constexpr float kWingBrokenAnimDuration = 1.4f;
+constexpr float kWingBrokenFlashDuration = 0.65f;
+constexpr float kWingBrokenPrismEmitInit = 0.45f;
+constexpr float kWingBrokenShortFlashInit = 0.25f;
+constexpr float kWingBrokenCameraPunchAngle = 0.11f;
+constexpr float kWingBrokenCameraPunchVel = 0.48f;
+constexpr float kWingBrokenDamageEffectDuration = 0.35f;
+constexpr float kWingDamagedSeVolume = 0.65f;
+constexpr float kWingBrokenSeVolume = 0.75f;
+constexpr float kTransformEmitInterval = 0.016f;
+constexpr Vector4 kRevertCyanColor = { 0.35f, 0.95f, 1.0f, 1.0f };
+constexpr Vector4 kDamageRedFlashColor = { 1.45f, 0.18f, 0.28f, 1.0f };
+
 // 候補パス群から最初に見つかった3Dモデルを読み込み、その論理パスを返す
 std::string ResolveFirstExistingModel(ModelManager* modelMgr, const std::vector<std::string>& candidates) {
     if (!modelMgr) return "";
@@ -516,19 +532,19 @@ bool PlayerModularParts::DamageWing(Player& player, Player::PlayerPart wingPart,
     }
 
     w.hp = (std::max)(0, w.hp - 1);
-    w.hitCooldown = 50.0f;
+    w.hitCooldown = kWingHitCooldownFrames;
     Vector3 fxPos = hitPos ? *hitPos : GetWingRootWorldPosition(player, idx);
 
     if (w.hp == 1) {
         w.state = Player::WingState::Damaged;
-        w.damageFlashTimer = 0.25f;
-        SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.65f);
+        w.damageFlashTimer = kWingDamagedFlashDuration;
+        SoundManager::GetInstance()->PlaySE("small_explosion.mp3", kWingDamagedSeVolume);
     } else {
         w.state = Player::WingState::Broken;
-        w.breakAnimTimer = 1.4f;
-        w.damageFlashTimer = 0.65f;
-        w.prismEmitTimer = 0.45f;
-        w.shortFlashTimer = 0.25f;
+        w.breakAnimTimer = kWingBrokenAnimDuration;
+        w.damageFlashTimer = kWingBrokenFlashDuration;
+        w.prismEmitTimer = kWingBrokenPrismEmitInit;
+        w.shortFlashTimer = kWingBrokenShortFlashInit;
         w.pendingBurstShorts = 1;
         float wingSign = (idx == 0) ? -1.0f : 1.0f;
         player.pendingWingVfxEvents_.push_back({ fxPos, player.GetWorldRight(), player.GetWorldForward(), wingSign, true, false, player.wingBreakVfxParams_ });
@@ -543,10 +559,10 @@ bool PlayerModularParts::DamageWing(Player& player, Player::PlayerPart wingPart,
         }
 
         float sign = (idx == 0) ? 1.0f : -1.0f;
-        player.cameraPunchAngle_ = sign * 0.11f;
-        player.cameraPunchVelocity_ = sign * 0.48f;
-        player.damageEffectTimer_ = (std::max)(player.damageEffectTimer_, 0.35f);
-        SoundManager::GetInstance()->PlaySE("explosion.mp3", 0.75f);
+        player.cameraPunchAngle_ = sign * kWingBrokenCameraPunchAngle;
+        player.cameraPunchVelocity_ = sign * kWingBrokenCameraPunchVel;
+        player.damageEffectTimer_ = (std::max)(player.damageEffectTimer_, kWingBrokenDamageEffectDuration);
+        SoundManager::GetInstance()->PlaySE("explosion.mp3", kWingBrokenSeVolume);
     }
 
     return true;
@@ -637,7 +653,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
 
     bool isTransformActive = player.weaponTransformAnim_.active && !player.isCutsceneActive_ && !player.isDead_;
     float transformProgress = 0.0f;
-    int32_t transformPartLighting = hasMemoryColor ? 11 : 8;
+    int32_t transformPartLighting = hasMemoryColor ? Object3d::LightingMode::kWeaponMissileCyber : Object3d::LightingMode::kPlayerCyber;
     Vector4 transformPartColor = hasMemoryColor ? memoryWeaponColor : player.color_;
 
     if (isTransformActive && gameSpeed > 0.0f) {
@@ -707,7 +723,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
             burstEv.rightAxis = player.GetWorldRight();
             burstEv.upAxis = player.GetWorldUp();
             burstEv.forwardAxis = player.GetWorldForward();
-            burstEv.targetColor = isRevert ? Vector4{ 0.35f, 0.95f, 1.0f, 1.0f } : vfxColor;
+            burstEv.targetColor = isRevert ? kRevertCyanColor : vfxColor;
             burstEv.progress = 1.0f;
             burstEv.isSwitchBurst = true;
             burstEv.isRevert = isRevert;
@@ -716,7 +732,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
         }
 
         if (player.weaponTransformAnim_.timer <= scanDuration && player.weaponTransformAnim_.emitAccum <= 0.0f) {
-            player.weaponTransformAnim_.emitAccum = 0.016f;
+            player.weaponTransformAnim_.emitAccum = kTransformEmitInterval;
             Player::WeaponTransformVfxEvent ev;
             ev.bodyWeaponPos = player.GetWorldPosition();
             ev.leftTipPos = player.GetLeftWingPosition();
@@ -725,7 +741,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
             ev.upAxis = player.GetWorldUp();
             ev.forwardAxis = player.GetWorldForward();
             ev.targetColor = (isRevert && player.weaponTransformAnim_.hasSwitchedModel)
-                ? Vector4{ 0.35f, 0.95f, 1.0f, 1.0f }
+                ? kRevertCyanColor
                 : vfxColor;
             ev.progress = std::clamp(player.weaponTransformAnim_.timer / scanDuration, 0.0f, 1.0f);
             ev.isSwitchBurst = false;
@@ -748,7 +764,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
         if (isRevert) {
             // 変身解除：切替前は旧武器色で白熱、切替後は通常弾シアンへ定着
             targetCol = player.weaponTransformAnim_.hasSwitchedModel
-                ? Vector4{ 0.35f, 0.95f, 1.0f, 1.0f }
+                ? kRevertCyanColor
                 : GetMemoryWeaponColor(player, player.weaponTransformAnim_.sourceType);
         } else {
             targetCol = (player.weaponTransformAnim_.targetType != MemoryType::NONE)
@@ -756,7 +772,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
                 : Vector4{ 0.20f, 1.0f, 0.90f, 1.0f };
         }
         transformProgress = std::clamp(player.weaponTransformAnim_.timer / totalDuration, 0.0f, 1.0f);
-        transformPartLighting = 16;
+        transformPartLighting = Object3d::LightingMode::kWeaponTransformScan;
         transformPartColor = targetCol;
     }
 
@@ -828,9 +844,9 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
                 player.bodyWeaponObject_->SetColor(transformPartColor);
                 player.bodyWeaponObject_->SetShininess(transformProgress);
             } else {
-                player.bodyWeaponObject_->SetSelectLightings(hasMemoryColor ? 11 : 8);
+                player.bodyWeaponObject_->SetSelectLightings(hasMemoryColor ? Object3d::LightingMode::kWeaponMissileCyber : Object3d::LightingMode::kPlayerCyber);
                 if (player.damageFlashTimer_ > 0.0f) {
-                    player.bodyWeaponObject_->SetColor({ 1.45f, 0.18f, 0.28f, 1.0f });
+                    player.bodyWeaponObject_->SetColor(kDamageRedFlashColor);
                 } else {
                     player.bodyWeaponObject_->SetColor(hasMemoryColor ? memoryWeaponColor : player.color_);
                 }

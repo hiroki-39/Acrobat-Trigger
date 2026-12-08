@@ -13,6 +13,23 @@
 #include "KHEngine/Graphics/3d/Particle/ParticleManager.h"
 #include "KHEngine/Sound/Core/SoundManager.h"
 
+namespace {
+// プレイヤー被弾・地形衝突・演出の定数群
+constexpr int kEnemyHitDamage = 1000;
+constexpr int kTerrainBodyDamage = 1000;
+constexpr int kTerrainWingDamage = 500;
+constexpr float kEnemyHitInvincibilityFrames = 60.0f;
+constexpr float kTerrainHitInvincibilityFrames = 45.0f;
+constexpr float kFrameDeltaSec = 1.0f / 60.0f;
+constexpr float kCameraPunchStiffness = 180.0f;
+constexpr float kCameraPunchDamping = 14.0f;
+constexpr float kCameraPunchStopAngle = 0.0005f;
+constexpr float kCameraPunchStopVelocity = 0.002f;
+constexpr float kAccessorySpinSpeed = 0.05f;
+constexpr Vector4 kDamageFlashColor = { 1.45f, 0.12f, 0.28f, 1.0f };
+constexpr Vector4 kDefaultBodyColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+} // namespace
+
 void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex) {
     // プレイヤーと関連オブジェクトの初期化
     object3dCommon_ = object3dCommon;
@@ -27,7 +44,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     object_->SetModel(modelName_);
     color_ = { 1.0f, 1.0f, 1.0f, 1.0f }; // タイトルシーンと同一のクリアホワイト（シェーダー発色を完全再現）
     object_->SetColor(color_);
-    object_->SetSelectLightings(8); // タイトルシーンと同一のサイバー仮想空間自機シェーダー（case 8: ホログラム装甲・ネオンパネル・ネオンリム発光）
+    object_->SetSelectLightings(Object3d::LightingMode::kPlayerCyber); // サイバー仮想空間自機シェーダー（ホログラム装甲・ネオンパネル・ネオンリム発光）
     object_->SetEnvironmentTextureIndex(skyboxTexIndex);
     object_->SetEnvironmentCoefficient(0.0f); // ホログラム発光を純粋に保つため環境反射オフ
     object_->SetEnableLighting(true);
@@ -216,13 +233,13 @@ void Player::TriggerDamageFeedback(const Vector3* hitPos) {
 void Player::OnCollision(const Vector3* hitPos) {
     if (isGodMode_ || invincibilityTimer_ > 0.0f || isDead_ || isRolling_ || isCutsceneActive_ || isExecutionMode_) return; 
     
-    hp_ -= 1000;
+    hp_ -= kEnemyHitDamage;
     TriggerDamageFeedback(hitPos);
     // 被弾しても強化状態（ダブルショット）は維持する
     if (hp_ <= 0) {
         isDead_ = true;
     } else {
-        invincibilityTimer_ = 60.0f; 
+        invincibilityTimer_ = kEnemyHitInvincibilityFrames;
     }
 }
 
@@ -392,13 +409,13 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
     // ダメージ＆無敵時間（処刑モード・カットシーン中は地形ダメージも完全無敵）
     bool causedDamage = wingDamaged;
     if (!isGodMode_ && !isExecutionMode_ && !isCutsceneActive_ && invincibilityTimer_ <= 0.0f) {
-        int terrainDamage = (hitPart == PlayerPart::Body) ? 1000 : 500;
+        int terrainDamage = (hitPart == PlayerPart::Body) ? kTerrainBodyDamage : kTerrainWingDamage;
         hp_ -= terrainDamage;
         TriggerDamageFeedback(hitPoint);
         if (hp_ <= 0) {
             isDead_ = true;
         } else {
-            invincibilityTimer_ = 45.0f; // 45フレーム無敵
+            invincibilityTimer_ = kTerrainHitInvincibilityFrames;
         }
         causedDamage = true;
     }
@@ -542,26 +559,26 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     }
 
     // 被弾サイバーパンク演出タイマー＆カメラパンチ（バネ減衰）＆瞬間赤フラッシュ更新
-    const float dtSec = (1.0f / 60.0f) * gameSpeed;
+    const float dtSec = kFrameDeltaSec * gameSpeed;
     if (damageEffectTimer_ > 0.0f) {
         damageEffectTimer_ = (std::max)(0.0f, damageEffectTimer_ - dtSec);
     }
     if (damageFlashTimer_ > 0.0f) {
         damageFlashTimer_ = (std::max)(0.0f, damageFlashTimer_ - dtSec);
         if (object_) {
-            object_->SetColor({ 1.45f, 0.12f, 0.28f, 1.0f });
+            object_->SetColor(kDamageFlashColor);
         }
     } else if (isDamageFlashing_) {
         isDamageFlashing_ = false;
         if (object_) {
-            object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+            object_->SetColor(kDefaultBodyColor);
         }
     }
     if (std::abs(cameraPunchAngle_) > 0.0001f || std::abs(cameraPunchVelocity_) > 0.0001f) {
-        float accel = -180.0f * cameraPunchAngle_ - 14.0f * cameraPunchVelocity_;
+        float accel = -kCameraPunchStiffness * cameraPunchAngle_ - kCameraPunchDamping * cameraPunchVelocity_;
         cameraPunchVelocity_ += accel * dtSec;
         cameraPunchAngle_ += cameraPunchVelocity_ * dtSec;
-        if (std::abs(cameraPunchAngle_) < 0.0005f && std::abs(cameraPunchVelocity_) < 0.002f) {
+        if (std::abs(cameraPunchAngle_) < kCameraPunchStopAngle && std::abs(cameraPunchVelocity_) < kCameraPunchStopVelocity) {
             cameraPunchAngle_ = 0.0f;
             cameraPunchVelocity_ = 0.0f;
         }
@@ -571,7 +588,7 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     
     if (accessory_) {
         Quaternion qRot = Quaternion::Multiply(
-            Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, 0.05f * gameSpeed),
+            Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, kAccessorySpinSpeed * gameSpeed),
             accessory_->GetRotationQuaternion()
         );
         accessory_->SetRotationQuaternion(qRot);

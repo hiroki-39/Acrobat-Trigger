@@ -10,6 +10,25 @@ class Object3d
 {
 public:// 構造体
 
+	/// <summary>
+	/// シェーダーのライティング／演出モード番号（SetSelectLightings 用）
+	/// </summary>
+	struct LightingMode
+	{
+		static constexpr int32_t kNone                = 0;  // フラット／ライティング無効
+		static constexpr int32_t kBeamPlasma          = 6;  // ビーム・プラズマ発光
+		static constexpr int32_t kTerrainCyber        = 7;  // 地形・環境用
+		static constexpr int32_t kPlayerCyber         = 8;  // 自機ホログラム装甲・ネオンリム
+		static constexpr int32_t kBossCyber           = 9;  // 装甲列車ボス用
+		static constexpr int32_t kNeonEmissive        = 10; // 純粋ネオン自己発光
+		static constexpr int32_t kWeaponMissileCyber  = 11; // ミサイル・メモリ武装発光
+		static constexpr int32_t kHologramFrame       = 12; // ボム・ファンネル外枠
+		static constexpr int32_t kHologramCore        = 13; // ボム・ファンネル内部コア
+		static constexpr int32_t kEnemyCyber          = 14; // 通常敵用
+		static constexpr int32_t kRingItemCyber       = 15; // リング・アイテム用
+		static constexpr int32_t kWeaponTransformScan = 16; // 武装換装・解除スキャン
+	};
+
 	struct TransformationMatrix
 	{
 		Matrix4x4 WVP;

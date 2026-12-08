@@ -8,6 +8,23 @@ namespace {
 constexpr float kBeamModelFront = 1.2f;
 constexpr float kBeamModelBack = 1.0f;
 constexpr float kBeamModelLength = kBeamModelFront + kBeamModelBack;
+
+// 通常弾デフォルト見た目・当たり判定定数
+constexpr Vector3 kDefaultBulletScale = { 2.0f, 2.0f, 10.0f };
+constexpr Vector3 kDefaultTrailScale = { 1.4f, 1.4f, 14.0f };
+constexpr Vector3 kDefaultColliderScale = { 3.6f, 3.6f, 7.5f };
+constexpr Vector4 kDefaultBulletColor = { 0.55f, 0.05f, 1.0f, 1.0f };
+constexpr Vector4 kDefaultTrailColor = { 0.42f, 0.02f, 0.85f, 0.75f };
+constexpr Vector4 kDebugColliderColor = { 0.0f, 1.0f, 0.0f, 1.0f };
+constexpr float kTrailLagFactor = 0.12f;
+constexpr float kMinVisibleBeamLen = 0.02f;
+constexpr float kMinWidthRatio = 0.45f;
+constexpr float kWidthExpandScale = 1.5f;
+
+// 弾道かすりアシスト定数
+constexpr float kAssistMaxDistance = 75.0f;
+constexpr float kAssistMinDot = 0.996f; // 約5度以内
+constexpr float kAssistTurnStrength = 0.009f;
 } // namespace
 
 void PlayerBullet::Initialize(Object3dCommon* object3dCommon, const Vector3& position, const Vector3& velocity, Object3d* parent, Enemy* targetEnemy) {
@@ -16,8 +33,8 @@ void PlayerBullet::Initialize(Object3dCommon* object3dCommon, const Vector3& pos
     velocity_ = velocity;
     targetEnemy_ = targetEnemy;
     traveledDistance_ = 0.0f;
-    targetScale_ = { 2.0f, 2.0f, 10.0f };
-    targetTrailScale_ = { 1.4f, 1.4f, 14.0f };
+    targetScale_ = kDefaultBulletScale;
+    targetTrailScale_ = kDefaultTrailScale;
     
     // 進行方向への初期向きを計算
     float speed = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
@@ -30,24 +47,24 @@ void PlayerBullet::Initialize(Object3dCommon* object3dCommon, const Vector3& pos
     object_ = std::make_unique<Object3d>();
     object_->Initialize(object3dCommon);
     object_->SetModel("beam.obj"); // 専用レーザービームモデル
-    object_->SetSelectLightings(10); // 純粋ネオン自己発光（白飛びを抑えて濃い発色を維持）
+    object_->SetSelectLightings(Object3d::LightingMode::kNeonEmissive); // 純粋ネオン自己発光（白飛びを抑えて濃い発色を維持）
     object_->SetEnableLighting(false); // 自発光
-    object_->SetColor({ 0.55f, 0.05f, 1.0f, 1.0f }); // 濃いネオンパープル
+    object_->SetColor(kDefaultBulletColor); // 濃いネオンパープル
 
     // 光の尾（ビームトレイル）の生成
     trailObject_ = std::make_unique<Object3d>();
     trailObject_->Initialize(object3dCommon);
     trailObject_->SetModel("beam.obj");
-    trailObject_->SetSelectLightings(10);
+    trailObject_->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
     trailObject_->SetEnableLighting(false);
-    trailObject_->SetColor({ 0.42f, 0.02f, 0.85f, 0.75f }); // 濃い紫の残光トレイル
+    trailObject_->SetColor(kDefaultTrailColor); // 濃い紫の残光トレイル
 
     colliderObject_ = std::make_unique<Object3d>();
     colliderObject_->Initialize(object3dCommon);
     colliderObject_->SetModel("collider_sphere_player.obj");
-    colliderObject_->GetModel()->SetColor({ 0.0f, 1.0f, 0.0f, 1.0f });
+    colliderObject_->GetModel()->SetColor(kDebugColliderColor);
     colliderObject_->SetTranslate(logicalPosition_);
-    colliderObject_->SetScale({ 3.6f, 3.6f, 7.5f }); // 高速移動時のすり抜け防止しつつ適正サイズに調整
+    colliderObject_->SetScale(kDefaultColliderScale); // 高速移動時のすり抜け防止しつつ適正サイズに調整
 
     UpdateVisualTransform();
 }
@@ -65,12 +82,12 @@ void PlayerBullet::UpdateVisualTransform() {
     const float curLen = (std::min)(fullLen, traveledDistance_);
 
     if (object_) {
-        if (curLen <= 0.02f) {
+        if (curLen <= kMinVisibleBeamLen) {
             object_->SetScale({ 0.001f, 0.001f, 0.001f });
             object_->SetTranslate(logicalPosition_);
         } else {
             const float curScaleZ = curLen / kBeamModelLength;
-            const float widthRatio = std::clamp(curLen / (std::max)(1.0f, targetScale_.x * 1.5f), 0.45f, 1.0f);
+            const float widthRatio = std::clamp(curLen / (std::max)(1.0f, targetScale_.x * kWidthExpandScale), kMinWidthRatio, 1.0f);
             Vector3 visualPos = {
                 logicalPosition_.x - dir.x * (kBeamModelFront * curScaleZ),
                 logicalPosition_.y - dir.y * (kBeamModelFront * curScaleZ),
@@ -84,17 +101,17 @@ void PlayerBullet::UpdateVisualTransform() {
     }
 
     if (trailObject_) {
-        const float trailLag = speed * 0.12f;
+        const float trailLag = speed * kTrailLagFactor;
         const float trailAvailable = traveledDistance_ - trailLag;
         const float trailFullLen = targetTrailScale_.z * kBeamModelLength;
         const float trailCurLen = (std::min)(trailFullLen, trailAvailable);
 
-        if (trailCurLen <= 0.02f) {
+        if (trailCurLen <= kMinVisibleBeamLen) {
             trailObject_->SetScale({ 0.001f, 0.001f, 0.001f });
             trailObject_->SetTranslate(logicalPosition_);
         } else {
             const float trailScaleZ = trailCurLen / kBeamModelLength;
-            const float widthRatio = std::clamp(trailCurLen / (std::max)(1.0f, targetTrailScale_.x * 1.5f), 0.45f, 1.0f);
+            const float widthRatio = std::clamp(trailCurLen / (std::max)(1.0f, targetTrailScale_.x * kWidthExpandScale), kMinWidthRatio, 1.0f);
             const float tipOffset = trailLag + kBeamModelFront * trailScaleZ;
             Vector3 trailPos = {
                 logicalPosition_.x - dir.x * tipOffset,
@@ -126,13 +143,13 @@ void PlayerBullet::Update(float gameSpeed) {
         float speed = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
 
         // 距離75m以内、かつ進行方向から約5度以内の極微小なズレのみ（弾の勝手な急旋回を防止し、直進性を最優先）
-        if (length > 0.0f && length < 75.0f && speed > 0.0001f) {
+        if (length > 0.0f && length < kAssistMaxDistance && speed > 0.0001f) {
             Vector3 curDir = { velocity_.x / speed, velocity_.y / speed, velocity_.z / speed };
             Vector3 targetDir = { toTarget.x / length, toTarget.y / length, toTarget.z / length };
             float dot = curDir.x * targetDir.x + curDir.y * targetDir.y + curDir.z * targetDir.z;
 
-            if (dot > 0.996f) { // 約5度以内の極小ズレのみ
-                float homingStrength = 0.009f * gameSpeed;
+            if (dot > kAssistMinDot) { // 約5度以内の極小ズレのみ
+                float homingStrength = kAssistTurnStrength * gameSpeed;
                 velocity_.x += (targetDir.x * speed - velocity_.x) * homingStrength;
                 velocity_.y += (targetDir.y * speed - velocity_.y) * homingStrength;
                 velocity_.z += (targetDir.z * speed - velocity_.z) * homingStrength;

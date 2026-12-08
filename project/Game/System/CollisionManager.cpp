@@ -6,6 +6,18 @@
 #include <cmath>
 #include <algorithm>
 
+namespace {
+// 当たり判定用定数群
+constexpr float kPlayerBulletHitRadius = 1.0f;
+constexpr float kPlayerBulletBossHitRadius = 1.5f;
+constexpr float kPlayerMissileHitRadius = 1.0f;
+constexpr float kRaycastMargin = 1.0f;
+constexpr float kSmallExplosionSeVolume = 0.35f;
+constexpr float kBulletTerrainRadius = 1.0f;
+constexpr float kBulletTerrainStepScale = 2.0f;
+constexpr int kBulletTerrainMaxSteps = 8;
+} // namespace
+
 // 毎フレーム呼ばれる当たり判定の統括エントリーポイント
 // 攻撃・被弾・アイテム・地形接触の7つのフェーズを順序立てて処理する
 void CollisionManager::ProcessAllCollisions(CollisionContext& ctx)
@@ -45,7 +57,7 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
         {
             if (bullet->IsDead()) continue;
 
-            Sphere bulletSphere = { bullet->GetPosition(), 1.0f };
+            Sphere bulletSphere = { bullet->GetPosition(), kPlayerBulletHitRadius };
             bool isHit = (*it)->CheckCollision(bulletSphere);
 
             if (!isHit)
@@ -60,7 +72,7 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
                     float hitDist = 0.0f;
                     if ((*it)->CheckRaycast(moveRay, &hitDist))
                     {
-                        if (hitDist <= moveLen + 1.0f)
+                        if (hitDist <= moveLen + kRaycastMargin)
                         {
                             isHit = true;
                         }
@@ -77,7 +89,7 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
                 {
                     ctx.onSpawnBulletHit(bulletSphere.center, bullet->GetVelocity());
                 }
-                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.35f);
+                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", kSmallExplosionSeVolume);
             }
         }
 
@@ -86,7 +98,7 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
         {
             if (missile->IsDead()) continue;
 
-            Sphere missileSphere = { missile->GetPosition(), 1.0f };
+            Sphere missileSphere = { missile->GetPosition(), kPlayerMissileHitRadius };
             bool isHit = (*it)->CheckCollision(missileSphere);
 
             if (!isHit)
@@ -101,7 +113,7 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
                     float hitDist = 0.0f;
                     if ((*it)->CheckRaycast(moveRay, &hitDist))
                     {
-                        if (hitDist <= moveLen + 1.0f)
+                        if (hitDist <= moveLen + kRaycastMargin)
                         {
                             isHit = true;
                         }
@@ -167,7 +179,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
     for (auto& bullet : *ctx.playerBullets)
     {
         if (bullet->IsDead()) continue;
-        Sphere bulletSphere = { bullet->GetPosition(), 1.5f };
+        Sphere bulletSphere = { bullet->GetPosition(), kPlayerBulletBossHitRadius };
         int hitCarIdx = -1;
         BossPartType hitPartType = BossPartType::Carriage;
         int hitPartIdx = -1;
@@ -605,7 +617,7 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
         {
             if (bullet->IsDead()) continue;
 
-            Sphere bulletSphere = { bullet->GetPosition(), 1.0f };
+            Sphere bulletSphere = { bullet->GetPosition(), kPlayerBulletHitRadius };
             bool isHit = (*it)->CheckCollision(bulletSphere);
 
             if (!isHit)
@@ -620,7 +632,7 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
                     float hitDist = 0.0f;
                     if ((*it)->CheckRaycast(moveRay, &hitDist))
                     {
-                        if (hitDist <= moveLen + 1.0f)
+                        if (hitDist <= moveLen + kRaycastMargin)
                         {
                             isHit = true;
                         }
@@ -637,7 +649,7 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
                 {
                     ctx.onSpawnBulletHit(bulletSphere.center, bullet->GetVelocity());
                 }
-                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.35f);
+                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", kSmallExplosionSeVolume);
             }
         }
 
@@ -646,7 +658,7 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
         {
             if (missile->IsDead()) continue;
 
-            Sphere missileSphere = { missile->GetPosition(), 1.0f };
+            Sphere missileSphere = { missile->GetPosition(), kPlayerMissileHitRadius };
             bool isHit = (*it)->CheckCollision(missileSphere);
 
             if (!isHit)
@@ -661,7 +673,7 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
                     float hitDist = 0.0f;
                     if ((*it)->CheckRaycast(moveRay, &hitDist))
                     {
-                        if (hitDist <= moveLen + 1.0f)
+                        if (hitDist <= moveLen + kRaycastMargin)
                         {
                             isHit = true;
                         }
@@ -893,8 +905,8 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
 {
     if (!ctx.playerBullets || !ctx.terrainModels) return;
 
-    const float bulletRadius = 1.0f;
-    const float maxStepDist = bulletRadius * 2.0f;
+    const float bulletRadius = kBulletTerrainRadius;
+    const float maxStepDist = bulletRadius * kBulletTerrainStepScale;
 
     for (auto& bullet : *ctx.playerBullets)
     {
@@ -906,7 +918,7 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
         float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
 
         // 移動距離が弾の直径を超える場合はサブステップで補間判定し、薄い地形のすり抜けを防止
-        int steps = (std::clamp)(static_cast<int>(std::ceil(moveLen / maxStepDist)), 1, 8);
+        int steps = (std::clamp)(static_cast<int>(std::ceil(moveLen / maxStepDist)), 1, kBulletTerrainMaxSteps);
         bool hitTerrain = false;
 
         for (int s = 1; s <= steps && !hitTerrain; ++s)

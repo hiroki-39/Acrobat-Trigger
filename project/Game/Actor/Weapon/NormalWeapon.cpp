@@ -6,12 +6,25 @@
 #include "KHEngine/Sound/Core/SoundManager.h"
 #include <cmath>
 
+namespace {
+constexpr float kDefaultAttackInterval = 15.0f;
+constexpr float kDefaultBulletSpeed = 5.5f;
+constexpr float kNormalBulletDamage = 2.0f;
+constexpr float kAimAssistRatio = 0.25f;
+constexpr float kDoubleShotSideOffset = 1.0f;
+constexpr float kDoubleShotForwardOffset = 5.8f;
+constexpr float kSingleShotForwardOffset = 6.5f;
+constexpr float kDoubleMuzzleFlashScale = 0.85f;
+constexpr float kSingleMuzzleFlashScale = 1.0f;
+constexpr float kNormalShotSeVolume = 0.7f;
+} // namespace
+
 void NormalWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     owner_ = owner;
     object3dCommon_ = object3dCommon;
     attackTimer_ = 0.0f;
-    attackInterval_ = 15.0f;
-    bulletSpeed_ = 5.5f;
+    attackInterval_ = kDefaultAttackInterval;
+    bulletSpeed_ = kDefaultBulletSpeed;
 }
 
 void NormalWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& /*enemies*/, ArmoredTrainBoss* /*boss*/, Object3d* /*parentCamera*/) {
@@ -49,12 +62,12 @@ void NormalWeapon::Attack(Input* input,
 
         Vector3 targetPos = owner_->GetReticleWorldPosition();
 
-        // エイムアシスト（プレイヤー自力でのエイミング感を最優先するため、ごく微弱な25%の引き寄せのみ）
+        // エイムアシスト（プレイヤー自力でのエイミング感を最優先するため、ごく微弱な引き寄せのみ）
         if (owner_->IsTargetInReticle()) {
             Vector3 hoverPos = owner_->GetReticleHoverTargetPos();
-            targetPos.x += (hoverPos.x - targetPos.x) * 0.25f;
-            targetPos.y += (hoverPos.y - targetPos.y) * 0.25f;
-            targetPos.z += (hoverPos.z - targetPos.z) * 0.25f;
+            targetPos.x += (hoverPos.x - targetPos.x) * kAimAssistRatio;
+            targetPos.y += (hoverPos.y - targetPos.y) * kAimAssistRatio;
+            targetPos.z += (hoverPos.z - targetPos.z) * kAimAssistRatio;
         }
 
         float bulletSpeed = owner_->GetBulletSpeed();
@@ -63,9 +76,8 @@ void NormalWeapon::Attack(Input* input,
         if (owner_->IsDoubleShot()) {
             // 2連装: 左右の銃口（機体中央寄りの胴体脇）から目標座標（奥照準）へ向けて正確に集束射出（コンバージェンス射撃）
             Vector3 rightDir = { mat.m[0][0], mat.m[0][1], mat.m[0][2] };
-            float offsetAmount = 1.0f;
-            Vector3 rightOffset = { playerPos.x + rightDir.x * offsetAmount + forwardVec.x * 5.8f, playerPos.y + rightDir.y * offsetAmount + forwardVec.y * 5.8f, playerPos.z + rightDir.z * offsetAmount + forwardVec.z * 5.8f };
-            Vector3 leftOffset = { playerPos.x - rightDir.x * offsetAmount + forwardVec.x * 5.8f, playerPos.y - rightDir.y * offsetAmount + forwardVec.y * 5.8f, playerPos.z - rightDir.z * offsetAmount + forwardVec.z * 5.8f };
+            Vector3 rightOffset = { playerPos.x + rightDir.x * kDoubleShotSideOffset + forwardVec.x * kDoubleShotForwardOffset, playerPos.y + rightDir.y * kDoubleShotSideOffset + forwardVec.y * kDoubleShotForwardOffset, playerPos.z + rightDir.z * kDoubleShotSideOffset + forwardVec.z * kDoubleShotForwardOffset };
+            Vector3 leftOffset = { playerPos.x - rightDir.x * kDoubleShotSideOffset + forwardVec.x * kDoubleShotForwardOffset, playerPos.y - rightDir.y * kDoubleShotSideOffset + forwardVec.y * kDoubleShotForwardOffset, playerPos.z - rightDir.z * kDoubleShotSideOffset + forwardVec.z * kDoubleShotForwardOffset };
 
             Vector3 rightDirToTarget = { targetPos.x - rightOffset.x, targetPos.y - rightOffset.y, targetPos.z - rightOffset.z };
             float rLen = std::sqrtf(rightDirToTarget.x * rightDirToTarget.x + rightDirToTarget.y * rightDirToTarget.y + rightDirToTarget.z * rightDirToTarget.z);
@@ -79,21 +91,21 @@ void NormalWeapon::Attack(Input* input,
 
             auto rightBullet = std::make_unique<PlayerBullet>();
             rightBullet->Initialize(object3dCommon_, rightOffset, rightVelocity, parentCamera, hoverEnemy);
-            rightBullet->SetDamage(2.0f);
+            rightBullet->SetDamage(kNormalBulletDamage);
             bullets.push_back(std::move(rightBullet));
 
             auto leftBullet = std::make_unique<PlayerBullet>();
             leftBullet->Initialize(object3dCommon_, leftOffset, leftVelocity, parentCamera, hoverEnemy);
-            leftBullet->SetDamage(2.0f);
+            leftBullet->SetDamage(kNormalBulletDamage);
             bullets.push_back(std::move(leftBullet));
 
             if (GetVfxSystem()) {
-                GetVfxSystem()->TriggerMuzzleFlash(rightOffset, 0.85f);
-                GetVfxSystem()->TriggerMuzzleFlash(leftOffset, 0.85f);
+                GetVfxSystem()->TriggerMuzzleFlash(rightOffset, kDoubleMuzzleFlashScale);
+                GetVfxSystem()->TriggerMuzzleFlash(leftOffset, kDoubleMuzzleFlashScale);
             }
         } else {
-            // 通常の1発発射: 機首銃口から奥照準の中心へ向けて射出（弾サイズに合わせて前方へオフセット）
-            Vector3 muzzlePos = { playerPos.x + forwardVec.x * 6.5f, playerPos.y + forwardVec.y * 6.5f, playerPos.z + forwardVec.z * 6.5f };
+            // 通常の1発発射: 機首銃口から奥照準の中心へ向けて射出
+            Vector3 muzzlePos = { playerPos.x + forwardVec.x * kSingleShotForwardOffset, playerPos.y + forwardVec.y * kSingleShotForwardOffset, playerPos.z + forwardVec.z * kSingleShotForwardOffset };
             Vector3 direction = {
                 targetPos.x - muzzlePos.x,
                 targetPos.y - muzzlePos.y,
@@ -113,16 +125,16 @@ void NormalWeapon::Attack(Input* input,
 
             auto newBullet = std::make_unique<PlayerBullet>();
             newBullet->Initialize(object3dCommon_, muzzlePos, velocity, parentCamera, hoverEnemy);
-            newBullet->SetDamage(2.0f);
+            newBullet->SetDamage(kNormalBulletDamage);
             bullets.push_back(std::move(newBullet));
 
             if (GetVfxSystem()) {
-                GetVfxSystem()->TriggerMuzzleFlash(muzzlePos, 1.0f);
+                GetVfxSystem()->TriggerMuzzleFlash(muzzlePos, kSingleMuzzleFlashScale);
             }
         }
 
         // 通常ショットSE再生
-        SoundManager::GetInstance()->PlaySE("player_shot.mp3", 0.7f);
+        SoundManager::GetInstance()->PlaySE("player_shot.mp3", kNormalShotSeVolume);
     }
 }
 
