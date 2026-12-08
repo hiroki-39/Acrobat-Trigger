@@ -762,7 +762,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::CreateTextureResource(cons
 }
 
 [[nodiscard]]
-Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::UploadTextureData(Microsoft::WRL::ComPtr<ID3D12Resource> texture, const DirectX::ScratchImage& mipImages)
+Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::UploadTextureData(const Microsoft::WRL::ComPtr<ID3D12Resource>& texture, const DirectX::ScratchImage& mipImages)
 {
 	std::vector<D3D12_SUBRESOURCE_DATA> subresources;
 	DirectX::PrepareUpload(
@@ -822,7 +822,7 @@ void DirectXCommon::BeginTextureUploadBatch()
 	textureUploadQueue_.clear();
 }
 
-void DirectXCommon::AddTextureUpload(Microsoft::WRL::ComPtr<ID3D12Resource> texture, Microsoft::WRL::ComPtr<ID3D12Resource> intermediate, const std::vector<D3D12_SUBRESOURCE_DATA>& subresources)
+void DirectXCommon::AddTextureUpload(const Microsoft::WRL::ComPtr<ID3D12Resource>& texture, const Microsoft::WRL::ComPtr<ID3D12Resource>& intermediate, const std::vector<D3D12_SUBRESOURCE_DATA>& subresources)
 {
 	textureUploadQueue_.push_back({ texture, intermediate, subresources });
 }

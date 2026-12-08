@@ -508,11 +508,12 @@ void TitleScene::UpdateDebugCamera(float dt)
     Vector3 forward = { std::sinf(yaw), 0.0f, std::cosf(yaw) };
     Vector3 right = { std::cosf(yaw), 0.0f, -std::sinf(yaw) };
 
-    auto normalize = [](Vector3 v)
+    auto normalize = [](const Vector3& v)
     {
-        float len = std::sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (len > 1e-6f) { v.x /= len; v.y /= len; v.z /= len; }
-        return v;
+        Vector3 res = v;
+        float len = std::sqrtf(res.x * res.x + res.y * res.y + res.z * res.z);
+        if (len > 1e-6f) { res.x /= len; res.y /= len; res.z /= len; }
+        return res;
     };
 
     forward = normalize(forward);

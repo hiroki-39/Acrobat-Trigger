@@ -136,7 +136,7 @@ public://メンバ関数
 	/// テクスチャデータの転送
 	/// </summary>
 	[[nodiscard]]
-	Microsoft::WRL::ComPtr<ID3D12Resource> UploadTextureData(Microsoft::WRL::ComPtr<ID3D12Resource> texture, const DirectX::ScratchImage& mipImages);
+	Microsoft::WRL::ComPtr<ID3D12Resource> UploadTextureData(const Microsoft::WRL::ComPtr<ID3D12Resource>& texture, const DirectX::ScratchImage& mipImages);
 
 	/// <summary>
 	/// テクスチャアップロードバッチ開始
@@ -147,8 +147,8 @@ public://メンバ関数
 	/// テクスチャアップロードバッチ完了
 	/// </summary>
 	void AddTextureUpload(
-		Microsoft::WRL::ComPtr<ID3D12Resource> texture,
-		Microsoft::WRL::ComPtr<ID3D12Resource> intermediate,
+		const Microsoft::WRL::ComPtr<ID3D12Resource>& texture,
+		const Microsoft::WRL::ComPtr<ID3D12Resource>& intermediate,
 		const std::vector<D3D12_SUBRESOURCE_DATA>& subresources
 	);
 
