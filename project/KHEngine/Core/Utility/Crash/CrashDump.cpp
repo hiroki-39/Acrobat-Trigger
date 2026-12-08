@@ -54,9 +54,13 @@ namespace KHEngine
 
 						if (ok)
 						{
-							std::wstring wpath(filePath);
+							int utf8Size = ::WideCharToMultiByte(CP_UTF8, 0, filePath, -1, nullptr, 0, nullptr, nullptr);
 							std::string path;
-							path.assign(wpath.begin(), wpath.end());
+							if (utf8Size > 1)
+							{
+								path.resize(static_cast<size_t>(utf8Size - 1));
+								::WideCharToMultiByte(CP_UTF8, 0, filePath, -1, path.data(), utf8Size, nullptr, nullptr);
+							}
 							Logger::Log(std::string("Crash dump written: ") + path);
 						}
 						else

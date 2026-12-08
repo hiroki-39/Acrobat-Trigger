@@ -2,7 +2,9 @@
 #include<Windows.h>
 #include<assert.h>
 #include<wrl.h>
-#define DIRECTLIB_VERSION 0x0800
+#ifndef DIRECTINPUT_VERSION
+#define DIRECTINPUT_VERSION 0x0800
+#endif
 #include<dinput.h>
 #include<Xinput.h>
 
