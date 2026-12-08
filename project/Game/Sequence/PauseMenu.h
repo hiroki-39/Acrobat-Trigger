@@ -10,9 +10,9 @@ class PauseMenu
 public:
 	enum class Option
 	{
-		Resume = 0,
-		Retry = 1,
-		Title = 2
+		kResume = 0,
+		kRetry = 1,
+		kTitle = 2
 	};
 
 	/// <summary>
@@ -35,5 +35,5 @@ public:
 
 private:
 	bool isPaused_ = false;
-	Option selectedOption_ = Option::Resume;
+	Option selectedOption_ = Option::kResume;
 };

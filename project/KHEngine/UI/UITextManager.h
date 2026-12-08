@@ -9,9 +9,9 @@
 // UIテキスト揃え方向
 enum class UITextAlign
 {
-	Left = 0,
-	Center,
-	Right
+	kLeft = 0,
+	kCenter,
+	kRight
 };
 
 // UIテキスト単体データ
@@ -21,7 +21,7 @@ struct UITextItem
 	std::string text;                                   // 表示文字列
 	Vector2 position = { 0.0f, 0.0f };                  // 基準解像度 (1280x720) 上の座標
 	float fontSize = 24.0f;                             // フォントサイズ (px)
-	ImGuiManager::FontType fontType = ImGuiManager::FontType::Japanese_MPLUS; // フォント種類
+	ImGuiManager::FontType fontType = ImGuiManager::FontType::kJapaneseMplus; // フォント種類
 	Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };         // 文字色 (RGBA)
 	
 	bool hasOutline = true;                             // 縁取り (袋文字)
@@ -38,7 +38,7 @@ struct UITextItem
 	float underlineThickness = 2.5f;                     // 下線の太さ (px)
 	float underlineOffsetY = 42.0f;                      // 下線のY位置オフセット (px)
 
-	UITextAlign align = UITextAlign::Left;              // 配置揃え
+	UITextAlign align = UITextAlign::kLeft;              // 配置揃え
 	bool isVisible = true;                              // 表示フラグ
 };
 

@@ -68,7 +68,7 @@ void UITextManager::SetupDefaultScenes()
 		titleMain.text = "RAIL SHOOTER";
 		titleMain.position = { 640.0f, 220.0f };
 		titleMain.fontSize = 52.0f;
-		titleMain.fontType = ImGuiManager::FontType::Japanese_MPLUS_Large;
+		titleMain.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		titleMain.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		titleMain.hasOutline = true;
 		titleMain.outlineColor = { 0.0f, 0.2f, 0.4f, 1.0f };
@@ -76,7 +76,7 @@ void UITextManager::SetupDefaultScenes()
 		titleMain.hasShadow = true;
 		titleMain.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		titleMain.shadowOffset = { 3.0f, 3.0f };
-		titleMain.align = UITextAlign::Center;
+		titleMain.align = UITextAlign::kCenter;
 		titleScene.items.push_back(titleMain);
 		titleScene.itemMap[titleMain.id] = 0;
 
@@ -85,12 +85,12 @@ void UITextManager::SetupDefaultScenes()
 		startPrompt.text = "PRESS SPACE TO START";
 		startPrompt.position = { 640.0f, 520.0f };
 		startPrompt.fontSize = 24.0f;
-		startPrompt.fontType = ImGuiManager::FontType::English_FiraMono;
+		startPrompt.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		startPrompt.color = { 0.3f, 0.85f, 1.0f, 1.0f };
 		startPrompt.hasOutline = true;
 		startPrompt.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 		startPrompt.outlineThickness = 2.0f;
-		startPrompt.align = UITextAlign::Center;
+		startPrompt.align = UITextAlign::kCenter;
 		titleScene.items.push_back(startPrompt);
 		titleScene.itemMap[startPrompt.id] = 1;
 	}
@@ -104,7 +104,7 @@ void UITextManager::SetupDefaultScenes()
 		scoreItem.text = "SCORE: 000000";
 		scoreItem.position = { 40.0f, 30.0f };
 		scoreItem.fontSize = 28.0f;
-		scoreItem.fontType = ImGuiManager::FontType::English_FiraMono;
+		scoreItem.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		scoreItem.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		scoreItem.hasOutline = true;
 		scoreItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -112,7 +112,7 @@ void UITextManager::SetupDefaultScenes()
 		scoreItem.hasShadow = true;
 		scoreItem.shadowColor = { 0.0f, 0.0f, 0.0f, 0.6f };
 		scoreItem.shadowOffset = { 2.0f, 2.0f };
-		scoreItem.align = UITextAlign::Left;
+		scoreItem.align = UITextAlign::kLeft;
 		gameplayScene.items.push_back(scoreItem);
 		gameplayScene.itemMap[scoreItem.id] = 0;
 
@@ -121,12 +121,12 @@ void UITextManager::SetupDefaultScenes()
 		lockOnItem.text = "LOCK ON: 0 / 4";
 		lockOnItem.position = { 40.0f, 65.0f };
 		lockOnItem.fontSize = 22.0f;
-		lockOnItem.fontType = ImGuiManager::FontType::English_FiraMono;
+		lockOnItem.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		lockOnItem.color = { 0.2f, 0.9f, 1.0f, 1.0f };
 		lockOnItem.hasOutline = true;
 		lockOnItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 		lockOnItem.outlineThickness = 2.0f;
-		lockOnItem.align = UITextAlign::Left;
+		lockOnItem.align = UITextAlign::kLeft;
 		gameplayScene.items.push_back(lockOnItem);
 		gameplayScene.itemMap[lockOnItem.id] = 1;
 
@@ -135,12 +135,12 @@ void UITextManager::SetupDefaultScenes()
 		hpItem.text = "SHIELD / HP";
 		hpItem.position = { 20.0f, 635.0f };
 		hpItem.fontSize = 18.0f;
-		hpItem.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+		hpItem.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		hpItem.color = { 0.3f, 1.0f, 0.5f, 1.0f };
 		hpItem.hasOutline = true;
 		hpItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 		hpItem.outlineThickness = 1.5f;
-		hpItem.align = UITextAlign::Left;
+		hpItem.align = UITextAlign::kLeft;
 		gameplayScene.items.push_back(hpItem);
 		gameplayScene.itemMap[hpItem.id] = 2;
 
@@ -149,7 +149,7 @@ void UITextManager::SetupDefaultScenes()
 		missionItem.text = "敵部隊ヲ殲滅セヨ";
 		missionItem.position = { 640.0f, 100.0f };
 		missionItem.fontSize = 32.0f;
-		missionItem.fontType = ImGuiManager::FontType::Japanese_MPLUS_Large;
+		missionItem.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		missionItem.color = { 1.0f, 0.85f, 0.2f, 1.0f };
 		missionItem.hasOutline = true;
 		missionItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -157,7 +157,7 @@ void UITextManager::SetupDefaultScenes()
 		missionItem.hasShadow = true;
 		missionItem.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		missionItem.shadowOffset = { 3.0f, 3.0f };
-		missionItem.align = UITextAlign::Center;
+		missionItem.align = UITextAlign::kCenter;
 		missionItem.isVisible = false;
 		gameplayScene.items.push_back(missionItem);
 		gameplayScene.itemMap[missionItem.id] = 3;
@@ -167,7 +167,7 @@ void UITextManager::SetupDefaultScenes()
 		readyItem.text = "READY...";
 		readyItem.position = { 640.0f, 280.0f };
 		readyItem.fontSize = 42.0f;
-		readyItem.fontType = ImGuiManager::FontType::English_FiraMono_Large;
+		readyItem.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
 		readyItem.color = { 1.0f, 0.9f, 0.3f, 1.0f };
 		readyItem.hasOutline = true;
 		readyItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -175,7 +175,7 @@ void UITextManager::SetupDefaultScenes()
 		readyItem.hasShadow = true;
 		readyItem.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		readyItem.shadowOffset = { 2.0f, 2.0f };
-		readyItem.align = UITextAlign::Center;
+		readyItem.align = UITextAlign::kCenter;
 		readyItem.isVisible = false;
 		gameplayScene.items.push_back(readyItem);
 		gameplayScene.itemMap[readyItem.id] = 4;
@@ -185,7 +185,7 @@ void UITextManager::SetupDefaultScenes()
 		missionStartItem.text = "MISSION START!";
 		missionStartItem.position = { 640.0f, 270.0f };
 		missionStartItem.fontSize = 56.0f;
-		missionStartItem.fontType = ImGuiManager::FontType::English_FiraMono_Large;
+		missionStartItem.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
 		missionStartItem.color = { 0.24f, 1.0f, 0.55f, 1.0f };
 		missionStartItem.hasOutline = true;
 		missionStartItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -193,7 +193,7 @@ void UITextManager::SetupDefaultScenes()
 		missionStartItem.hasShadow = true;
 		missionStartItem.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		missionStartItem.shadowOffset = { 3.0f, 3.0f };
-		missionStartItem.align = UITextAlign::Center;
+		missionStartItem.align = UITextAlign::kCenter;
 		missionStartItem.isVisible = false;
 		gameplayScene.items.push_back(missionStartItem);
 		gameplayScene.itemMap[missionStartItem.id] = 5;
@@ -203,7 +203,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverTitle.text = "GAME OVER";
 		gameOverTitle.position = { 640.0f, 275.0f };
 		gameOverTitle.fontSize = 64.0f;
-		gameOverTitle.fontType = ImGuiManager::FontType::English_FiraMono_Large;
+		gameOverTitle.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
 		gameOverTitle.color = { 0.20f, 0.98f, 1.00f, 1.0f };
 		gameOverTitle.hasOutline = true;
 		gameOverTitle.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -216,7 +216,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverTitle.underlineWidth = 320.0f;
 		gameOverTitle.underlineThickness = 2.5f;
 		gameOverTitle.underlineOffsetY = 42.0f;
-		gameOverTitle.align = UITextAlign::Center;
+		gameOverTitle.align = UITextAlign::kCenter;
 		gameOverTitle.isVisible = false;
 		gameplayScene.items.push_back(gameOverTitle);
 		gameplayScene.itemMap[gameOverTitle.id] = 6;
@@ -226,7 +226,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverRetry.text = "RETRY MISSION";
 		gameOverRetry.position = { 640.0f, 420.0f };
 		gameOverRetry.fontSize = 28.0f;
-		gameOverRetry.fontType = ImGuiManager::FontType::English_FiraMono;
+		gameOverRetry.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		gameOverRetry.color = { 1.0f, 0.9f, 0.6f, 1.0f };
 		gameOverRetry.hasOutline = true;
 		gameOverRetry.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -234,7 +234,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverRetry.hasShadow = true;
 		gameOverRetry.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		gameOverRetry.shadowOffset = { 2.0f, 2.0f };
-		gameOverRetry.align = UITextAlign::Center;
+		gameOverRetry.align = UITextAlign::kCenter;
 		gameOverRetry.isVisible = false;
 		gameplayScene.items.push_back(gameOverRetry);
 		gameplayScene.itemMap[gameOverRetry.id] = 7;
@@ -244,7 +244,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverTitleNav.text = "RETURN TO TITLE";
 		gameOverTitleNav.position = { 640.0f, 470.0f };
 		gameOverTitleNav.fontSize = 24.0f;
-		gameOverTitleNav.fontType = ImGuiManager::FontType::English_FiraMono;
+		gameOverTitleNav.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		gameOverTitleNav.color = { 0.7f, 0.75f, 0.8f, 1.0f };
 		gameOverTitleNav.hasOutline = true;
 		gameOverTitleNav.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -252,7 +252,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverTitleNav.hasShadow = true;
 		gameOverTitleNav.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		gameOverTitleNav.shadowOffset = { 2.0f, 2.0f };
-		gameOverTitleNav.align = UITextAlign::Center;
+		gameOverTitleNav.align = UITextAlign::kCenter;
 		gameOverTitleNav.isVisible = false;
 		gameplayScene.items.push_back(gameOverTitleNav);
 		gameplayScene.itemMap[gameOverTitleNav.id] = 8;
@@ -262,7 +262,7 @@ void UITextManager::SetupDefaultScenes()
 		clearTitle.text = "MISSION COMPLETE";
 		clearTitle.position = { 640.0f, 260.0f };
 		clearTitle.fontSize = 54.0f;
-		clearTitle.fontType = ImGuiManager::FontType::English_FiraMono_Large;
+		clearTitle.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
 		clearTitle.color = { 1.0f, 0.85f, 0.2f, 1.0f };
 		clearTitle.hasOutline = true;
 		clearTitle.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -270,7 +270,7 @@ void UITextManager::SetupDefaultScenes()
 		clearTitle.hasShadow = true;
 		clearTitle.shadowColor = { 0.0f, 0.0f, 0.0f, 0.8f };
 		clearTitle.shadowOffset = { 3.0f, 3.0f };
-		clearTitle.align = UITextAlign::Center;
+		clearTitle.align = UITextAlign::kCenter;
 		clearTitle.isVisible = false;
 		gameplayScene.items.push_back(clearTitle);
 		gameplayScene.itemMap[clearTitle.id] = 9;
@@ -280,7 +280,7 @@ void UITextManager::SetupDefaultScenes()
 		clearScore.text = "SCORE: 000000";
 		clearScore.position = { 640.0f, 360.0f };
 		clearScore.fontSize = 32.0f;
-		clearScore.fontType = ImGuiManager::FontType::English_FiraMono;
+		clearScore.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		clearScore.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		clearScore.hasOutline = true;
 		clearScore.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -288,7 +288,7 @@ void UITextManager::SetupDefaultScenes()
 		clearScore.hasShadow = true;
 		clearScore.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		clearScore.shadowOffset = { 2.0f, 2.0f };
-		clearScore.align = UITextAlign::Center;
+		clearScore.align = UITextAlign::kCenter;
 		clearScore.isVisible = false;
 		gameplayScene.items.push_back(clearScore);
 		gameplayScene.itemMap[clearScore.id] = 10;
@@ -298,7 +298,7 @@ void UITextManager::SetupDefaultScenes()
 		clearReturn.text = "PRESS SPACE TO RETURN TO TITLE";
 		clearReturn.position = { 640.0f, 520.0f };
 		clearReturn.fontSize = 24.0f;
-		clearReturn.fontType = ImGuiManager::FontType::English_FiraMono;
+		clearReturn.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		clearReturn.color = { 0.85f, 0.9f, 0.95f, 1.0f };
 		clearReturn.hasOutline = true;
 		clearReturn.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -306,7 +306,7 @@ void UITextManager::SetupDefaultScenes()
 		clearReturn.hasShadow = true;
 		clearReturn.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		clearReturn.shadowOffset = { 2.0f, 2.0f };
-		clearReturn.align = UITextAlign::Center;
+		clearReturn.align = UITextAlign::kCenter;
 		clearReturn.isVisible = false;
 		gameplayScene.items.push_back(clearReturn);
 		gameplayScene.itemMap[clearReturn.id] = 11;
@@ -321,7 +321,7 @@ void UITextManager::SetupDefaultScenes()
 		clearTitle.text = "MISSION COMPLETE";
 		clearTitle.position = { 640.0f, 240.0f };
 		clearTitle.fontSize = 52.0f;
-		clearTitle.fontType = ImGuiManager::FontType::Japanese_MPLUS_Large;
+		clearTitle.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		clearTitle.color = { 1.0f, 0.85f, 0.2f, 1.0f };
 		clearTitle.hasOutline = true;
 		clearTitle.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -329,7 +329,7 @@ void UITextManager::SetupDefaultScenes()
 		clearTitle.hasShadow = true;
 		clearTitle.shadowColor = { 0.0f, 0.0f, 0.0f, 0.7f };
 		clearTitle.shadowOffset = { 3.0f, 3.0f };
-		clearTitle.align = UITextAlign::Center;
+		clearTitle.align = UITextAlign::kCenter;
 		clearScene.items.push_back(clearTitle);
 		clearScene.itemMap[clearTitle.id] = 0;
 
@@ -338,12 +338,12 @@ void UITextManager::SetupDefaultScenes()
 		clearReturn.text = "PRESS SPACE TO RETURN TO TITLE";
 		clearReturn.position = { 640.0f, 520.0f };
 		clearReturn.fontSize = 24.0f;
-		clearReturn.fontType = ImGuiManager::FontType::English_FiraMono;
+		clearReturn.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		clearReturn.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		clearReturn.hasOutline = true;
 		clearReturn.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 		clearReturn.outlineThickness = 2.0f;
-		clearReturn.align = UITextAlign::Center;
+		clearReturn.align = UITextAlign::kCenter;
 		clearScene.items.push_back(clearReturn);
 		clearScene.itemMap[clearReturn.id] = 1;
 	}
@@ -357,7 +357,7 @@ void UITextManager::SetupDefaultScenes()
 		overTitle.text = "GAME OVER";
 		overTitle.position = { 640.0f, 240.0f };
 		overTitle.fontSize = 56.0f;
-		overTitle.fontType = ImGuiManager::FontType::Japanese_MPLUS_Large;
+		overTitle.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		overTitle.color = { 1.0f, 0.2f, 0.2f, 1.0f };
 		overTitle.hasOutline = true;
 		overTitle.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -370,7 +370,7 @@ void UITextManager::SetupDefaultScenes()
 		overTitle.underlineWidth = 320.0f;
 		overTitle.underlineThickness = 2.5f;
 		overTitle.underlineOffsetY = 42.0f;
-		overTitle.align = UITextAlign::Center;
+		overTitle.align = UITextAlign::kCenter;
 		overScene.items.push_back(overTitle);
 		overScene.itemMap[overTitle.id] = 0;
 
@@ -379,12 +379,12 @@ void UITextManager::SetupDefaultScenes()
 		overRetry.text = "PRESS SPACE TO RETRY";
 		overRetry.position = { 640.0f, 520.0f };
 		overRetry.fontSize = 24.0f;
-		overRetry.fontType = ImGuiManager::FontType::English_FiraMono;
+		overRetry.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 		overRetry.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		overRetry.hasOutline = true;
 		overRetry.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 		overRetry.outlineThickness = 2.0f;
-		overRetry.align = UITextAlign::Center;
+		overRetry.align = UITextAlign::kCenter;
 		overScene.items.push_back(overRetry);
 		overScene.itemMap[overRetry.id] = 1;
 	}
@@ -789,13 +789,13 @@ void UITextManager::DrawImGuiEditor()
 		// 位置プリセットボタン
 		ImGui::TextDisabled("プリセット位置:");
 		ImGui::SameLine();
-		if (ImGui::SmallButton("左上")) { item.position = { 40.0f, 30.0f }; item.align = UITextAlign::Left; isChanged = true; }
+		if (ImGui::SmallButton("左上")) { item.position = { 40.0f, 30.0f }; item.align = UITextAlign::kLeft; isChanged = true; }
 		ImGui::SameLine();
-		if (ImGui::SmallButton("右上")) { item.position = { 1240.0f, 30.0f }; item.align = UITextAlign::Right; isChanged = true; }
+		if (ImGui::SmallButton("右上")) { item.position = { 1240.0f, 30.0f }; item.align = UITextAlign::kRight; isChanged = true; }
 		ImGui::SameLine();
-		if (ImGui::SmallButton("中央")) { item.position = { 640.0f, 360.0f }; item.align = UITextAlign::Center; isChanged = true; }
+		if (ImGui::SmallButton("中央")) { item.position = { 640.0f, 360.0f }; item.align = UITextAlign::kCenter; isChanged = true; }
 		ImGui::SameLine();
-		if (ImGui::SmallButton("下中央")) { item.position = { 640.0f, 650.0f }; item.align = UITextAlign::Center; isChanged = true; }
+		if (ImGui::SmallButton("下中央")) { item.position = { 640.0f, 650.0f }; item.align = UITextAlign::kCenter; isChanged = true; }
 
 		// 揃え
 		int alignInt = static_cast<int>(item.align);
@@ -888,17 +888,17 @@ void UITextManager::Draw(ImDrawList* drawList, const ImVec2& screenOffset, const
 			float prog = sceneManager->GetTransitionProgress();
 			switch (state)
 			{
-			case SceneManager::TransitionState::FadeOut:
+			case SceneManager::TransitionState::kFadeOut:
 				// 画面が閉じるにつれてフェードアウト (prog: 0.0 -> 1.0)
 				transitionAlpha = (std::max)(0.0f, 1.0f - prog);
 				break;
-			case SceneManager::TransitionState::FadeOutHold:
-			case SceneManager::TransitionState::Loading:
-			case SceneManager::TransitionState::FadeInWait:
+			case SceneManager::TransitionState::kFadeOutHold:
+			case SceneManager::TransitionState::kLoading:
+			case SceneManager::TransitionState::kFadeInWait:
 				// 暗転中・ロード中は完全に非表示
 				transitionAlpha = 0.0f;
 				break;
-			case SceneManager::TransitionState::FadeIn:
+			case SceneManager::TransitionState::kFadeIn:
 				// 画面が開くにつれてフェードイン (prog: 0.0 -> 1.0)
 				transitionAlpha = (std::min)(1.0f, prog);
 				break;
@@ -955,11 +955,11 @@ void UITextManager::Draw(ImDrawList* drawList, const ImVec2& screenOffset, const
 		ImVec2 textSize = font->CalcTextSizeA(scaledFontSize, FLT_MAX, -1.0f, item.text.c_str());
 
 		// アライメント調整
-		if (item.align == UITextAlign::Center)
+		if (item.align == UITextAlign::kCenter)
 		{
 			textPos.x -= textSize.x * 0.5f;
 		}
-		else if (item.align == UITextAlign::Right)
+		else if (item.align == UITextAlign::kRight)
 		{
 			textPos.x -= textSize.x;
 		}

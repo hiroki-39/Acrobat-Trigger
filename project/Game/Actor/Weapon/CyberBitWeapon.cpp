@@ -40,7 +40,7 @@ public:
             }
         }
     }
-    BitFlightState GetType() const override { return BitFlightState::IDLE_HOVER; }
+    BitFlightState GetType() const override { return BitFlightState::kIdleHover; }
 };
 
 class CyberBitWeapon::ReturningBitState final : public CyberBitWeapon::IBitFlightState {
@@ -102,7 +102,7 @@ public:
             outLookDir = { b.velocity.x / vLen, b.velocity.y / vLen, b.velocity.z / vLen };
         }
     }
-    BitFlightState GetType() const override { return BitFlightState::RETURNING; }
+    BitFlightState GetType() const override { return BitFlightState::kReturning; }
 };
 
 class CyberBitWeapon::HomingAttackBitState final : public CyberBitWeapon::IBitFlightState {
@@ -200,7 +200,7 @@ public:
             b.flightState = std::make_unique<ReturningBitState>();
         }
     }
-    BitFlightState GetType() const override { return BitFlightState::HOMING_ATTACK; }
+    BitFlightState GetType() const override { return BitFlightState::kHomingAttack; }
     bool IsAttackFlight() const override { return true; }
 };
 
@@ -224,7 +224,7 @@ public:
             b.flightState = std::make_unique<HomingAttackBitState>();
         }
     }
-    BitFlightState GetType() const override { return BitFlightState::ARC_OUTWARD; }
+    BitFlightState GetType() const override { return BitFlightState::kArcOutward; }
     bool IsAttackFlight() const override { return true; }
 };
 
@@ -250,7 +250,7 @@ void CyberBitWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     modelMgr->LoadModel("RockOn.obj");
 
     // 2. 4基のファンネル（サイバービット）端末を生成・セットアップ
-    for (int i = 0; i < BIT_COUNT; ++i) {
+    for (int i = 0; i < kBitCount; ++i) {
         auto& b = bits_[i];
         b.flightState = std::make_unique<IdleHoverBitState>();
         b.flightTimer = 0.0f;
@@ -309,7 +309,7 @@ void CyberBitWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     }
 
     // 3. マルチロックオン用3Dレティクルの初期化
-    for (int i = 0; i < MAX_TARGETS; ++i) {
+    for (int i = 0; i < kMaxTargets; ++i) {
         lockOnReticles_[i] = std::make_unique<Object3d>();
         lockOnReticles_[i]->Initialize(object3dCommon_);
         lockOnReticles_[i]->SetModel("RockOn.obj");
@@ -333,7 +333,7 @@ void CyberBitWeapon::Reset() {
     spaceKeyWasPressed_ = false;
     multiLockedEnemies_.clear();
 
-    for (int i = 0; i < MAX_TARGETS; ++i) {
+    for (int i = 0; i < kMaxTargets; ++i) {
         if (lockOnReticles_[i]) {
             lockOnReticles_[i]->SetScale({ 0.001f, 0.001f, 0.001f });
         }
@@ -376,7 +376,7 @@ void CyberBitWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Ene
     Vector3 pRight = { pMat.m[0][0], pMat.m[0][1], pMat.m[0][2] };
 
     // 自機周囲での待機オフセット（4基のフォーメーション）
-    const Vector3 kIdleOffsets[BIT_COUNT] = {
+    const Vector3 kIdleOffsets[kBitCount] = {
         { -2.4f,  1.2f, -1.0f }, // 0: 左上翼端
         {  2.4f,  1.2f, -1.0f }, // 1: 右上翼端
         { -2.8f, -0.6f, -1.8f }, // 2: 左下後方
@@ -384,7 +384,7 @@ void CyberBitWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Ene
     };
 
     // 4基のファンネル端末の飛翔・弧の更新
-    for (int i = 0; i < BIT_COUNT; ++i) {
+    for (int i = 0; i < kBitCount; ++i) {
         auto& b = bits_[i];
 
         // 各パーツの独立自転アニメーション
@@ -458,7 +458,7 @@ void CyberBitWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Ene
         }
     }
 
-    for (int i = 0; i < MAX_TARGETS; ++i) {
+    for (int i = 0; i < kMaxTargets; ++i) {
         if (lockOnReticles_[i]) lockOnReticles_[i]->Update();
     }
 }
@@ -562,7 +562,7 @@ void CyberBitWeapon::Attack(Input* input,
     // -------------------------------------------------------------
     // 2. ロックオンレティクル描画トランスフォーム更新
     // -------------------------------------------------------------
-    for (int i = 0; i < MAX_TARGETS; ++i) {
+    for (int i = 0; i < kMaxTargets; ++i) {
         if (!lockOnReticles_[i]) continue;
 
         bool isValidTarget = false;
@@ -613,14 +613,14 @@ void CyberBitWeapon::Attack(Input* input,
         int launchedCount = 0;
 
         // 各端末の初期外向き初速パラメータ（自機から外側へ美しく弧を描いて広がる）
-        const struct ArcDir { float r; float u; float f; } kArcDirs[BIT_COUNT] = {
+        const struct ArcDir { float r; float u; float f; } kArcDirs[kBitCount] = {
             { -1.5f,  1.0f, 1.4f }, // 0: 左上へ美しく広がる
             {  1.5f,  1.0f, 1.4f }, // 1: 右上へ美しく広がる
             { -1.8f, -0.6f, 1.2f }, // 2: 左下へ美しく広がる
             {  1.8f, -0.6f, 1.2f }  // 3: 右下へ美しく広がる
         };
 
-        for (size_t i = 0; i < multiLockedEnemies_.size() && i < BIT_COUNT; ++i) {
+        for (size_t i = 0; i < multiLockedEnemies_.size() && i < kBitCount; ++i) {
             const auto& t = multiLockedEnemies_[i];
             bool isDead = false;
             if (t.boss) {
@@ -717,7 +717,7 @@ void CyberBitWeapon::Draw() {
     }
 
     // 3Dマルチロックオン照準枠は2D HUD描画に完全移行したためDrawは行わない
-    // for (int i = 0; i < MAX_TARGETS; ++i) {
+    // for (int i = 0; i < kMaxTargets; ++i) {
     //     if (lockOnReticles_[i]) {
     //         lockOnReticles_[i]->Draw();
     //     }
@@ -762,7 +762,7 @@ void CyberBitWeapon::DrawUI() {
 bool CyberBitWeapon::IsDepleted() const {
     if (ammo_ > 0 || !multiLockedEnemies_.empty()) return false;
     for (const auto& b : bits_) {
-        if (b.GetStateType() != BitFlightState::IDLE_HOVER) return false;
+        if (b.GetStateType() != BitFlightState::kIdleHover) return false;
     }
     return true;
 }

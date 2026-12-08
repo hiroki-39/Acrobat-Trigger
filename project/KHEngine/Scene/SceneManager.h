@@ -31,12 +31,12 @@ class SceneManager
 public:
 	enum class TransitionState
 	{
-		None,            // 通常時
-		FadeOut,         // 暗転中（旧シーン稼働中 -> 左右から中央へ閉じる）
-		FadeOutHold,     // 暗転完了・完全黒描画確定待ち（真っ黒を画面にPresent）
-		Loading,         // 暗転中ロード実行（旧シーン破棄＆新シーン初期化）
-		FadeInWait,      // ロード直後のタメ（先行更新と黒画面保持）
-		FadeIn           // 明転中（新シーン稼働中 -> 中央から左右端へ開く）
+		kNone,            // 通常時
+		kFadeOut,         // 暗転中（旧シーン稼働中 -> 左右から中央へ閉じる）
+		kFadeOutHold,     // 暗転完了・完全黒描画確定待ち（真っ黒を画面にPresent）
+		kLoading,         // 暗転中ロード実行（旧シーン破棄＆新シーン初期化）
+		kFadeInWait,      // ロード直後のタメ（先行更新と黒画面保持）
+		kFadeIn           // 明転中（新シーン稼働中 -> 中央から左右端へ開く）
 	};
 
 	SceneManager();
@@ -54,14 +54,14 @@ public:
 	/// <param name="sceneName">遷移先のシーン名</param>
 	/// <param name="fadeDuration">フェードアウト/インにかける時間（秒）</param>
 	/// <param name="fadeColor">フェード色（デフォルト: 仮想空間ディープティール）</param>
-	void ChangeScene(const std::string& sceneName, float fadeDuration = 0.5f, const Vector4& fadeColor = { 0.012f, 0.045f, 0.080f, 1.0f }, TransitionType type = TransitionType::Hexagon);
+	void ChangeScene(const std::string& sceneName, float fadeDuration = 0.5f, const Vector4& fadeColor = { 0.012f, 0.045f, 0.080f, 1.0f }, TransitionType type = TransitionType::kHexagon);
 
 	/// <summary>
 	/// 遷移中かどうか
 	/// </summary>
 	bool IsTransitioning() const { return state_ && state_->IsTransitioning(); }
 	TransitionState GetTransitionState() const {
-		return state_ ? static_cast<TransitionState>(state_->GetStateIndex()) : TransitionState::None;
+		return state_ ? static_cast<TransitionState>(state_->GetStateIndex()) : TransitionState::kNone;
 	}
 	float GetTransitionProgress() const { return transitionProgress_; }
 
@@ -118,8 +118,8 @@ private:
 	std::string currentSceneName_ = "TITLE";
 
 	// トランジション管理 (StatePattern)
-	TransitionType defaultTransitionType_ = TransitionType::Hexagon;
-	TransitionType transitionType_ = TransitionType::Hexagon; // デフォルト: ヘキサゴン
+	TransitionType defaultTransitionType_ = TransitionType::kHexagon;
+	TransitionType transitionType_ = TransitionType::kHexagon; // デフォルト: ヘキサゴン
 	std::unique_ptr<ITransitionState> state_;
 	std::string nextSceneName_;
 	float fadeDuration_ = 0.9f; // Hexagonのデフォルト仕様 (片道0.9秒、往復トータル1.8秒)

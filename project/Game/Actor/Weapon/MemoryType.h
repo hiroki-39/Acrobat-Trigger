@@ -7,14 +7,14 @@
 /// メモリ（武器形態）の種類定義
 /// </summary>
 enum class MemoryType {
-    NONE = 0,      // 基本形態（通常弾）
-    CHARGE_SHOT,   // チャージショット（長押し高威力狙撃弾）
-    BOMB,          // 爆弾（画面広範囲・敵弾消去）
-    SPREAD,        // 拡散弾（多連装スプレッドショット）
-    FUNNEL,        // ファンネル（自律追尾・連続射撃端末）
-    CYBER_BIT,     // ビット（サイバー粒子マルチロックオン）
-    LASER_BEAM,    // レーザービーム（持続照射スイープビーム）
-    COUNT
+    kNone = 0,      // 基本形態（通常弾）
+    kChargeShot,   // チャージショット（長押し高威力狙撃弾）
+    kBomb,          // 爆弾（画面広範囲・敵弾消去）
+    kSpread,        // 拡散弾（多連装スプレッドショット）
+    kFunnel,        // ファンネル（自律追尾・連続射撃端末）
+    kCyberBit,     // ビット（サイバー粒子マルチロックオン）
+    kLaserBeam,    // レーザービーム（持続照射スイープビーム）
+    kCount
 };
 
 /// <summary>
@@ -31,7 +31,7 @@ struct MemoryTypeInfo {
 /// MemoryType に対応するメタデータをデータテーブルから O(1) で取得する
 /// </summary>
 inline const MemoryTypeInfo& GetMemoryTypeInfo(MemoryType type) {
-    static constexpr std::array<MemoryTypeInfo, static_cast<size_t>(MemoryType::COUNT)> kTable = {{
+    static constexpr std::array<MemoryTypeInfo, static_cast<size_t>(MemoryType::kCount)> kTable = {{
         // NONE
         { "通常弾",     "normal", { 1.0f,  1.0f,  1.0f,  1.0f }, { 0.4f,  0.9f,  1.0f,  1.0f } },
         // CHARGE_SHOT

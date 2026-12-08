@@ -189,7 +189,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
         if (bullet->IsDead()) continue;
         Sphere bulletSphere = { bullet->GetPosition(), kPlayerBulletBossHitRadius };
         int hitCarIdx = -1;
-        BossPartType hitPartType = BossPartType::Carriage;
+        BossPartType hitPartType = BossPartType::kCarriage;
         int hitPartIdx = -1;
         Vector3 hitPos = bulletSphere.center;
 
@@ -227,7 +227,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
                 ctx.onSpawnBulletHit(hitPos, bullet->GetVelocity());
             }
             SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.35f);
-            if (hitPartType != BossPartType::Carriage)
+            if (hitPartType != BossPartType::kCarriage)
             {
                 if (ctx.score) *ctx.score += 150; // 部位攻撃ボーナス
             }
@@ -244,7 +244,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
         if (missile->IsDead()) continue;
         Sphere missileSphere = { missile->GetPosition(), 2.2f };
         int hitCarIdx = -1;
-        BossPartType hitPartType = BossPartType::Carriage;
+        BossPartType hitPartType = BossPartType::kCarriage;
         int hitPartIdx = -1;
         Vector3 hitPos = missileSphere.center;
 
@@ -277,7 +277,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
             missile->OnCollision();
             ctx.boss->OnDamaged(hitCarIdx, 6, hitPartType, hitPartIdx);
             // 巨大ボス車体に埋もれて見えないのを防ぐため、着弾時のミサイル位置からカメラ方向・上方向へ引き出す
-            Vector3 fxPos = (hitPartType == BossPartType::Carriage) ? missile->GetPreviousPosition() : hitPos;
+            Vector3 fxPos = (hitPartType == BossPartType::kCarriage) ? missile->GetPreviousPosition() : hitPos;
             if (ctx.cameraObject)
             {
                 const Matrix4x4& cMat = ctx.cameraObject->GetmatWorld();
@@ -285,7 +285,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
                 float len = std::sqrt(toCam.x * toCam.x + toCam.y * toCam.y + toCam.z * toCam.z);
                 if (len > 0.001f)
                 {
-                    float pull = (hitPartType == BossPartType::Carriage) ? 9.0f : 3.5f;
+                    float pull = (hitPartType == BossPartType::kCarriage) ? 9.0f : 3.5f;
                     fxPos.x += (toCam.x / len) * pull;
                     fxPos.y += (toCam.y / len) * pull + 2.5f;
                     fxPos.z += (toCam.z / len) * pull;
@@ -300,7 +300,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
                 ctx.explosionEffect->SetPosition(fxPos);
                 ctx.explosionEffect->Play();
             }
-            if (hitPartType != BossPartType::Carriage)
+            if (hitPartType != BossPartType::kCarriage)
             {
                 if (ctx.score) *ctx.score += 300; // 部位破壊ボーナス
             }
@@ -557,7 +557,7 @@ void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
         {
             if ((*it)->CheckCollision(ctx.player))
             {
-                if ((*it)->GetType() == RingType::POWER_UP)
+                if ((*it)->GetType() == RingType::kPowerUp)
                 {
                     if (ctx.onPowerUpRingCollected)
                     {
@@ -574,7 +574,7 @@ void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
                         ctx.onSpawnRingPass((*it)->GetPosition(), false);
                     }
                 }
-                else if ((*it)->GetType() == RingType::HEAL)
+                else if ((*it)->GetType() == RingType::kHeal)
                 {
                     ctx.player->Heal(3000);
                     SoundManager::GetInstance()->PlaySE("powerup.mp3", 0.8f);
@@ -707,7 +707,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             // 1つの障害物に対して複数部位が同時に当たる場合があるため、
             // 押し戻しに使う代表結果(bestRes)と、左右翼の個別被弾フラグを分けて記録する
             CollisionResult bestRes;
-            Player::PlayerPart bestPart = Player::PlayerPart::Body;
+            Player::PlayerPart bestPart = Player::PlayerPart::kBody;
             bool hitAny = false;
             bool hitLeftWing = false;
             bool hitRightWing = false;
@@ -725,12 +725,12 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 if (obs->CheckCollisionWithOBB(partInfo.obb, &partRes, &testedTris, &hitTris))
                 {
                     // 左右の翼が接触していた場合は、後で個別ダメージを与えるため接触座標を記録
-                    if (partInfo.part == Player::PlayerPart::LeftWing)
+                    if (partInfo.part == Player::PlayerPart::kLeftWing)
                     {
                         hitLeftWing = true;
                         leftWingHitPos = partRes.hitPoint;
                     }
-                    else if (partInfo.part == Player::PlayerPart::RightWing)
+                    else if (partInfo.part == Player::PlayerPart::kRightWing)
                     {
                         hitRightWing = true;
                         rightWingHitPos = partRes.hitPoint;
@@ -739,7 +739,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                     // 押し戻し用の代表衝突を選択：
                     // 胴体(Body)への衝突を最優先し、同条件なら最もめり込みが深い結果を採用する
                     if (!hitAny ||
-                        (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
+                        (partInfo.part == Player::PlayerPart::kBody && bestPart != Player::PlayerPart::kBody) ||
                         (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
                     {
                         bestRes = partRes;
@@ -757,13 +757,13 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             {
                 bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
                 // 胴体衝突が優先されてOnTerrainCollisionが翼を処理しなかった場合も、接触した翼へ漏れなくダメージを反映
-                if (hitLeftWing && bestPart != Player::PlayerPart::LeftWing)
+                if (hitLeftWing && bestPart != Player::PlayerPart::kLeftWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::LeftWing, &leftWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kLeftWing, &leftWingHitPos) || causedDamage;
                 }
-                if (hitRightWing && bestPart != Player::PlayerPart::RightWing)
+                if (hitRightWing && bestPart != Player::PlayerPart::kRightWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::RightWing, &rightWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kRightWing, &rightWingHitPos) || causedDamage;
                 }
                 if (causedDamage && ctx.cameraShakeTimer)
                 {
@@ -791,7 +791,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             if (!modelObj) continue;
 
             CollisionResult bestRes;
-            Player::PlayerPart bestPart = Player::PlayerPart::Body;
+            Player::PlayerPart bestPart = Player::PlayerPart::kBody;
             bool hitAny = false;
             bool hitLeftWing = false;
             bool hitRightWing = false;
@@ -808,12 +808,12 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 std::vector<Triangle> hitTris;
                 if (modelObj->CheckCollisionWithOBB(partInfo.obb, &partRes, &testedTris, &hitTris))
                 {
-                    if (partInfo.part == Player::PlayerPart::LeftWing)
+                    if (partInfo.part == Player::PlayerPart::kLeftWing)
                     {
                         hitLeftWing = true;
                         leftWingHitPos = partRes.hitPoint;
                     }
-                    else if (partInfo.part == Player::PlayerPart::RightWing)
+                    else if (partInfo.part == Player::PlayerPart::kRightWing)
                     {
                         hitRightWing = true;
                         rightWingHitPos = partRes.hitPoint;
@@ -821,7 +821,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
 
                     // 胴体優先・最大めり込み深さで代表衝突を決定
                     if (!hitAny ||
-                        (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
+                        (partInfo.part == Player::PlayerPart::kBody && bestPart != Player::PlayerPart::kBody) ||
                         (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
                     {
                         bestRes = partRes;
@@ -837,13 +837,13 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             if (hitAny)
             {
                 bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
-                if (hitLeftWing && bestPart != Player::PlayerPart::LeftWing)
+                if (hitLeftWing && bestPart != Player::PlayerPart::kLeftWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::LeftWing, &leftWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kLeftWing, &leftWingHitPos) || causedDamage;
                 }
-                if (hitRightWing && bestPart != Player::PlayerPart::RightWing)
+                if (hitRightWing && bestPart != Player::PlayerPart::kRightWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::RightWing, &rightWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kRightWing, &rightWingHitPos) || causedDamage;
                 }
                 if (causedDamage && ctx.cameraShakeTimer)
                 {

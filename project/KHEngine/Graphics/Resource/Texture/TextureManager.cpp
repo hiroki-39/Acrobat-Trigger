@@ -18,10 +18,10 @@ TextureManager* TextureManager::GetInstance()
 void TextureManager::Finalize()
 {
 	// 内部リソースの解放（ComPtr とコンテナの自動管理に任せる）
-	textureDatas.clear();
-	textureIndexToFilePath.clear();
+	textureDatas_.clear();
+	textureIndexToFilePath_.clear();
 	dxCommon_ = nullptr;
-	srvManager = nullptr;
+	srvManager_ = nullptr;
 }
 
 void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
@@ -29,11 +29,11 @@ void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 	dxCommon_ = dxCommon;
 
 	// メンバ変数として記録する
-	this->srvManager = srvManager;
+	srvManager_ = srvManager;
 
 	// 事前確保（ヒープの最大数に合わせて）
-	textureDatas.reserve(srvManager->kMaxSRVCount);
-	textureIndexToFilePath.reserve(srvManager->kMaxSRVCount);
+	textureDatas_.reserve(srvManager_->kMaxSRVCount);
+	textureIndexToFilePath_.reserve(srvManager_->kMaxSRVCount);
 
 	// 常に専用の1x1白テクスチャを生成して登録する（uvChecker を既定にしない）
 	{
@@ -61,21 +61,21 @@ void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 		tex.rawData[3] = 0xFF;
 
 		// SRV インデックス割当
-		tex.srvIndex = srvManager->Allocate();
+		tex.srvIndex = srvManager_->Allocate();
 
 		// マッピングを追加（srvIndex と配列インデックスを一致させる）
-		if (textureIndexToFilePath.size() <= tex.srvIndex) {
-			textureIndexToFilePath.resize(tex.srvIndex + 1);
+		if (textureIndexToFilePath_.size() <= tex.srvIndex) {
+			textureIndexToFilePath_.resize(tex.srvIndex + 1);
 		}
 		// 内部キーとして固定の論理名を使う
 		const std::string key = "__default_white__";
-		textureIndexToFilePath[tex.srvIndex] = key;
+		textureIndexToFilePath_[tex.srvIndex] = key;
 
-		tex.srvHandleCPU = srvManager->GetSRVCPUDescriptorHandle(tex.srvIndex);
-		tex.srvHandleGPU = srvManager->GetSRVGPUDescriptorHandle(tex.srvIndex);
+		tex.srvHandleCPU = srvManager_->GetSRVCPUDescriptorHandle(tex.srvIndex);
+		tex.srvHandleGPU = srvManager_->GetSRVGPUDescriptorHandle(tex.srvIndex);
 
 		// SRVの作成
-		srvManager->CreateSRVforTexture2D(
+		srvManager_->CreateSRVforTexture2D(
 			tex.srvIndex,
 			tex.resource.Get(),
 			tex.metadata.format,
@@ -100,24 +100,24 @@ void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 		// 転送用に生成した中間リソースをテクスチャデータ構造体に格納
 		tex.intermediateResource = dxCommon_->CreateBufferResource(intermediateSize);
 
-		// textureDatas に格納（キーは内部キー）
-		textureDatas.emplace(key, std::move(tex));
+		// textureDatas_ に格納（キーは内部キー）
+		textureDatas_.emplace(key, std::move(tex));
 
 		// Add upload
-		auto& added = textureDatas.at(key);
+		auto& added = textureDatas_.at(key);
 		dxCommon_->BeginTextureUploadBatch();
 		dxCommon_->AddTextureUpload(added.resource, added.intermediateResource, added.subresources);
 		dxCommon_->ExecuteTextureUploadBatch();
 
 		// デフォルトインデックスを保持（必ずこの生成白テクスチャを既定にする）
-		defaultTextureIndex_ = textureDatas.at(key).srvIndex;
+		defaultTextureIndex_ = textureDatas_.at(key).srvIndex;
 	}
 }
 
 void TextureManager::LoadTexture(const std::string& filePath)
 {
 	// 論理名またはパスを実パスに解決
-	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::Texture);
+	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::kTexture);
 
 	// 存在しない場合はそのまま試す（古いコード互換）
 	if (resolved.empty())
@@ -126,13 +126,13 @@ void TextureManager::LoadTexture(const std::string& filePath)
 	}
 
 	// すでに読み込まれているかチェック（キーは実パス）
-	if (textureDatas.find(resolved) != textureDatas.end())
+	if (textureDatas_.find(resolved) != textureDatas_.end())
 	{
 		return;
 	}
 
 	// テクスチャ枚数上限チェック
-	assert(textureDatas.size() + 1 < SrvManager::kMaxSRVCount);
+	assert(textureDatas_.size() + 1 < SrvManager::kMaxSRVCount);
 
 	// ファイルパスをwstringに変換
 	std::wstring wFilePath = StringUtility::ConvertString(resolved);
@@ -182,10 +182,10 @@ void TextureManager::LoadTexture(const std::string& filePath)
 	}
 
 	// テクスチャデータを追加（key=resolved）
-	textureDatas.emplace(resolved, TextureData{});
+	textureDatas_.emplace(resolved, TextureData{});
 
 	// 追加したテクスチャデータの参照を取得
-	TextureData& textureData = textureDatas[resolved];
+	TextureData& textureData = textureDatas_[resolved];
 
 	// ファイルから読み取った情報を格納
 	const auto& finalMetadata = mipImages.GetMetadata();
@@ -194,26 +194,26 @@ void TextureManager::LoadTexture(const std::string& filePath)
 
 	if (!textureData.resource)
 	{
-		textureDatas.erase(resolved);
+		textureDatas_.erase(resolved);
 		return;
 	}
 
 	// テクスチャデータの要素数番号をSRVのインデックスにする（生インデックス）
-	textureData.srvIndex = srvManager->Allocate();
+	textureData.srvIndex = srvManager_->Allocate();
 
 	// インデックス -> ファイルパス マッピングを追加（srvIndex と配列インデックスを一致させる）
-	if (textureIndexToFilePath.size() <= textureData.srvIndex) {
-		textureIndexToFilePath.resize(textureData.srvIndex + 1);
+	if (textureIndexToFilePath_.size() <= textureData.srvIndex) {
+		textureIndexToFilePath_.resize(textureData.srvIndex + 1);
 	}
-	textureIndexToFilePath[textureData.srvIndex] = resolved;
+	textureIndexToFilePath_[textureData.srvIndex] = resolved;
 
-	textureData.srvHandleCPU = srvManager->GetSRVCPUDescriptorHandle(textureData.srvIndex);
-	textureData.srvHandleGPU = srvManager->GetSRVGPUDescriptorHandle(textureData.srvIndex);
+	textureData.srvHandleCPU = srvManager_->GetSRVCPUDescriptorHandle(textureData.srvIndex);
+	textureData.srvHandleGPU = srvManager_->GetSRVGPUDescriptorHandle(textureData.srvIndex);
 
 	// SRVの作成（キューブマップか2Dテクスチャかで分岐）
 	if (finalMetadata.IsCubemap())
 	{
-		srvManager->CreateSRVforTextureCube(
+		srvManager_->CreateSRVforTextureCube(
 			textureData.srvIndex,
 			textureData.resource.Get(),
 			finalMetadata.format,
@@ -222,7 +222,7 @@ void TextureManager::LoadTexture(const std::string& filePath)
 	}
 	else
 	{
-		srvManager->CreateSRVforTexture2D(
+		srvManager_->CreateSRVforTexture2D(
 			textureData.srvIndex,
 			textureData.resource.Get(),
 			finalMetadata.format,
@@ -255,7 +255,7 @@ void TextureManager::LoadTexture(const std::string& filePath)
 
 void TextureManager::ClearIntermediateResources()
 {
-	for (auto& [filePath, textureData] : textureDatas)
+	for (auto& [filePath, textureData] : textureDatas_)
 	{
 		// 中間リソースを解放
 		textureData.intermediateResource.Reset();
@@ -274,18 +274,18 @@ void TextureManager::ExecuteUploadCommands()
 uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath)
 {
 	// 解決して実パスキーで検索
-	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::Texture);
+	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::kTexture);
 	if (resolved.empty()) resolved = filePath;
 
 	// 読み込み済みテクスチャを検索
-	if (textureDatas.contains(resolved))
+	if (textureDatas_.contains(resolved))
 	{
-		TextureData& textureData = textureDatas[resolved];
+		TextureData& textureData = textureDatas_[resolved];
 		return textureData.srvIndex;
 	}
 
 	// テクスチャ条件をチェック
-	assert(srvManager->CanAllocate());
+	assert(srvManager_->CanAllocate());
 
 	// 見つからなかったらデフォルトを返す（null 相当より安全）
 	return defaultTextureIndex_;
@@ -293,11 +293,11 @@ uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath)
 
 D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetSrvHandleGPU(const std::string& filePath)
 {
-	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::Texture);
+	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::kTexture);
 	if (resolved.empty()) resolved = filePath;
 
-	assert(textureDatas.contains(resolved));
-	TextureData& textureData = textureDatas[resolved];
+	assert(textureDatas_.contains(resolved));
+	TextureData& textureData = textureDatas_[resolved];
 
 	return textureData.srvHandleGPU;
 }
@@ -330,12 +330,12 @@ std::vector<D3D12_SUBRESOURCE_DATA> TextureManager::CreateSubresources(const Dir
 const DirectX::TexMetadata& TextureManager::GetMetaData(uint32_t TextureIndex)
 {
 	// 生インデックス（0始まり）でチェック
-	assert(TextureIndex < textureIndexToFilePath.size());
+	assert(TextureIndex < textureIndexToFilePath_.size());
 
 	// インデックス -> ファイルパス経由で参照
-	const std::string& filePath = textureIndexToFilePath[TextureIndex];
-	auto it = textureDatas.find(filePath);
-	assert(it != textureDatas.end());
+	const std::string& filePath = textureIndexToFilePath_[TextureIndex];
+	auto it = textureDatas_.find(filePath);
+	assert(it != textureDatas_.end());
 
 	// メタデータを返す
 	return it->second.metadata;
@@ -343,16 +343,16 @@ const DirectX::TexMetadata& TextureManager::GetMetaData(uint32_t TextureIndex)
 
 uint32_t TextureManager::GetSrvIndex(const std::string& filePath)
 {
-	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::Texture);
+	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::kTexture);
 	if (resolved.empty()) resolved = filePath;
 
-	if (textureDatas.contains(resolved))
+	if (textureDatas_.contains(resolved))
 	{
-		TextureData& textureData = textureDatas[resolved];
+		TextureData& textureData = textureDatas_[resolved];
 		return textureData.srvIndex;
 	}
 
-	assert(srvManager->CanAllocate());
+	assert(srvManager_->CanAllocate());
 
 	return defaultTextureIndex_;
 }

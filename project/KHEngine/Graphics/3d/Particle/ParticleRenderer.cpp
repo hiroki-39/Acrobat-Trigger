@@ -17,7 +17,7 @@ static D3D12_BLEND_DESC MakeBlendDescForMode(BlendMode mode)
 
 	switch (mode)
 	{
-	case BlendMode::Alpha: // Alpha
+	case BlendMode::kAlpha: // Alpha
 		desc.RenderTarget[0].BlendEnable = TRUE;
 		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
 		desc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
@@ -26,7 +26,7 @@ static D3D12_BLEND_DESC MakeBlendDescForMode(BlendMode mode)
 		desc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
 		desc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 		break;
-	case BlendMode::Additive: // Additive
+	case BlendMode::kAdditive: // Additive
 		desc.RenderTarget[0].BlendEnable = TRUE;
 		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
 		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
@@ -35,7 +35,7 @@ static D3D12_BLEND_DESC MakeBlendDescForMode(BlendMode mode)
 		desc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
 		desc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 		break;
-	case BlendMode::Multiply: // Multiply
+	case BlendMode::kMultiply: // Multiply
 		desc.RenderTarget[0].BlendEnable = TRUE;
 		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_DEST_COLOR;
 		desc.RenderTarget[0].DestBlend = D3D12_BLEND_ZERO;
@@ -44,7 +44,7 @@ static D3D12_BLEND_DESC MakeBlendDescForMode(BlendMode mode)
 		desc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ZERO;
 		desc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 		break;
-	case BlendMode::PreMultiplied: // PreMultiplied
+	case BlendMode::kPreMultiplied: // PreMultiplied
 		desc.RenderTarget[0].BlendEnable = TRUE;
 		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_ONE;
 		desc.RenderTarget[0].DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
@@ -53,7 +53,7 @@ static D3D12_BLEND_DESC MakeBlendDescForMode(BlendMode mode)
 		desc.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
 		desc.RenderTarget[0].BlendOpAlpha = D3D12_BLEND_OP_ADD;
 		break;
-	case BlendMode::None: // None
+	case BlendMode::kNone: // None
 	default:
 		desc.RenderTarget[0].BlendEnable = FALSE;
 		desc.RenderTarget[0].SrcBlend = D3D12_BLEND_ONE;
@@ -239,9 +239,9 @@ void ParticleRenderer::Initialize(DirectXCommon* dxCommon, SrvManager* srvManage
 	depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
 	// シェーダーコンパイル（main と同じパス）
-	ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->compileshader(L"resources/shaders/Particle.VS.hlsl", L"vs_6_0");
+	ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Particle.VS.hlsl", L"vs_6_0");
 	assert(vertexShaderBlob != nullptr);
-	ComPtr<IDxcBlob> pixelShaderBlob = dxCommon_->compileshader(L"resources/shaders/Particle.PS.hlsl", L"ps_6_0");
+	ComPtr<IDxcBlob> pixelShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Particle.PS.hlsl", L"ps_6_0");
 	assert(pixelShaderBlob != nullptr);
 
 	// 共通 PSO 設定
@@ -260,7 +260,7 @@ void ParticleRenderer::Initialize(DirectXCommon* dxCommon, SrvManager* srvManage
 	commonPsoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
 	// PSO をブレンドモードごとに生成
-	const int kBlendCount = static_cast<int>(BlendMode::Count);
+	const int kBlendCount = static_cast<int>(BlendMode::kCount);
 	psoForBlendMode_.resize(kBlendCount);
 	for (int i = 0; i < kBlendCount; ++i)
 	{

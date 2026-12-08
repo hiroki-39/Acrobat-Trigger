@@ -54,7 +54,7 @@ void DemoPlayController::Update(
 				float moveX = std::sin(demoTimer_ * 2.2f) * moveAmpX;
 				float moveY = std::sin(demoTimer_ * 1.5f + 0.6f) * moveAmpY;
 				bool rollNow = false;
-				if (!inFinisher && bossBattle && bossBattle->GetStep() == BossBattleController::Step::BATTLE && boss && boss->IsCloseToPlayer() && !demoHitTriggered_ && demoSurvivalTimer_ >= 0.5f)
+				if (!inFinisher && bossBattle && bossBattle->GetStep() == BossBattleController::Step::kBattle && boss && boss->IsCloseToPlayer() && !demoHitTriggered_ && demoSurvivalTimer_ >= 0.5f)
 				{
 					demoHitTriggered_ = true; // デモ用バレルロール1回トリガーとして使用
 					rollNow = true;
@@ -63,7 +63,7 @@ void DemoPlayController::Update(
 			}
 			demoTimer_ += dt;
 
-			if (bossBattle && bossBattle->GetStep() == BossBattleController::Step::NOT_ACTIVE)
+			if (bossBattle && bossBattle->GetStep() == BossBattleController::Step::kNotActive)
 			{
 				// 39%位置から開始後、すぐにボス戦へ移行
 				demoSurvivalTimer_ += dt;
@@ -73,7 +73,7 @@ void DemoPlayController::Update(
 					if (onStartBossWarning) onStartBossWarning();
 				}
 			}
-			else if (bossBattle && bossBattle->GetStep() == BossBattleController::Step::BATTLE && boss && boss->IsActive() &&
+			else if (bossBattle && bossBattle->GetStep() == BossBattleController::Step::kBattle && boss && boss->IsActive() &&
 				(!finisher || (!finisher->IsActive() && !finisher->IsCompleted())))
 			{
 				// ボスがカメラ前方（並走位置）にしっかり映ってからタイマーを進める

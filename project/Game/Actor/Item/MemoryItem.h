@@ -13,7 +13,7 @@ class GamePlayVfxManager;
 /// </summary>
 class MemoryItem {
 public:
-    void Initialize(Object3dCommon* object3dCommon, const Vector3& pos, MemoryType type = MemoryType::CYBER_BIT);
+    void Initialize(Object3dCommon* object3dCommon, const Vector3& pos, MemoryType type = MemoryType::kCyberBit);
     void Update(float gameSpeed, Player* player, GamePlayVfxManager* vfxManager = nullptr);
     void Draw();
 
@@ -28,14 +28,14 @@ public:
     }
 
     // デバッグ・調整用グローバル設定アクセサ
-    static float GetScaleMultiplier() { return s_ScaleMultiplier; }
-    static void SetScaleMultiplier(float multiplier) { s_ScaleMultiplier = multiplier; }
-    static const Vector4& GetCustomBitColor() { return s_CustomBitColor; }
-    static void SetCustomBitColor(const Vector4& color) { s_CustomBitColor = color; }
+    static float GetScaleMultiplier() { return sScaleMultiplier; }
+    static void SetScaleMultiplier(float multiplier) { sScaleMultiplier = multiplier; }
+    static const Vector4& GetCustomBitColor() { return sCustomBitColor; }
+    static void SetCustomBitColor(const Vector4& color) { sCustomBitColor = color; }
 
 private:
-    static float s_ScaleMultiplier;
-    static Vector4 s_CustomBitColor;
+    static float sScaleMultiplier;
+    static Vector4 sCustomBitColor;
     static constexpr int kOrbitBitCount = 3;
 
     std::unique_ptr<Object3d> object_ = nullptr;      // memory_core（メモリ種類ごとの色）
@@ -46,7 +46,7 @@ private:
     Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };
     Vector3 baseScale_ = { 0.065f, 0.065f, 0.065f }; // 視認性を高めた拡大スケール (約2.6倍)
 
-    MemoryType memoryType_ = MemoryType::CYBER_BIT;
+    MemoryType memoryType_ = MemoryType::kCyberBit;
     Vector4 itemColor_ = { 1.0f, 0.65f, 0.12f, 1.0f }; // 地形（シアン/青）の補色となる高輝度エレクトリックオレンジ
 
     float animTimer_ = 0.0f;

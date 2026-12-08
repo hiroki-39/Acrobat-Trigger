@@ -16,14 +16,14 @@ class ArmoredTrainBoss;
 /// </summary>
 class CyberBitWeapon : public ILockOnWeapon {
 public:
-    static const int MAX_TARGETS = 8;
-    static const int BIT_COUNT = 4;
+    static const int kMaxTargets = 8;
+    static const int kBitCount = 4;
 
     enum class BitFlightState {
-        IDLE_HOVER,    // 自機周囲で待機・追従ホバリング
-        ARC_OUTWARD,   // 外側へ弧を描いて展開・加速
-        HOMING_ATTACK, // ターゲットへ向かって弧を描きながら急襲
-        RETURNING      // 攻撃完了後、弧を描いて自機へ帰還
+        kIdleHover,    // 自機周囲で待機・追従ホバリング
+        kArcOutward,   // 外側へ弧を描いて展開・加速
+        kHomingAttack, // ターゲットへ向かって弧を描きながら急襲
+        kReturning      // 攻撃完了後、弧を描いて自機へ帰還
     };
 
     struct BitUnit;
@@ -50,7 +50,7 @@ public:
 
     struct BitUnit {
         std::unique_ptr<IBitFlightState> flightState;
-        BitFlightState GetStateType() const { return flightState ? flightState->GetType() : BitFlightState::IDLE_HOVER; }
+        BitFlightState GetStateType() const { return flightState ? flightState->GetType() : BitFlightState::kIdleHover; }
         bool IsAttackFlight() const { return flightState && flightState->IsAttackFlight(); }
         Vector3 position = { 0.0f, 0.0f, 0.0f };
         Vector3 prevPosition = { 0.0f, 0.0f, 0.0f };
@@ -93,7 +93,7 @@ public:
     void DrawUI() override;
     void Reset() override;
     bool IsDepleted() const override;
-    MemoryType GetType() const override { return MemoryType::CYBER_BIT; }
+    MemoryType GetType() const override { return MemoryType::kCyberBit; }
     float GetRemainingRatio() const override {
         return maxAmmo_ > 0 ? (static_cast<float>(ammo_) / static_cast<float>(maxAmmo_)) : 0.0f;
     }
@@ -123,8 +123,8 @@ private:
     int maxAmmo_ = 12;         // 最大弾数
     int maxSimultaneous_ = 4;  // 同時ロックオン可能数（4基のファンネル）
 
-    std::array<BitUnit, BIT_COUNT> bits_;
-    std::array<std::unique_ptr<Object3d>, MAX_TARGETS> lockOnReticles_;
+    std::array<BitUnit, kBitCount> bits_;
+    std::array<std::unique_ptr<Object3d>, kMaxTargets> lockOnReticles_;
     std::vector<LockOnTarget> multiLockedEnemies_;
 
     float reloadTimer_ = 0.0f;

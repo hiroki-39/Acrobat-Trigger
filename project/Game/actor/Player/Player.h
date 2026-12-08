@@ -20,33 +20,33 @@ class Player {
     friend class PlayerModularParts;
 public:
     enum class WeaponType {
-        NORMAL,
-        MISSILE
+        kNormal,
+        kMissile
     };
 
     /// <summary>
     /// 自機の部位識別子（部位別OBB判定・翼破損・将来の武器パーツ換装で共通利用）
     /// </summary>
     enum class PlayerPart {
-        Body = 0,
-        LeftWing,
-        RightWing
+        kBody = 0,
+        kLeftWing,
+        kRightWing
     };
 
     /// <summary>
     /// 翼の破損状態（2段階：正常 → 1回ヒットで損傷警告 → 2回ヒットで破損）
     /// </summary>
     enum class WingState {
-        Intact = 0,
-        Damaged,
-        Broken
+        kIntact = 0,
+        kDamaged,
+        kBroken
     };
 
     /// <summary>
     /// 部位別のワールド空間OBB情報
     /// </summary>
     struct PartOBB {
-        PlayerPart part = PlayerPart::Body;
+        PlayerPart part = PlayerPart::kBody;
         OBB obb{};
     };
 
@@ -294,7 +294,7 @@ public:
     void PurgeMemory();
     MemoryType GetEquippedMemoryType() const { return weaponManager_.GetCurrentType(); }
     MemoryType GetPendingMemoryType() const { return pendingMemoryType_; }
-    bool HasPendingMemory() const { return pendingMemoryType_ != MemoryType::NONE; }
+    bool HasPendingMemory() const { return pendingMemoryType_ != MemoryType::kNone; }
     int GetWeaponAmmo() const { return weaponManager_.GetAmmo(); }
     int GetWeaponMaxAmmo() const { return weaponManager_.GetMaxAmmo(); }
     std::vector<LockOnTargetHUD> GetLockOnTargets() const { return weaponManager_.GetLockOnTargets(); }
@@ -341,7 +341,7 @@ public:
     }
 
     void OnCollision(const Vector3* hitPos = nullptr);
-    bool OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera = nullptr, const Vector3* hitPoint = nullptr, PlayerPart hitPart = PlayerPart::Body);
+    bool OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera = nullptr, const Vector3* hitPoint = nullptr, PlayerPart hitPart = PlayerPart::kBody);
     OBB GetWorldOBB() const;
     OBB GetPartWorldOBB(PlayerPart part) const;
     std::vector<PartOBB> GetActivePartOBBs() const;
@@ -365,13 +365,13 @@ public:
     WingState GetRightWingState() const { return wings_[1].state; }
     int GetLeftWingHp() const { return wings_[0].hp; }
     int GetRightWingHp() const { return wings_[1].hp; }
-    bool IsLeftWingBroken() const { return wings_[0].state == WingState::Broken; }
-    bool IsRightWingBroken() const { return wings_[1].state == WingState::Broken; }
+    bool IsLeftWingBroken() const { return wings_[0].state == WingState::kBroken; }
+    bool IsRightWingBroken() const { return wings_[1].state == WingState::kBroken; }
     bool HasBrokenWing() const { return IsLeftWingBroken() || IsRightWingBroken(); }
     int GetBrokenWingCount() const {
         int c = 0;
-        if (wings_[0].state == WingState::Broken) ++c;
-        if (wings_[1].state == WingState::Broken) ++c;
+        if (wings_[0].state == WingState::kBroken) ++c;
+        if (wings_[1].state == WingState::kBroken) ++c;
         return c;
     }
     std::vector<WingVfxEvent> ConsumeWingVfxEvents() {
@@ -413,7 +413,7 @@ public:
     }
     size_t GetLockedEnemyCount() const { return multiLockedEnemies_.size(); }
     int GetMaxMissiles() const { return maxMissiles_; }
-    static int GetMaxAllowedMissiles() { return MAX_MISSILES; }
+    static int GetMaxAllowedMissiles() { return kMaxMissiles; }
 
     void SetVisible(bool visible) { isVisible_ = visible; }
     bool IsVisible() const { return isVisible_; }
@@ -520,8 +520,8 @@ private:
         float maxLife = 12.0f; // 約0.2秒（12フレーム）
         bool active = false;
     };
-    static const int MAX_AFTER_IMAGES = 6;
-    std::array<RollAfterImage, MAX_AFTER_IMAGES> rollAfterImages_;
+    static const int kMaxAfterImages = 6;
+    std::array<RollAfterImage, kMaxAfterImages> rollAfterImages_;
     float rollAfterImageSpawnTimer_ = 0.0f;
 
     void UpdateGroundMarker();
@@ -542,7 +542,7 @@ private:
     // -------------------------------------------------------------
     struct WingSlot {
         static constexpr int kMaxHp = 2;
-        WingState state = WingState::Intact;
+        WingState state = WingState::kIntact;
         int hp = kMaxHp;
         float hitCooldown = 0.0f;      // 連続フレームでの多重ダメージ防止（フレーム）
         float breakAnimTimer = 0.0f;   // 破損直後のワイヤーフレーム強調演出タイマー（秒）
@@ -573,8 +573,8 @@ private:
     Vector3 wingColliderSize_ = { 1.1f, 0.85f, 2.38f };   // 左右翼OBBのサイズ (幅X, 厚みY, 奥行Z)
     Vector3 wingColliderOffset_ = { 1.2f, 0.0f, -0.2f };  // 左右翼OBBのローカル位置オフセット (Xは左翼で反転)
     float wingInstabilityPhase_ = 0.0f; // 翼破損時の機体不安定揺れ位相
-    MemoryType pendingMemoryType_ = MemoryType::NONE; // 翼破損中に拾ったメモリ（データ保持のみ、修復時に自動装備）
-    MemoryType lastAppliedWeaponModelType_ = MemoryType::NONE; // 武器モデル同期キャッシュ
+    MemoryType pendingMemoryType_ = MemoryType::kNone; // 翼破損中に拾ったメモリ（データ保持のみ、修復時に自動装備）
+    MemoryType lastAppliedWeaponModelType_ = MemoryType::kNone; // 武器モデル同期キャッシュ
     // メモリー取得時の武装換装＆パージ/弾切れ時の変身解除演出ステート
     struct WeaponTransformAnim {
         static constexpr float kSwitchTime = 0.28f;          // 取得時：スキャン波が機体中央を通過→モデル差し替え時刻 (秒)
@@ -589,8 +589,8 @@ private:
         bool isDepleted = false;
         float timer = 0.0f;
         float emitAccum = 0.0f;
-        MemoryType targetType = MemoryType::NONE;
-        MemoryType sourceType = MemoryType::NONE;
+        MemoryType targetType = MemoryType::kNone;
+        MemoryType sourceType = MemoryType::kNone;
     };
     WeaponTransformAnim weaponTransformAnim_;
     WingBreakVfxParams wingBreakVfxParams_;
@@ -704,12 +704,12 @@ private:
     
     WeaponManager weaponManager_;
 
-    WeaponType currentWeapon_ = WeaponType::NORMAL;
-    static const int MAX_MISSILES = 8;
+    WeaponType currentWeapon_ = WeaponType::kNormal;
+    static const int kMaxMissiles = 8;
     int maxMissiles_ = 4;                  // 現在の最大同時ロックオン可能数（初期4、2個目の強化リングで8）
     int powerUpLevel_ = 0;                 // 強化段階 (0: 通常, 1: ダブルショット, 2: ロックオン8 & 高速化)
-    std::array<std::unique_ptr<Object3d>, MAX_MISSILES> mountedMissiles_;
-    std::array<std::unique_ptr<Object3d>, MAX_MISSILES> lockOnReticles_;
+    std::array<std::unique_ptr<Object3d>, kMaxMissiles> mountedMissiles_;
+    std::array<std::unique_ptr<Object3d>, kMaxMissiles> lockOnReticles_;
     struct LockOnTarget {
         Enemy* enemy = nullptr;
         ArmoredTrainBoss* boss = nullptr;

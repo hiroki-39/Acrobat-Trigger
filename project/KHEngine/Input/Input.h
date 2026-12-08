@@ -88,7 +88,7 @@ public:
 	/// <summary>
 	/// コントローラーが接続されているか
 	/// </summary>
-	bool IsPadConnected() const { return padConnected; }
+	bool IsPadConnected() const { return padConnected_; }
 
 	/// <summary>
 	/// 直近の操作デバイスがコントローラー（XInput）かどうか
@@ -100,28 +100,28 @@ public:
 private:
 
 	//DirectInputのインスタンス
-	ComPtr<IDirectInput8> directInput;
+	ComPtr<IDirectInput8> directInput_;
 
 	//キーボード
-	ComPtr<IDirectInputDevice8> keyboard;
+	ComPtr<IDirectInputDevice8> keyboard_;
 
 	//マウス
-	ComPtr<IDirectInputDevice8> mouse;
+	ComPtr<IDirectInputDevice8> mouse_;
 
 	//キーの入力状態保存用配列
-	BYTE key[256] = {};
+	BYTE key_[256] = {};
 
 	//前回のキーの入力状態保存用配列
-	BYTE keyPre[256] = {};
+	BYTE keyPre_[256] = {};
 
 	//マウス状態（DIMOUSESTATE2）
-	DIMOUSESTATE2 mouseState = {};
-	DIMOUSESTATE2 mouseStatePre = {};
+	DIMOUSESTATE2 mouseState_ = {};
+	DIMOUSESTATE2 mouseStatePre_ = {};
 
 	//XInputの状態
-	XINPUT_STATE padState = {};
-	XINPUT_STATE padStatePre = {};
-	bool padConnected = false;
+	XINPUT_STATE padState_ = {};
+	XINPUT_STATE padStatePre_ = {};
+	bool padConnected_ = false;
 	bool isUsingGamepad_ = false; // 直近入力がゲームパッドか（UI表示切替用）
 
 private:

@@ -24,7 +24,7 @@ class SceneManager::NoneTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::None); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kNone); }
 	bool IsTransitioning() const override { return false; }
 };
 
@@ -32,14 +32,14 @@ class SceneManager::FadeOutTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeOut); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeOut); }
 };
 
 class SceneManager::FadeOutHoldTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeOutHold); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeOutHold); }
 	bool ShouldHoldFullBlack() const override { return true; }
 };
 
@@ -47,7 +47,7 @@ class SceneManager::LoadingTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::Loading); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kLoading); }
 	bool ShouldHoldFullBlack() const override { return true; }
 };
 
@@ -55,7 +55,7 @@ class SceneManager::FadeInWaitTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeInWait); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeInWait); }
 	bool IsOpening() const override { return true; }
 };
 
@@ -63,7 +63,7 @@ class SceneManager::FadeInTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeIn); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeIn); }
 	bool IsOpening() const override { return true; }
 };
 
@@ -344,12 +344,12 @@ void SceneManager::ChangeScene(const std::string& sceneName, float fadeDuration,
 	nextSceneName_ = sceneName;
 	fadeDuration_ = fadeDuration;
 	transitionType_ = type;
-	if (transitionType_ == TransitionType::Hexagon)
+	if (transitionType_ == TransitionType::kHexagon)
 	{
 		fadeColor_ = hexFadeColor_;
 		edgeColor_ = hexGlowColor_;
 	}
-	else if (transitionType_ == TransitionType::CRT_Off)
+	else if (transitionType_ == TransitionType::kCrtOff)
 	{
 		fadeColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };
 		edgeColor_ = { 0.35f, 0.90f, 1.0f, 1.0f };
@@ -417,7 +417,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::Text("方式切り替え:");
 	if (ImGui::RadioButton("ヘキサゴン (Hexagon)", &currentType, 1))
 	{
-		transitionType_ = TransitionType::Hexagon;
+		transitionType_ = TransitionType::kHexagon;
 		fadeDuration_ = 0.9f;
 		fadeColor_ = hexFadeColor_;
 		edgeColor_ = hexGlowColor_;
@@ -425,7 +425,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::SameLine();
 	if (ImGui::RadioButton("四角形グリッド (Square Grid)", &currentType, 0))
 	{
-		transitionType_ = TransitionType::SquareGrid;
+		transitionType_ = TransitionType::kSquareGrid;
 		fadeDuration_ = 0.5f;
 		fadeColor_ = squareFadeColor_;
 		edgeColor_ = squareEdgeColor_;
@@ -433,7 +433,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::SameLine();
 	if (ImGui::RadioButton("CRT 電源オフ (CRT TV Off)", &currentType, 2))
 	{
-		transitionType_ = TransitionType::CRT_Off;
+		transitionType_ = TransitionType::kCrtOff;
 		fadeDuration_ = 0.5f;
 		fadeColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };
 		edgeColor_ = { 0.35f, 0.90f, 1.0f, 1.0f };
@@ -442,7 +442,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::Separator();
 	ImGui::SliderFloat("遷移時間 (秒)", &fadeDuration_, 0.2f, 3.0f, "%.2f s");
 
-	if (transitionType_ == TransitionType::Hexagon)
+	if (transitionType_ == TransitionType::kHexagon)
 	{
 		ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.5f, 1.0f), "【ヘキサゴン・トランジション パラメータ】");
 		

@@ -205,7 +205,7 @@ void EnemyStudio::Update(float dt) {
     }
 
     // 装甲列車ボスモード時はボスのトランスフォームを更新して完了
-    if (editorMode_ == EditorMode::BOSS_TRAIN) {
+    if (editorMode_ == EditorMode::kBossTrain) {
         if (previewBoss_) {
             previewBoss_->ApplyTransforms();
         }
@@ -344,7 +344,7 @@ void EnemyStudio::Render() {
     // 4. 通常モデル描画
     object3dCommon_->SetCommonDrawSetting();
 
-    if (editorMode_ == EditorMode::BOSS_TRAIN) {
+    if (editorMode_ == EditorMode::kBossTrain) {
         if (previewBoss_) {
             previewBoss_->Draw();
             if (showCollider_) {
@@ -505,7 +505,7 @@ void EnemyStudio::HandleCameraInput(float contentWidth, float contentHeight) {
 
     // --- 5. ダブルクリック: 現在のモードに応じた視点リセット ---
     if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-        if (editorMode_ == EditorMode::BOSS_TRAIN) {
+        if (editorMode_ == EditorMode::kBossTrain) {
             cameraTarget_ = { 0.0f, 6.0f, -50.0f };
             cameraDistance_ = 100.0f;
             cameraYaw_ = 0.5f;
@@ -526,16 +526,16 @@ void EnemyStudio::DrawControlWindow() {
         // モード切り替えタブバー
         if (ImGui::BeginTabBar("EnemyStudioModeTabs")) {
             if (ImGui::BeginTabItem("通常エネミー編集")) {
-                if (editorMode_ != EditorMode::NORMAL_ENEMY) {
-                    editorMode_ = EditorMode::NORMAL_ENEMY;
+                if (editorMode_ != EditorMode::kNormalEnemy) {
+                    editorMode_ = EditorMode::kNormalEnemy;
                     cameraTarget_ = { 0.0f, 0.0f, 0.0f };
                     cameraDistance_ = 18.0f;
                 }
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem("装甲列車ボス編集")) {
-                if (editorMode_ != EditorMode::BOSS_TRAIN) {
-                    editorMode_ = EditorMode::BOSS_TRAIN;
+                if (editorMode_ != EditorMode::kBossTrain) {
+                    editorMode_ = EditorMode::kBossTrain;
                     cameraTarget_ = { 0.0f, 6.0f, -50.0f };
                     cameraDistance_ = 100.0f;
                     cameraYaw_ = 0.5f;
@@ -547,7 +547,7 @@ void EnemyStudio::DrawControlWindow() {
         }
 
         // 装甲列車ボス編集モード
-        if (editorMode_ == EditorMode::BOSS_TRAIN) {
+        if (editorMode_ == EditorMode::kBossTrain) {
             DrawBossControlUI();
             ImGui::End();
             return;

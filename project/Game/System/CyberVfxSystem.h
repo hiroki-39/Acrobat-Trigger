@@ -21,15 +21,15 @@ public:
     static constexpr size_t kMaxBillboardPool = 128;
 
     enum class TexKind {
-        StarBlink = 0,
-        DigitalRing,
-        SoftFade,
-        LineGlow
+        kStarBlink = 0,
+        kDigitalRing,
+        kSoftFade,
+        kLineGlow
     };
 
     struct BillboardParticle {
         bool active = false;
-        TexKind texKind = TexKind::StarBlink;
+        TexKind texKind = TexKind::kStarBlink;
         Vector3 position = { 0.0f, 0.0f, 0.0f };
         Vector3 velocity = { 0.0f, 0.0f, 0.0f };
         Vector3 startScale = { 1.0f, 1.0f, 1.0f };

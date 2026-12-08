@@ -48,12 +48,12 @@ class BossBattleController
 public:
 	enum class Step
 	{
-		NOT_ACTIVE,        // 通常道中
-		WARNING_ALERT,     // WARNING警告演出中
-		BATTLE,            // ボス戦闘中
-		DEFEATED_SEQUENCE, // 撃破演出中（連続大爆発・スロー）
-		TIME_OVER_ATTACK,  // タイムオーバー即死攻撃中
-		FINISHED           // 撃破完了
+		kNotActive,        // 通常道中
+		kWarningAlert,     // WARNING警告演出中
+		kBattle,            // ボス戦闘中
+		kDefeatedSequence, // 撃破演出中（連続大爆発・スロー）
+		kTimeOverAttack,  // タイムオーバー即死攻撃中
+		kFinished           // 撃破完了
 	};
 
 	class State
@@ -113,7 +113,7 @@ public:
 	void LoadSettings(ArmoredTrainBoss* boss);
 	void SaveSettings(ArmoredTrainBoss* boss);
 
-	Step GetStep() const { return state_ ? state_->GetStep() : Step::NOT_ACTIVE; }
+	Step GetStep() const { return state_ ? state_->GetStep() : Step::kNotActive; }
 	void SetDefeated();
 	float GetSpawnProgressThreshold() const { return bossSpawnProgressThreshold_; }
 	void SetSpawnProgressThreshold(float threshold) { bossSpawnProgressThreshold_ = threshold; }

@@ -199,7 +199,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 					services->SetGamePlaying(true);
 					scene.StartOpeningCutscene();
 				}
-				if (scene.GetGamePhase() == GamePlayScene::GamePhase::START_CUTSCENE)
+				if (scene.GetGamePhase() == GamePlayScene::GamePhase::kStartCutscene)
 				{
 					ImGui::SameLine();
 					ImGui::TextColored(ImVec4(0.4f, 0.8f, 1.0f, 1.0f), "進行中: %.2f / %.2f 秒", scene.GetOpeningSequence()->GetTimer(), scene.GetOpeningSequence()->GetDuration());
@@ -212,11 +212,11 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 					scene.SetPlaying(true);
 					services->SetGamePlaying(true);
 					if (scene.GetPlayer()) scene.GetPlayer()->SetDead(false);
-					scene.SetGamePhase(GamePlayScene::GamePhase::PLAYING);
+					scene.SetGamePhase(GamePlayScene::GamePhase::kPlaying);
 					scene.StartClearSequence();
 				}
 				ImGui::PopStyleColor(2);
-				if (scene.GetGamePhase() == GamePlayScene::GamePhase::CLEAR)
+				if (scene.GetGamePhase() == GamePlayScene::GamePhase::kClear)
 				{
 					ImGui::SameLine();
 					ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.2f, 1.0f), "クリア進行中 (Timer: %.2fs)", scene.GetClearSequence()->GetTotalTimer());
@@ -250,9 +250,9 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 						railCam->SetSpeedMultiplier(1.0f);
 					}
 
-					scene.SetGamePhase(GamePlayScene::GamePhase::PLAYING);
+					scene.SetGamePhase(GamePlayScene::GamePhase::kPlaying);
 					auto* bossBattle = scene.GetBossBattleController();
-					bool wasNotSpawned = (!scene.IsBossSpawned() || bossBattle->GetStep() == BossBattleController::Step::NOT_ACTIVE);
+					bool wasNotSpawned = (!scene.IsBossSpawned() || bossBattle->GetStep() == BossBattleController::Step::kNotActive);
 					scene.SetBossSpawned(true);
 					bossBattle->ForceStartBattle();
 
@@ -297,7 +297,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 				{
 					scene.SetPlaying(true);
 					services->SetGamePlaying(true);
-					scene.SetGamePhase(GamePlayScene::GamePhase::PLAYING);
+					scene.SetGamePhase(GamePlayScene::GamePhase::kPlaying);
 					scene.StartGameOverSequence();
 				}
 				ImGui::PopStyleColor(2);
@@ -355,7 +355,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 					}
 					ImGui::TreePop();
 				}
-				if (scene.GetGamePhase() == GamePlayScene::GamePhase::GAMEOVER)
+				if (scene.GetGamePhase() == GamePlayScene::GamePhase::kGameOver)
 				{
 					ImGui::SameLine();
 					ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "ゲームオーバー進行中 (Timer: %.2fs)", scene.GetGameOverSequence()->GetTimer());
@@ -402,7 +402,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 					{
 						demoCtrl->SetPostIntroDuration(postIntro);
 					}
-					if (scene.GetGamePhase() != GamePlayScene::GamePhase::START_CUTSCENE)
+					if (scene.GetGamePhase() != GamePlayScene::GamePhase::kStartCutscene)
 					{
 						ImGui::ProgressBar(std::clamp(demoCtrl->GetTimer() / demoCtrl->GetPostIntroDuration(), 0.0f, 1.0f), ImVec2(-1, 14));
 						ImGui::TextColored(ImVec4(0.2f, 0.9f, 0.5f, 1.0f), "タイトル帰還まで: %.1f / %.1f 秒", demoCtrl->GetTimer(), demoCtrl->GetPostIntroDuration());
@@ -417,7 +417,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 				if (doReset)
 				{
 					scene.SetPlaying(false);
-					scene.SetGamePhase(GamePlayScene::GamePhase::PLAYING);
+					scene.SetGamePhase(GamePlayScene::GamePhase::kPlaying);
 					if (auto* finisher = scene.GetBossFinisherSequence())
 					{
 						finisher->Reset(scene.GetPlayer());
@@ -506,7 +506,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 				{
 					if (scene.GetPlayer())
 					{
-						scene.SpawnMemoryItem({ pPos.x, pPos.y, pPos.z + 18.0f }, MemoryType::BOMB);
+						scene.SpawnMemoryItem({ pPos.x, pPos.y, pPos.z + 18.0f }, MemoryType::kBomb);
 					}
 				}
 				ImGui::SameLine();
@@ -514,7 +514,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 				{
 					if (scene.GetPlayer())
 					{
-						scene.SpawnMemoryItem({ pPos.x, pPos.y, pPos.z + 18.0f }, MemoryType::SPREAD);
+						scene.SpawnMemoryItem({ pPos.x, pPos.y, pPos.z + 18.0f }, MemoryType::kSpread);
 					}
 				}
 				ImGui::SameLine();
@@ -522,7 +522,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 				{
 					if (scene.GetPlayer())
 					{
-						scene.SpawnMemoryItem({ pPos.x, pPos.y, pPos.z + 18.0f }, MemoryType::CYBER_BIT);
+						scene.SpawnMemoryItem({ pPos.x, pPos.y, pPos.z + 18.0f }, MemoryType::kCyberBit);
 					}
 				}
 
@@ -595,7 +595,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 					bossBattle->SetTimeOverDebugLoop(loopTest);
 				}
 
-				if (bossBattle->GetStep() == BossBattleController::Step::TIME_OVER_ATTACK)
+				if (bossBattle->GetStep() == BossBattleController::Step::kTimeOverAttack)
 				{
 					float progress = std::clamp(bossBattle->GetTimeOverTimer() / bossBattle->GetTimeOverDuration(), 0.0f, 1.0f);
 					char buf[64];
@@ -735,14 +735,14 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 				ImGui::Separator();
 
 				const char* stepStr = "未遭遇 (NOT_ACTIVE)";
-				if (bossBattle->GetStep() == BossBattleController::Step::WARNING_ALERT) stepStr = "WARNING警告中 (ALERT)";
-				else if (bossBattle->GetStep() == BossBattleController::Step::BATTLE) stepStr = "戦闘中 (BATTLE)";
-				else if (bossBattle->GetStep() == BossBattleController::Step::TIME_OVER_ATTACK) stepStr = "タイムオーバー即死攻撃中 (TIME_OVER)";
-				else if (bossBattle->GetStep() == BossBattleController::Step::DEFEATED_SEQUENCE) stepStr = "撃破演出中 (DEFEATED)";
-				else if (bossBattle->GetStep() == BossBattleController::Step::FINISHED) stepStr = "撃破完了 (FINISHED)";
+				if (bossBattle->GetStep() == BossBattleController::Step::kWarningAlert) stepStr = "WARNING警告中 (ALERT)";
+				else if (bossBattle->GetStep() == BossBattleController::Step::kBattle) stepStr = "戦闘中 (BATTLE)";
+				else if (bossBattle->GetStep() == BossBattleController::Step::kTimeOverAttack) stepStr = "タイムオーバー即死攻撃中 (TIME_OVER)";
+				else if (bossBattle->GetStep() == BossBattleController::Step::kDefeatedSequence) stepStr = "撃破演出中 (DEFEATED)";
+				else if (bossBattle->GetStep() == BossBattleController::Step::kFinished) stepStr = "撃破完了 (FINISHED)";
 				ImGui::Text("ボス戦フェーズ: %s", stepStr);
 
-				if (bossBattle->GetStep() == BossBattleController::Step::NOT_ACTIVE)
+				if (bossBattle->GetStep() == BossBattleController::Step::kNotActive)
 				{
 					if (ImGui::Button("WARNING演出付きで出現 (Start Boss Encounter)", ImVec2(-1, 38)))
 					{
@@ -1327,7 +1327,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 			{
 				scene.SetPlaying(false);
 				services->SetGamePlaying(false);
-				scene.SetGamePhase(GamePlayScene::GamePhase::PLAYING);
+				scene.SetGamePhase(GamePlayScene::GamePhase::kPlaying);
 				if (auto* finisher = scene.GetBossFinisherSequence()) finisher->Reset(scene.GetPlayer());
 				if (auto* railCam = scene.GetRailCameraController()) railCam->Reset();
 				scene.ReloadEnemiesOnly();
@@ -1344,7 +1344,7 @@ void GamePlayEditor::Draw(GamePlayScene& scene)
 				scene.SetPlaying(true);
 				services->SetGamePlaying(true);
 				if (auto* player = scene.GetPlayer()) player->SetDead(false);
-				scene.SetGamePhase(GamePlayScene::GamePhase::PLAYING);
+				scene.SetGamePhase(GamePlayScene::GamePhase::kPlaying);
 				scene.StartClearSequence();
 			}
 			ImGui::PopStyleColor();

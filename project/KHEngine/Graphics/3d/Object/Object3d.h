@@ -90,10 +90,10 @@ public://メンバ関数
 	void Draw();
 
 	// --- Getter ---
-	const Vector3& GetScale() const { return transform.scale; }
-	const Vector3& GetRotation() const { return transform.rotation; }
-	const Quaternion& GetRotationQuaternion() const { return transform.rotationQuat; }
-	const Vector3& GetTranslate() const { return transform.translate; }
+	const Vector3& GetScale() const { return transform_.scale; }
+	const Vector3& GetRotation() const { return transform_.rotation; }
+	const Quaternion& GetRotationQuaternion() const { return transform_.rotationQuat; }
+	const Vector3& GetTranslate() const { return transform_.translate; }
 	const Matrix4x4& GetmatWorld() const { return worldMatrix_; }
 	Vector4 GetDirectionalLightColor() const;
 	Vector3 GetDirectionalLightDirection() const;
@@ -116,13 +116,13 @@ public://メンバ関数
 	float GetSpotLightAngleDeg() const;
 
 	// --- Setter ---
-	void SetModel(Model* model) { this->model = model; }
+	void SetModel(Model* model) { this->model_ = model; }
 	void SetModel(const std::string& filePath);
-	void SetScale(const Vector3& scale) { transform.scale = scale; }
-	void SetRotation(const Vector3& rotation) { transform.rotation = rotation; transform.useQuaternion = false; }
-	void SetRotationQuaternion(const Quaternion& quat) { transform.rotationQuat = quat; transform.useQuaternion = true; }
-	void SetTranslate(const Vector3& translate) { transform.translate = translate; }
-	void SetCamera(Camera* camera) { this->camera = camera; }
+	void SetScale(const Vector3& scale) { transform_.scale = scale; }
+	void SetRotation(const Vector3& rotation) { transform_.rotation = rotation; transform_.useQuaternion = false; }
+	void SetRotationQuaternion(const Quaternion& quat) { transform_.rotationQuat = quat; transform_.useQuaternion = true; }
+	void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
+	void SetCamera(Camera* camera) { this->camera_ = camera; }
 	void SetDirectionalLightColor(const Vector4& color);
 	void SetDirectionalLightDirection(const Vector3& direction);
 	void SetDirectionalLightIntensity(float intensity);
@@ -147,8 +147,8 @@ public://メンバ関数
 	void SetSpotLightAngleDeg(float angleDeg);
 
 	
-	inline Model* GetModel() const { return model; }
-	void SetEnvironmentTextureIndex(uint32_t index) { this->environmentTextureIndex = index; }
+	inline Model* GetModel() const { return model_; }
+	void SetEnvironmentTextureIndex(uint32_t index) { this->environmentTextureIndex_ = index; }
 	void SetEnvironmentCoefficient(float coefficient);
 	void SetEnableLighting(bool enable);
 	void SetSelectLightings(int32_t v);
@@ -202,19 +202,19 @@ private://メンバ関数
 private://メンバ変数
 
 	// 環境マップ
-	uint32_t environmentTextureIndex = 0;
+	uint32_t environmentTextureIndex_ = 0;
 
 	// 共通部分
-	Object3dCommon* object3dCommon = nullptr;
+	Object3dCommon* object3dCommon_ = nullptr;
 
 	// DirectXCommon取得
-	DirectXCommon* dxCommon = nullptr;
+	DirectXCommon* dxCommon_ = nullptr;
 
 	WinApp* winApp_ = nullptr;
 
-	Model* model = nullptr;
+	Model* model_ = nullptr;
 
-	Camera* camera = nullptr;
+	Camera* camera_ = nullptr;
 	
 	const Object3d* parent_ = nullptr;
 
@@ -247,10 +247,10 @@ private://メンバ変数
 	Model::Material* materialData_ = nullptr;
 	bool hasCustomMaterial_ = false;
 
-	Transform transform;
+	Transform transform_;
 	Matrix4x4 worldMatrix_;
 
-	Transform cameraTransform;
+	Transform cameraTransform_;
 
 	// メッシュコリジョン用キャッシュデータ
 	mutable std::vector<Triangle> triangles_;

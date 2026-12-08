@@ -71,26 +71,26 @@ public://メンバ関数
 	void SetTexture(uint32_t textureIndex);
 
 	// --- Getter ---
-	Vector2 GetPosition() const { return position; }
-	float GetRotation() const { return rotation; }
-	const Vector2& GetSize() const { return size; }
+	Vector2 GetPosition() const { return position_; }
+	float GetRotation() const { return rotation_; }
+	const Vector2& GetSize() const { return size_; }
 	const Vector4& GetColor() const { return materialData_->color; }
-	const Vector2& GetAnchorPoint() const { return anchorPoint; }
+	const Vector2& GetAnchorPoint() const { return anchorPoint_; }
 	bool IsFlipX() const { return isFlipX_; }
 	bool IsFlipY() const { return isFlipY_; }
-	Vector2 GetTextureLeftTop() const { return textureLeftTop; }
-	Vector2 GetTextureSize() const { return textureSize; }
+	Vector2 GetTextureLeftTop() const { return textureLeftTop_; }
+	Vector2 GetTextureSize() const { return textureSize_; }
 
 	// --- Setter ---
-	void SetPosition(const Vector2& position) { this->position = position; }
-	void SetRotation(float rotation) { this->rotation = rotation; }
-	void SetSize(const Vector2& size) { this->size = size; }
+	void SetPosition(const Vector2& position) { this->position_ = position; }
+	void SetRotation(float rotation) { this->rotation_ = rotation; }
+	void SetSize(const Vector2& size) { this->size_ = size; }
 	void SetColor(const Vector4& color) { materialData_->color = color; }
-	void SetAnchorPoint(const Vector2& anchorPoint) { this->anchorPoint = anchorPoint; }
+	void SetAnchorPoint(const Vector2& anchorPoint) { this->anchorPoint_ = anchorPoint; }
 	void SetFlipX(bool isFlipX) { this->isFlipX_ = isFlipX; }
 	void SetFlipY(bool isFlipY) { this->isFlipY_ = isFlipY; }
-	void SetTextureLeftTop(const Vector2& textureLeftTop) { this->textureLeftTop = textureLeftTop; }
-	void SetTextureSize(const Vector2& textureSize) { this->textureSize = textureSize; }
+	void SetTextureLeftTop(const Vector2& textureLeftTop) { this->textureLeftTop_ = textureLeftTop; }
+	void SetTextureSize(const Vector2& textureSize) { this->textureSize_ = textureSize; }
 
 private://メンバ関数
 
@@ -119,16 +119,16 @@ private://メンバ変数
 	// ---- スプライト情報 ----
 
 	// スプライトの位置
-	Vector2 position = { 0.0f,0.0f };
+	Vector2 position_ = { 0.0f,0.0f };
 
 	// スプライトの回転角
-	float rotation = 0.0f;
+	float rotation_ = 0.0f;
 
 	// サイズ
-	Vector2 size = { 64.0f,64.0f };
+	Vector2 size_ = { 64.0f,64.0f };
 
 	// アンカーポイント
-	Vector2 anchorPoint = { 0.0f,0.0f };
+	Vector2 anchorPoint_ = { 0.0f,0.0f };
 
 	// 左右フリップ
 	bool isFlipX_ = false;
@@ -137,10 +137,10 @@ private://メンバ変数
 	bool isFlipY_ = false;
 
 	// テクスチャ左上座標
-	Vector2 textureLeftTop = { 0.0f,0.0f };
+	Vector2 textureLeftTop_ = { 0.0f,0.0f };
 
 	// テクスチャ切り出しサイズ
-	Vector2 textureSize = { 100.0f,100.0f };
+	Vector2 textureSize_ = { 100.0f,100.0f };
 
 	// ---- バッファリソース ----
 
@@ -157,9 +157,9 @@ private://メンバ変数
 
 
 	// 頂点バッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
+	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
 	// インデックスバッファビュー
-	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+	D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 
 
 	// マテリアルリソース
@@ -182,10 +182,10 @@ private://メンバ変数
 	D3D12_GPU_DESCRIPTOR_HANDLE textureHandle_{};
 
 	// テクスチャ番号
-	uint32_t textureIndex = 0;
+	uint32_t textureIndex_ = 0;
 
 	// DirectXCommon取得
-	DirectXCommon* dxCommon = nullptr;
+	DirectXCommon* dxCommon_ = nullptr;
 
 	WinApp* winApp_ = nullptr;
 };

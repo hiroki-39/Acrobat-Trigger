@@ -121,15 +121,15 @@ void PlayerModularParts::GetPartLocalBox(const Player& player, Player::PlayerPar
     };
 
     switch (part) {
-    case Player::PlayerPart::LeftWing:
+    case Player::PlayerPart::kLeftWing:
         outLocalOffset = { -player.wingColliderOffset_.x, player.wingColliderOffset_.y, player.wingColliderOffset_.z };
         outSize = wingSize;
         break;
-    case Player::PlayerPart::RightWing:
+    case Player::PlayerPart::kRightWing:
         outLocalOffset = { player.wingColliderOffset_.x, player.wingColliderOffset_.y, player.wingColliderOffset_.z };
         outSize = wingSize;
         break;
-    case Player::PlayerPart::Body:
+    case Player::PlayerPart::kBody:
     default:
         outLocalOffset = { 0.0f, 0.0f, 0.0f };
         outSize = { bodyW, player.colliderSize_.y, player.colliderSize_.z };
@@ -177,12 +177,12 @@ OBB PlayerModularParts::GetPartWorldOBB(const Player& player, Player::PlayerPart
 std::vector<Player::PartOBB> PlayerModularParts::GetActivePartOBBs(const Player& player) {
     std::vector<Player::PartOBB> parts;
     parts.reserve(3);
-    parts.push_back({ Player::PlayerPart::Body, GetPartWorldOBB(player, Player::PlayerPart::Body) });
-    if (player.wings_[0].state != Player::WingState::Broken) {
-        parts.push_back({ Player::PlayerPart::LeftWing, GetPartWorldOBB(player, Player::PlayerPart::LeftWing) });
+    parts.push_back({ Player::PlayerPart::kBody, GetPartWorldOBB(player, Player::PlayerPart::kBody) });
+    if (player.wings_[0].state != Player::WingState::kBroken) {
+        parts.push_back({ Player::PlayerPart::kLeftWing, GetPartWorldOBB(player, Player::PlayerPart::kLeftWing) });
     }
-    if (player.wings_[1].state != Player::WingState::Broken) {
-        parts.push_back({ Player::PlayerPart::RightWing, GetPartWorldOBB(player, Player::PlayerPart::RightWing) });
+    if (player.wings_[1].state != Player::WingState::kBroken) {
+        parts.push_back({ Player::PlayerPart::kRightWing, GetPartWorldOBB(player, Player::PlayerPart::kRightWing) });
     }
     return parts;
 }
@@ -193,7 +193,7 @@ void PlayerModularParts::SetColliderColor(Player& player, const Vector4& color) 
     }
     for (int i = 0; i < 2; ++i) {
         if (!player.wings_[i].colliderObject) continue;
-        if (player.wings_[i].state == Player::WingState::Damaged) {
+        if (player.wings_[i].state == Player::WingState::kDamaged) {
             player.wings_[i].colliderObject->SetColor({ 1.0f, 0.55f, 0.08f, 1.0f });
         } else {
             player.wings_[i].colliderObject->SetColor(color);
@@ -215,7 +215,7 @@ void PlayerModularParts::Initialize(Player& player) {
 
     for (int i = 0; i < 2; ++i) {
         auto& w = player.wings_[i];
-        w.state = Player::WingState::Intact;
+        w.state = Player::WingState::kIntact;
         w.hp = Player::WingSlot::kMaxHp;
         w.hitCooldown = 0.0f;
         w.breakAnimTimer = 0.0f;
@@ -294,7 +294,7 @@ void PlayerModularParts::ApplyPartModels(Player& player) {
 
     if (player.isUsingModularParts_) {
         player.object_->SetModel(resolvedBody);
-        for (int i = 0; i < Player::MAX_AFTER_IMAGES; ++i) {
+        for (int i = 0; i < Player::kMaxAfterImages; ++i) {
             if (player.rollAfterImages_[i].object) {
                 player.rollAfterImages_[i].object->SetModel(resolvedBody);
             }
@@ -406,7 +406,7 @@ void PlayerModularParts::SyncWeaponPartModels(Player& player) {
 }
 
 Vector4 PlayerModularParts::GetMemoryWeaponColor(const Player& player, MemoryType type) {
-    if (type == MemoryType::NONE) {
+    if (type == MemoryType::kNone) {
         return player.color_;
     }
     return GetMemoryTypeInfo(type).weaponColor;
@@ -422,7 +422,7 @@ void PlayerModularParts::StartWeaponTransformAnim(Player& player, MemoryType tar
     player.weaponTransformAnim_.timer = 0.0f;
     player.weaponTransformAnim_.emitAccum = 0.0f;
     player.weaponTransformAnim_.targetType = targetType;
-    player.weaponTransformAnim_.sourceType = MemoryType::NONE;
+    player.weaponTransformAnim_.sourceType = MemoryType::kNone;
 
     player.pendingWeaponTransformEvents_.push_back(
         MakeTransformVfxEvent(player, GetMemoryWeaponColor(player, targetType), 0.0f, false, false, false));
@@ -436,7 +436,7 @@ void PlayerModularParts::StartWeaponRevertAnim(Player& player, MemoryType previo
     player.weaponTransformAnim_.isDepleted = isDepleted;
     player.weaponTransformAnim_.timer = 0.0f;
     player.weaponTransformAnim_.emitAccum = 0.0f;
-    player.weaponTransformAnim_.targetType = MemoryType::NONE;
+    player.weaponTransformAnim_.targetType = MemoryType::kNone;
     player.weaponTransformAnim_.sourceType = previousType;
 
     player.pendingWeaponTransformEvents_.push_back(
@@ -450,7 +450,7 @@ void PlayerModularParts::EquipMemory(Player& player, MemoryType type) {
         return;
     }
 
-    if (type == MemoryType::NONE) {
+    if (type == MemoryType::kNone) {
         PurgeMemory(player);
         return;
     }
@@ -461,15 +461,15 @@ void PlayerModularParts::EquipMemory(Player& player, MemoryType type) {
         return;
     }
 
-    player.pendingMemoryType_ = MemoryType::NONE;
+    player.pendingMemoryType_ = MemoryType::kNone;
     player.weaponManager_.EquipWeapon(type);
     StartWeaponTransformAnim(player, type);
 }
 
 // 装備中のメモリをパージして通常弾へ戻し、変形アニメとパーツモデルも通常形態へ同期する
 void PlayerModularParts::PurgeMemory(Player& player) {
-    player.weaponManager_.PurgeMemory(WeaponPurgeReason::SilentReset);
-    player.pendingMemoryType_ = MemoryType::NONE;
+    player.weaponManager_.PurgeMemory(WeaponPurgeReason::kSilentReset);
+    player.pendingMemoryType_ = MemoryType::kNone;
     player.weaponTransformAnim_.active = false;
     player.weaponTransformAnim_.hasSwitchedModel = false;
     SyncWeaponPartModels(player);
@@ -484,7 +484,7 @@ void PlayerModularParts::ProcessWeaponPurgeEvents(Player& player) {
     }
 
     const auto& lastEv = purgeEvents.back();
-    if (lastEv.previousType == MemoryType::NONE ||
+    if (lastEv.previousType == MemoryType::kNone ||
         player.isCutsceneActive_ || player.isDead_ || player.isExecutionMode_) {
         player.weaponTransformAnim_.active = false;
         player.weaponTransformAnim_.hasSwitchedModel = false;
@@ -493,27 +493,27 @@ void PlayerModularParts::ProcessWeaponPurgeEvents(Player& player) {
         return;
     }
 
-    StartWeaponRevertAnim(player, lastEv.previousType, lastEv.reason == WeaponPurgeReason::Depleted);
+    StartWeaponRevertAnim(player, lastEv.previousType, lastEv.reason == WeaponPurgeReason::kDepleted);
 }
 
 Vector3 PlayerModularParts::GetWingRootWorldPosition(const Player& player, int wingIndex) {
-    Player::PlayerPart part = (wingIndex == 0) ? Player::PlayerPart::LeftWing : Player::PlayerPart::RightWing;
+    Player::PlayerPart part = (wingIndex == 0) ? Player::PlayerPart::kLeftWing : Player::PlayerPart::kRightWing;
     return GetPartWorldOBB(player, part).center;
 }
 
 bool PlayerModularParts::DamageWing(Player& player, Player::PlayerPart wingPart, const Vector3* hitPos) {
     if (player.isGodMode_ || player.isDead_ || player.isRolling_ || player.isCutsceneActive_ || player.isExecutionMode_) return false;
-    if (wingPart != Player::PlayerPart::LeftWing && wingPart != Player::PlayerPart::RightWing) return false;
+    if (wingPart != Player::PlayerPart::kLeftWing && wingPart != Player::PlayerPart::kRightWing) return false;
 
-    int idx = (wingPart == Player::PlayerPart::LeftWing) ? 0 : 1;
+    int idx = (wingPart == Player::PlayerPart::kLeftWing) ? 0 : 1;
     int otherIdx = 1 - idx;
 
-    if (player.wings_[otherIdx].state == Player::WingState::Broken) {
+    if (player.wings_[otherIdx].state == Player::WingState::kBroken) {
         return false;
     }
 
     auto& w = player.wings_[idx];
-    if (w.state == Player::WingState::Broken || w.hitCooldown > 0.0f) {
+    if (w.state == Player::WingState::kBroken || w.hitCooldown > 0.0f) {
         return false;
     }
 
@@ -522,11 +522,11 @@ bool PlayerModularParts::DamageWing(Player& player, Player::PlayerPart wingPart,
     Vector3 fxPos = hitPos ? *hitPos : GetWingRootWorldPosition(player, idx);
 
     if (w.hp == 1) {
-        w.state = Player::WingState::Damaged;
+        w.state = Player::WingState::kDamaged;
         w.damageFlashTimer = kWingDamagedFlashDuration;
         SoundManager::GetInstance()->PlaySE("small_explosion.mp3", kWingDamagedSeVolume);
     } else {
-        w.state = Player::WingState::Broken;
+        w.state = Player::WingState::kBroken;
         w.breakAnimTimer = kWingBrokenAnimDuration;
         w.damageFlashTimer = kWingBrokenFlashDuration;
         w.prismEmitTimer = kWingBrokenPrismEmitInit;
@@ -536,9 +536,9 @@ bool PlayerModularParts::DamageWing(Player& player, Player::PlayerPart wingPart,
         player.pendingWingVfxEvents_.push_back({ fxPos, player.GetWorldRight(), player.GetWorldForward(), wingSign, true, false, player.wingBreakVfxParams_ });
 
         // 翼が破壊された瞬間は、装備中の特殊武器（および換装予約）を強制パージして通常弾へ戻す
-        if (player.weaponManager_.GetCurrentType() != MemoryType::NONE || player.pendingMemoryType_ != MemoryType::NONE) {
+        if (player.weaponManager_.GetCurrentType() != MemoryType::kNone || player.pendingMemoryType_ != MemoryType::kNone) {
             player.weaponManager_.PurgeMemory();
-            player.pendingMemoryType_ = MemoryType::NONE;
+            player.pendingMemoryType_ = MemoryType::kNone;
             player.weaponTransformAnim_.active = false;
             player.weaponTransformAnim_.hasSwitchedModel = false;
             SyncWeaponPartModels(player);
@@ -557,7 +557,7 @@ bool PlayerModularParts::DamageWing(Player& player, Player::PlayerPart wingPart,
 void PlayerModularParts::RepairWings(Player& player) {
     for (int i = 0; i < 2; ++i) {
         auto& w = player.wings_[i];
-        w.state = Player::WingState::Intact;
+        w.state = Player::WingState::kIntact;
         w.hp = Player::WingSlot::kMaxHp;
         w.hitCooldown = 0.0f;
         w.breakAnimTimer = 0.0f;
@@ -574,9 +574,9 @@ void PlayerModularParts::RepairWings(Player& player) {
     }
 
     // 翼の修理完了時、破損中に拾って予約されていたメモリ(pendingMemoryType_)があれば自動で武器換装を発動する
-    if (player.pendingMemoryType_ != MemoryType::NONE) {
+    if (player.pendingMemoryType_ != MemoryType::kNone) {
         MemoryType toEquip = player.pendingMemoryType_;
-        player.pendingMemoryType_ = MemoryType::NONE;
+        player.pendingMemoryType_ = MemoryType::kNone;
         player.weaponManager_.EquipWeapon(toEquip);
         StartWeaponTransformAnim(player, toEquip);
     } else {
@@ -624,7 +624,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
 
     if (player.colliderObject_) {
         Vector3 bodyOffset{}, bodySize{};
-        GetPartLocalBox(player, Player::PlayerPart::Body, bodyOffset, bodySize);
+        GetPartLocalBox(player, Player::PlayerPart::kBody, bodyOffset, bodySize);
         player.colliderObject_->SetScale(bodySize);
         player.colliderObject_->Update();
     }
@@ -634,7 +634,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
     float invSZ = (std::abs(player.playerScale_.z) > 0.0001f) ? (1.0f / player.playerScale_.z) : 1.0f;
 
     MemoryType activeMemType = player.weaponManager_.GetCurrentType();
-    bool hasMemoryColor = (activeMemType != MemoryType::NONE);
+    bool hasMemoryColor = (activeMemType != MemoryType::kNone);
     Vector4 memoryWeaponColor = GetMemoryWeaponColor(player, activeMemType);
 
     bool isTransformActive = player.weaponTransformAnim_.active && !player.isCutsceneActive_ && !player.isDead_;
@@ -659,7 +659,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
             player.weaponTransformAnim_.hasSwitchedModel = true;
 
             // 変身解除時は通常モデルへ差し替える直前に旧武器パーツの3D分離スナップショットを発火
-            if (isRevert && player.weaponTransformAnim_.sourceType != MemoryType::NONE) {
+            if (isRevert && player.weaponTransformAnim_.sourceType != MemoryType::kNone) {
                 WeaponPurgeVfx::SpawnRequest req;
                 req.rightAxis = player.GetWorldRight();
                 req.upAxis = player.GetWorldUp();
@@ -669,27 +669,27 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
 
                 if (player.hasBodyWeaponModel_ && player.bodyWeaponObject_ && !player.bodyWeaponModelName_.empty()) {
                     WeaponPurgeVfx::PartSnapshot snap;
-                    snap.slot = WeaponPurgeVfx::PartSlot::BodyWeapon;
+                    snap.slot = WeaponPurgeVfx::PartSlot::kBodyWeapon;
                     snap.modelName = player.bodyWeaponModelName_;
                     snap.worldMatrix = player.bodyWeaponObject_->GetmatWorld();
                     snap.visualCenterPos = player.GetWorldPosition();
                     req.parts.push_back(std::move(snap));
                 }
-                if (player.wings_[0].state != Player::WingState::Broken &&
+                if (player.wings_[0].state != Player::WingState::kBroken &&
                     player.wings_[0].hasTipModel && player.wings_[0].tipModelObject &&
                     !player.leftWingTipModelName_.empty()) {
                     WeaponPurgeVfx::PartSnapshot snap;
-                    snap.slot = WeaponPurgeVfx::PartSlot::LeftTip;
+                    snap.slot = WeaponPurgeVfx::PartSlot::kLeftTip;
                     snap.modelName = player.leftWingTipModelName_;
                     snap.worldMatrix = player.wings_[0].tipModelObject->GetmatWorld();
                     snap.visualCenterPos = player.GetLeftWingPosition();
                     req.parts.push_back(std::move(snap));
                 }
-                if (player.wings_[1].state != Player::WingState::Broken &&
+                if (player.wings_[1].state != Player::WingState::kBroken &&
                     player.wings_[1].hasTipModel && player.wings_[1].tipModelObject &&
                     !player.rightWingTipModelName_.empty()) {
                     WeaponPurgeVfx::PartSnapshot snap;
-                    snap.slot = WeaponPurgeVfx::PartSlot::RightTip;
+                    snap.slot = WeaponPurgeVfx::PartSlot::kRightTip;
                     snap.modelName = player.rightWingTipModelName_;
                     snap.worldMatrix = player.wings_[1].tipModelObject->GetmatWorld();
                     snap.visualCenterPos = player.GetRightWingPosition();
@@ -731,7 +731,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
                 ? kRevertCyanColor
                 : GetMemoryWeaponColor(player, player.weaponTransformAnim_.sourceType);
         } else {
-            targetCol = (player.weaponTransformAnim_.targetType != MemoryType::NONE)
+            targetCol = (player.weaponTransformAnim_.targetType != MemoryType::kNone)
                 ? GetMemoryWeaponColor(player, player.weaponTransformAnim_.targetType)
                 : Vector4{ 0.20f, 1.0f, 0.90f, 1.0f };
         }
@@ -742,7 +742,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
 
     for (int i = 0; i < 2; ++i) {
         auto& w = player.wings_[i];
-        Player::PlayerPart part = (i == 0) ? Player::PlayerPart::LeftWing : Player::PlayerPart::RightWing;
+        Player::PlayerPart part = (i == 0) ? Player::PlayerPart::kLeftWing : Player::PlayerPart::kRightWing;
         Vector3 localOffset{}, localSize{};
         GetPartLocalBox(player, part, localOffset, localSize);
 
@@ -761,7 +761,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
             }
             w.glitchPhase += dtSec * 14.0f;
 
-            if (!player.isDead_ && !player.isCutsceneActive_ && w.state == Player::WingState::Broken) {
+            if (!player.isDead_ && !player.isCutsceneActive_ && w.state == Player::WingState::kBroken) {
                 w.prismEmitTimer -= dtSec;
                 if (w.prismEmitTimer <= 0.0f) {
                     auto rand01 = []() -> float { return static_cast<float>(std::rand() % 1000) * 0.001f; };
@@ -791,7 +791,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
             }
         }
 
-        float wingDecayParam = (w.state == Player::WingState::Broken) ? 1.35f : 0.0f;
+        float wingDecayParam = (w.state == Player::WingState::kBroken) ? 1.35f : 0.0f;
 
         const Vector4 bodyCurCol = player.object_ ? player.object_->GetColor() : player.color_;
         const int32_t bodyCurLight = player.object_ ? player.object_->GetSelectLightings() : 8;
@@ -836,7 +836,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
                 Vector4 wingCol = player.color_;
                 if (player.damageFlashTimer_ > 0.0f || w.damageFlashTimer > 0.0f) {
                     wingCol = { 1.45f, 0.18f, 0.28f, 1.0f };
-                } else if (w.state == Player::WingState::Damaged) {
+                } else if (w.state == Player::WingState::kDamaged) {
                     float pulse = 0.5f + 0.5f * std::sinf(w.glitchPhase * 1.4f);
                     wingCol = { 1.50f + 0.25f * pulse, 0.28f + 0.18f * pulse, 0.12f, 1.0f };
                 }
@@ -869,7 +869,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
         if (w.wireframeObject) {
             float glitchJitter = 0.0f;
             Vector4 wireCol = { 1.0f, 0.45f, 0.08f, 1.0f };
-            if (w.state == Player::WingState::Broken) {
+            if (w.state == Player::WingState::kBroken) {
                 float burstRatio = std::clamp(w.breakAnimTimer / 1.4f, 0.0f, 1.0f);
                 float shortRatio = std::clamp(w.shortFlashTimer / 0.14f, 0.0f, 1.0f);
                 glitchJitter = (0.14f * burstRatio + 0.065f * shortRatio) * std::sinf(w.glitchPhase * (shortRatio > 0.0f ? 6.5f : 2.7f));
@@ -883,7 +883,7 @@ void PlayerModularParts::Update(Player& player, float gameSpeed) {
                     baseB + (1.50f - baseB) * (shortRatio * 0.90f),
                     1.0f
                 };
-            } else if (w.state == Player::WingState::Damaged) {
+            } else if (w.state == Player::WingState::kDamaged) {
                 float pulse = 0.5f + 0.5f * std::sinf(w.glitchPhase * 1.4f);
                 glitchJitter = 0.02f * std::sinf(w.glitchPhase * 3.1f);
                 wireCol = { 1.0f, 0.55f + 0.22f * pulse, 0.08f, 1.0f };

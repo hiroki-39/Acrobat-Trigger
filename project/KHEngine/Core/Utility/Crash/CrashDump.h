@@ -20,7 +20,7 @@ namespace KHEngine
 
 				private:
 					static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
-					static LPTOP_LEVEL_EXCEPTION_FILTER previousFilter_;
+					static LPTOP_LEVEL_EXCEPTION_FILTER sPreviousFilter;
 				};
 			}
 		}

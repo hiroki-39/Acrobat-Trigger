@@ -44,34 +44,34 @@ void ImGuiManager::Initialize([[maybe_unused]]DirectXCommon* dxcommon, [[maybe_u
 	};
 
 	// 1. デフォルトUIフォント (YuGothR 14px)
-	fonts_[static_cast<size_t>(FontType::Default)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kDefault)] = loadFont(
 		"resources/font/YuGothR.ttc",
 		14.0f,
 		io.Fonts->GetGlyphRangesJapanese()
 	);
-	if (!fonts_[static_cast<size_t>(FontType::Default)]) {
-		fonts_[static_cast<size_t>(FontType::Default)] = io.Fonts->AddFontDefault();
+	if (!fonts_[static_cast<size_t>(FontType::kDefault)]) {
+		fonts_[static_cast<size_t>(FontType::kDefault)] = io.Fonts->AddFontDefault();
 	}
 
 	// 2. 日本語 MPLUS フォント (通常 24px / 大 48px)
-	fonts_[static_cast<size_t>(FontType::Japanese_MPLUS)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kJapaneseMplus)] = loadFont(
 		"resources/font/MPLUS1p-Medium.ttf",
 		24.0f,
 		io.Fonts->GetGlyphRangesJapanese()
 	);
-	fonts_[static_cast<size_t>(FontType::Japanese_MPLUS_Large)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kJapaneseMplusLarge)] = loadFont(
 		"resources/font/MPLUS1p-Medium.ttf",
 		48.0f,
 		io.Fonts->GetGlyphRangesJapanese()
 	);
 
 	// 3. 英数等幅 FiraMono フォント (スコア・タイマー等用 通常 24px / 大 48px)
-	fonts_[static_cast<size_t>(FontType::English_FiraMono)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kEnglishFiraMono)] = loadFont(
 		"resources/font/FiraMono-Medium.ttf",
 		24.0f,
 		io.Fonts->GetGlyphRangesDefault()
 	);
-	fonts_[static_cast<size_t>(FontType::English_FiraMono_Large)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kEnglishFiraMonoLarge)] = loadFont(
 		"resources/font/FiraMono-Medium.ttf",
 		48.0f,
 		io.Fonts->GetGlyphRangesDefault()
@@ -268,11 +268,11 @@ void ImGuiManager::ApplyModernDarkTheme()
 ImFont* ImGuiManager::GetFont(FontType type) const
 {
 	size_t idx = static_cast<size_t>(type);
-	if (idx < static_cast<size_t>(FontType::Count) && fonts_[idx] != nullptr)
+	if (idx < static_cast<size_t>(FontType::kCount) && fonts_[idx] != nullptr)
 	{
 		return fonts_[idx];
 	}
-	return fonts_[static_cast<size_t>(FontType::Default)];
+	return fonts_[static_cast<size_t>(FontType::kDefault)];
 }
 
 bool ImGuiManager::TryGetGameViewport(ImDrawList*& outDrawList, ImVec2& outViewPos, ImVec2& outViewSize)
@@ -299,4 +299,4 @@ bool ImGuiManager::TryGetGameViewport(ImDrawList*& outDrawList, ImVec2& outViewP
 	outViewSize = viewSize;
 	return true;
 }
-#endif
+#endif

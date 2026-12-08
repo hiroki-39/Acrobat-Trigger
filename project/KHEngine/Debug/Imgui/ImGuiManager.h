@@ -47,12 +47,12 @@ public:
 	// フォント種別
 	enum class FontType
 	{
-		Default = 0,
-		Japanese_MPLUS,
-		Japanese_MPLUS_Large,
-		English_FiraMono,
-		English_FiraMono_Large,
-		Count
+		kDefault = 0,
+		kJapaneseMplus,
+		kJapaneseMplusLarge,
+		kEnglishFiraMono,
+		kEnglishFiraMonoLarge,
+		kCount
 	};
 
 #ifdef USE_IMGUI
@@ -73,7 +73,7 @@ private:
 	DirectXCommon* dxCommon_;
 
 #ifdef USE_IMGUI
-	ImFont* fonts_[static_cast<size_t>(FontType::Count)] = {};
+	ImFont* fonts_[static_cast<size_t>(FontType::kCount)] = {};
 #endif
 };
 

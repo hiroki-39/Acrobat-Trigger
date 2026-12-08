@@ -834,28 +834,28 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                 }
 
                 switch (missileSeqState_) {
-                case BossMissileSequence::IDLE:
+                case BossMissileSequence::kIdle:
                     // 全ミサイル消滅後の待機インターバル（約3秒）
                     missileSeqTimer_ += gameSpeed;
                     if (missileSeqTimer_ >= missileIdleInterval_) {
-                        missileSeqState_ = BossMissileSequence::LOCK_ON;
+                        missileSeqState_ = BossMissileSequence::kLockOn;
                         missileSeqTimer_ = 0.0f;
                     }
                     break;
 
-                case BossMissileSequence::LOCK_ON:
+                case BossMissileSequence::kLockOn:
                     // ロックオンチャージ中（約2.6秒間じっくりHUD警告表示）
                     missileSeqTimer_ += gameSpeed;
                     if (missileSeqTimer_ >= missileLockOnDuration_) {
                         // ロックオン確定！6発連続発射へ移行
-                        missileSeqState_ = BossMissileSequence::FIRING;
+                        missileSeqState_ = BossMissileSequence::kFiring;
                         missileSeqTimer_ = 0.0f;
                         missileFiredCount_ = 0;
                         missileFireIntervalTimer_ = 0.0f; // 即座に1発目を発射
                     }
                     break;
 
-                case BossMissileSequence::FIRING:
+                case BossMissileSequence::kFiring:
                     missileFireIntervalTimer_ -= gameSpeed;
                     if (missileFireIntervalTimer_ <= 0.0f && missileFiredCount_ < 4) {
                         // 生きているポッドから順番に選定して発射
@@ -892,22 +892,22 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                         missileFireIntervalTimer_ = 16.0f;
 
                         if (missileFiredCount_ >= 4) {
-                            missileSeqState_ = BossMissileSequence::WAIT_ALL_CLEAR;
+                            missileSeqState_ = BossMissileSequence::kWaitAllClear;
                             missileSeqTimer_ = 0.0f;
                         }
                     }
                     break;
 
-                case BossMissileSequence::WAIT_ALL_CLEAR:
+                case BossMissileSequence::kWaitAllClear:
                     if (activeMissiles == 0) {
-                        missileSeqState_ = BossMissileSequence::IDLE;
+                        missileSeqState_ = BossMissileSequence::kIdle;
                         missileSeqTimer_ = 0.0f;
                     }
                     break;
                 }
             } else {
                 // 全ポッド破壊時はシーケンス停止
-                missileSeqState_ = BossMissileSequence::IDLE;
+                missileSeqState_ = BossMissileSequence::kIdle;
                 missileSeqTimer_ = 0.0f;
             }
         }
@@ -1115,7 +1115,7 @@ bool ArmoredTrainBoss::CheckCollision(const Sphere& bulletSphere, int* outCarria
 
             if (CollisionMath::IsCollision(bulletSphere, tSphere)) {
                 if (outCarriageIndex) *outCarriageIndex = i;
-                if (outPartType) *outPartType = BossPartType::Turret;
+                if (outPartType) *outPartType = BossPartType::kTurret;
                 if (outPartIndex) *outPartIndex = tIdx;
                 if (outHitPos) *outHitPos = tWorldPos;
                 return true;
@@ -1133,7 +1133,7 @@ bool ArmoredTrainBoss::CheckCollision(const Sphere& bulletSphere, int* outCarria
 
             if (CollisionMath::IsCollision(bulletSphere, pSphere)) {
                 if (outCarriageIndex) *outCarriageIndex = i;
-                if (outPartType) *outPartType = BossPartType::MissilePod;
+                if (outPartType) *outPartType = BossPartType::kMissilePod;
                 if (outPartIndex) *outPartIndex = pIdx;
                 if (outHitPos) *outHitPos = pWorldPos;
                 return true;
@@ -1153,7 +1153,7 @@ bool ArmoredTrainBoss::CheckCollision(const Sphere& bulletSphere, int* outCarria
         OBB enemyOBB = CollisionMath::CreateOBB(colCenter, car.collider.size, rotMat);
         if (CollisionMath::IsCollision(bulletSphere, enemyOBB)) {
             if (outCarriageIndex) *outCarriageIndex = i;
-            if (outPartType) *outPartType = BossPartType::Carriage;
+            if (outPartType) *outPartType = BossPartType::kCarriage;
             if (outPartIndex) *outPartIndex = -1;
             if (outHitPos) *outHitPos = colCenter;
             return true;
@@ -1167,7 +1167,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
 
     float nearestDist = 99999.0f;
     int hitIdx = -1;
-    BossPartType hitType = BossPartType::Carriage;
+    BossPartType hitType = BossPartType::kCarriage;
     int hitPartIdx = -1;
 
     // 1. 各車両の武装パーツ（砲台・ミサイルポッド）
@@ -1186,7 +1186,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
                 if (dist < nearestDist) {
                     nearestDist = dist;
                     hitIdx = i;
-                    hitType = BossPartType::Turret;
+                    hitType = BossPartType::kTurret;
                     hitPartIdx = tIdx;
                 }
             }
@@ -1203,7 +1203,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
                 if (dist < nearestDist) {
                     nearestDist = dist;
                     hitIdx = i;
-                    hitType = BossPartType::MissilePod;
+                    hitType = BossPartType::kMissilePod;
                     hitPartIdx = pIdx;
                 }
             }
@@ -1226,7 +1226,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
             if (dist < nearestDist) {
                 nearestDist = dist;
                 hitIdx = i;
-                hitType = BossPartType::Carriage;
+                hitType = BossPartType::kCarriage;
                 hitPartIdx = -1;
             }
         }
@@ -1258,7 +1258,7 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
     };
 
     // 1. 砲台の部位破壊処理
-    if (partType == BossPartType::Turret && partIndex >= 0 && partIndex < static_cast<int>(car.turrets.size())) {
+    if (partType == BossPartType::kTurret && partIndex >= 0 && partIndex < static_cast<int>(car.turrets.size())) {
         auto& turret = car.turrets[partIndex];
         if (!turret.isDestroyed) {
             turret.hp -= damage;
@@ -1278,7 +1278,7 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
     }
 
     // 2. ミサイルポッドの部位破壊処理
-    if (partType == BossPartType::MissilePod && partIndex >= 0 && partIndex < static_cast<int>(car.missilePods.size())) {
+    if (partType == BossPartType::kMissilePod && partIndex >= 0 && partIndex < static_cast<int>(car.missilePods.size())) {
         auto& pod = car.missilePods[partIndex];
         if (!pod.isDestroyed) {
             pod.hp -= damage;

@@ -100,10 +100,10 @@ void TransitionRenderer::CreateGraphicsPipeline()
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
 
 	// シェーダーのコンパイル
-	Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon_->compileshader(L"resources/shaders/Transition.VS.hlsl", L"vs_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> vsBlob = dxCommon_->CompileShader(L"resources/shaders/Transition.VS.hlsl", L"vs_6_0");
 	assert(vsBlob != nullptr);
 
-	Microsoft::WRL::ComPtr<IDxcBlob> psBlob = dxCommon_->compileshader(L"resources/shaders/Transition.PS.hlsl", L"ps_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> psBlob = dxCommon_->CompileShader(L"resources/shaders/Transition.PS.hlsl", L"ps_6_0");
 	assert(psBlob != nullptr);
 
 	// 深度ステンシルステート (無効)

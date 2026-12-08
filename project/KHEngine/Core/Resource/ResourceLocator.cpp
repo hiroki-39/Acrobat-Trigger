@@ -29,13 +29,13 @@ std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLoc
 	std::vector<std::string> candidates;
 	switch (type)
 	{
-	case AssetType::Model3D:
+	case AssetType::kModel3D:
 		candidates = {
 			"resources/3dModels",
 			"resources"
 		};
 		break;
-	case AssetType::Texture:
+	case AssetType::kTexture:
 		candidates = {
 			"resources/sprites/effect",
 			"resources/sprites/effects",
@@ -47,7 +47,7 @@ std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLoc
 			"resources"
 		};
 		break;
-	case AssetType::Audio:
+	case AssetType::kAudio:
 		candidates = {
 			"resources/audio/BGM",
 			"resources/audio/SE",
@@ -56,7 +56,7 @@ std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLoc
 			"resources",
 		};
 		break;
-	case AssetType::Sprite:
+	case AssetType::kSprite:
 		candidates = {
 			"resources/sprites/effect",
 			"resources/sprites/effects",
@@ -87,7 +87,7 @@ std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLoc
 	if (!hasExt)
 	{
 		// テクスチャ候補
-		if (type == AssetType::Texture || type == AssetType::Sprite)
+		if (type == AssetType::kTexture || type == AssetType::kSprite)
 		{
 			tryNames.push_back(logicalName + ".png");
 			tryNames.push_back(logicalName + ".jpg");
@@ -95,14 +95,14 @@ std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLoc
 			tryNames.push_back(logicalName + ".bmp");
 		}
 		// モデル候補
-		if (type == AssetType::Model3D)
+		if (type == AssetType::kModel3D)
 		{
 			tryNames.push_back(logicalName + ".obj");
 			tryNames.push_back(logicalName + ".gltf");
 			tryNames.push_back(logicalName + ".fbx");
 		}
 		// 音声候補
-		if (type == AssetType::Audio)
+		if (type == AssetType::kAudio)
 		{
 			tryNames.push_back(logicalName + ".mp3");
 			tryNames.push_back(logicalName + ".wav");
@@ -127,7 +127,7 @@ std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLoc
 		}
 
 		// モデルは「ディレクトリ/モデル名/ファイル名」の構造で置くことが多いので試す
-		if (type == AssetType::Model3D)
+		if (type == AssetType::kModel3D)
 		{
 			for (const auto& name : tryNames)
 			{

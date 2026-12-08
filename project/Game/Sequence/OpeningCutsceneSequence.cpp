@@ -665,15 +665,15 @@ void OpeningCutsceneSequence::DrawUI(bool isCutscenePhase, bool isPlayingPhase)
 		float prog = sceneManager->GetTransitionProgress();
 		switch (state)
 		{
-		case SceneManager::TransitionState::FadeOut:
+		case SceneManager::TransitionState::kFadeOut:
 			transitionAlpha = (std::max)(0.0f, 1.0f - prog);
 			break;
-		case SceneManager::TransitionState::FadeOutHold:
-		case SceneManager::TransitionState::Loading:
-		case SceneManager::TransitionState::FadeInWait:
+		case SceneManager::TransitionState::kFadeOutHold:
+		case SceneManager::TransitionState::kLoading:
+		case SceneManager::TransitionState::kFadeInWait:
 			transitionAlpha = 0.0f;
 			break;
-		case SceneManager::TransitionState::FadeIn:
+		case SceneManager::TransitionState::kFadeIn:
 			transitionAlpha = (std::min)(1.0f, prog);
 			break;
 		default:
@@ -774,11 +774,11 @@ void OpeningCutsceneSequence::DrawUI(bool isCutscenePhase, bool isPlayingPhase)
 		float posX = viewPos.x + item->position.x * (screenW / 1280.0f);
 		float posY = viewPos.y + item->position.y * (screenH / 720.0f);
 		ImVec2 tPos(posX, posY);
-		if (item->align == UITextAlign::Center)
+		if (item->align == UITextAlign::kCenter)
 		{
 			tPos.x -= tSize.x * 0.5f;
 		}
-		else if (item->align == UITextAlign::Right)
+		else if (item->align == UITextAlign::kRight)
 		{
 			tPos.x -= tSize.x;
 		}

@@ -85,7 +85,7 @@ private:
     
     Vector3 position_ = { 0, 0, 0 };
     std::string textureName_ = "white";
-    BlendMode blendMode_ = BlendMode::Alpha;
+    BlendMode blendMode_ = BlendMode::kAlpha;
     bool useBillboard_ = true;
     const Matrix4x4* parentMatrix_ = nullptr;
 

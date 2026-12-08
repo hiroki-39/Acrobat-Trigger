@@ -14,14 +14,14 @@ class ArmoredTrainBoss;
 class FunnelWeapon : public IWeapon {
 public:
     enum class BitState {
-        IDLE_HOVER, // 自機周囲で待機・追従
-        APPROACH,   // 敵へ向かって高速飛翔
-        ATTACKING,  // 敵の周囲で射撃攻撃
-        RETURNING   // 自機へ帰還
+        kIdleHover, // 自機周囲で待機・追従
+        kApproach,   // 敵へ向かって高速飛翔
+        kAttacking,  // 敵の周囲で射撃攻撃
+        kReturning   // 自機へ帰還
     };
 
     struct FunnelBit {
-        BitState state = BitState::IDLE_HOVER;
+        BitState state = BitState::kIdleHover;
         Vector3 position = { 0.0f, 0.0f, 0.0f };
         Vector3 velocity = { 0.0f, 0.0f, 0.0f };
         Vector3 rotation = { 0.0f, 0.0f, 0.0f };
@@ -63,7 +63,7 @@ public:
     void DrawUI() override;
     void Reset() override;
     bool IsDepleted() const override { return remainingTime_ <= 0.0f; }
-    MemoryType GetType() const override { return MemoryType::FUNNEL; }
+    MemoryType GetType() const override { return MemoryType::kFunnel; }
     float GetRemainingRatio() const override {
         return maxTime_ > 0.0f ? std::clamp(remainingTime_ / maxTime_, 0.0f, 1.0f) : 0.0f;
     }

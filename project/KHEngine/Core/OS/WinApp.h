@@ -37,9 +37,9 @@ public:
 	bool ProcessMessage();
 
 	//getter
-	HWND GetHwnd() { return hwnd; }
+	HWND GetHwnd() { return hwnd_; }
 
-	HINSTANCE GetHInstance() const { return wc.hInstance; }
+	HINSTANCE GetHInstance() const { return wc_.hInstance; }
 
 	// 現在のクライアント領域サイズを取得
 	uint32_t GetClientWidth() const;
@@ -58,10 +58,10 @@ public://定数
 private:
 
 	//ウィンドウのハンドル
-	HWND hwnd = nullptr;
+	HWND hwnd_ = nullptr;
 
 	//ウィンドウクラスの設定
-	WNDCLASS wc{};
+	WNDCLASS wc_{};
 
 	// フルスクリーン管理
 	bool isFullscreen_ = false;

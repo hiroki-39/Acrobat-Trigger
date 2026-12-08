@@ -8,8 +8,8 @@
 class Player;
 
 enum class RingType {
-    POWER_UP,
-    HEAL
+    kPowerUp,
+    kHeal
 };
 
 class EnhanceRing {

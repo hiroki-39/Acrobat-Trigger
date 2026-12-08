@@ -59,17 +59,17 @@ class GameOverSequence
 public:
 	enum class Step
 	{
-		HIT_STOP = 0,             // 0.00 - 0.15s: Critical hit stop
-		POLYGON_SHATTER = 1,      // 0.15 - 1.80s: プリズム四散
-		VOID_DISINTEGRATE = 2,    // 1.80 - 2.30s: サイバーグリッド・スキャンライン展開
-		SHOW_UI = 3,              // 2.30s+: GAME OVER モザイク崩壊テキスト、メニューUI
-		RETRY_DEMATERIALIZE = 4   // リトライ時シームレス逆マテリアライズ演出
+		kHitStop = 0,             // 0.00 - 0.15s: Critical hit stop
+		kPolygonShatter = 1,      // 0.15 - 1.80s: プリズム四散
+		kVoidDisintegrate = 2,    // 1.80 - 2.30s: サイバーグリッド・スキャンライン展開
+		kShowUi = 3,              // 2.30s+: GAME OVER モザイク崩壊テキスト、メニューUI
+		kRetryDematerialize = 4   // リトライ時シームレス逆マテリアライズ演出
 	};
 
 	enum class MenuOption
 	{
-		Retry = 0,
-		Title = 1
+		kRetry = 0,
+		kTitle = 1
 	};
 
 	/// <summary>
@@ -97,7 +97,7 @@ public:
 	/// </summary>
 	void DrawUI(bool isGameOverPhase, SceneManager* sceneManager);
 
-	bool IsRetryDematerializing() const { return gameOverStep_ == Step::RETRY_DEMATERIALIZE; }
+	bool IsRetryDematerializing() const { return gameOverStep_ == Step::kRetryDematerialize; }
 	float GetTimer() const { return gameOverTimer_; }
 	void SetRetryStartRail(float progress, int index) { retryStartProgress_ = progress; retryStartRailIndex_ = index; }
 
@@ -129,8 +129,8 @@ private:
 		float maxLife = 0.85f;
 	};
 
-	Step gameOverStep_ = Step::HIT_STOP;
-	MenuOption gameOverSelectedOption_ = MenuOption::Retry;
+	Step gameOverStep_ = Step::kHitStop;
+	MenuOption gameOverSelectedOption_ = MenuOption::kRetry;
 	float gameOverTimer_ = 0.0f;
 	bool debugPreviewGameOverUI_ = false;
 	bool gameOverBarVisible_ = true;

@@ -16,9 +16,9 @@ class EnemyBullet;
  * @brief ボスの部位種別（部位破壊システム用）
  */
 enum class BossPartType {
-    Carriage,   // 車両本体
-    Turret,     // 2連装砲台
-    MissilePod  // 垂直ミサイルポッド
+    kCarriage,   // 車両本体
+    kTurret,     // 2連装砲台
+    kMissilePod  // 垂直ミサイルポッド
 };
 
 /**
@@ -132,7 +132,7 @@ public:
     // 被弾判定（部位破壊システム対応）
     bool CheckCollision(const Sphere& bulletSphere, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr, Vector3* outHitPos = nullptr);
     bool CheckRaycast(const Ray& ray, float* outDist, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr);
-    void OnDamaged(int carriageIndex, int damage = 1, BossPartType partType = BossPartType::Carriage, int partIndex = -1);
+    void OnDamaged(int carriageIndex, int damage = 1, BossPartType partType = BossPartType::kCarriage, int partIndex = -1);
 
     // 一定ダメージ蓄積で発生したメモリドロップ座標を取得して消費
     std::vector<Vector3> ConsumePendingMemoryDrops() {
@@ -338,20 +338,20 @@ public:
     // ミサイルポッドのロックオン警告状態（HUD警告UI連携用）
     bool IsAnyMissilePodLockingOn() const {
         if (isDefeated_ || !HasAliveMissilePods()) return false;
-        return (missileSeqState_ == BossMissileSequence::LOCK_ON || missileSeqState_ == BossMissileSequence::FIRING);
+        return (missileSeqState_ == BossMissileSequence::kLockOn || missileSeqState_ == BossMissileSequence::kFiring);
     }
     float GetMissilePodLockOnProgress() const {
         if (isDefeated_ || !HasAliveMissilePods()) return 0.0f;
-        if (missileSeqState_ == BossMissileSequence::LOCK_ON) {
+        if (missileSeqState_ == BossMissileSequence::kLockOn) {
             return std::clamp(missileSeqTimer_ / missileLockOnDuration_, 0.0f, 1.0f);
-        } else if (missileSeqState_ == BossMissileSequence::FIRING) {
+        } else if (missileSeqState_ == BossMissileSequence::kFiring) {
             return 1.0f;
         }
         return 0.0f;
     }
     bool IsMissilePodBurstFiring() const {
         if (isDefeated_ || !HasAliveMissilePods()) return false;
-        return (missileSeqState_ == BossMissileSequence::FIRING);
+        return (missileSeqState_ == BossMissileSequence::kFiring);
     }
 
     // 各車両部位のワールド座標と破壊判定（マルチロックオン用）
@@ -423,12 +423,12 @@ private:
 
     // ミサイル一斉射撃シーケンス管理（6発発射 ➔ 全滅監視 ➔ 再ロックオン）
     enum class BossMissileSequence {
-        IDLE,           // 待機インターバル
-        LOCK_ON,        // ロックオンチャージ中（約2.5秒）
-        FIRING,         // 6発連続発射
-        WAIT_ALL_CLEAR  // フィールド上のミサイル全滅待機
+        kIdle,           // 待機インターバル
+        kLockOn,        // ロックオンチャージ中（約2.5秒）
+        kFiring,         // 6発連続発射
+        kWaitAllClear  // フィールド上のミサイル全滅待機
     };
-    BossMissileSequence missileSeqState_ = BossMissileSequence::IDLE;
+    BossMissileSequence missileSeqState_ = BossMissileSequence::kIdle;
     float missileSeqTimer_ = 0.0f;
     float missileLockOnDuration_ = 160.0f;  // 約2.6秒の長めのロックオン警告猶予
     float missileIdleInterval_ = 300.0f;    // 全滅後の通常待機インターバル（約5.0秒）

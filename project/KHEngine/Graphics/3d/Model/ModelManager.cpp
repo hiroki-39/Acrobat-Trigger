@@ -16,24 +16,24 @@ ModelManager* ModelManager::GetInstance()
 void ModelManager::Finalize()
 {
 	// 保持しているモデルを解放（unique_ptr により自動解放）
-	models.clear();
+	models_.clear();
 
 	// ModelCommon を解放
-	modelCommon.reset();
+	modelCommon_.reset();
 }
 
 // 初期化
 void ModelManager::Initialize(DirectXCommon* dxCommon)
 {
 	// ModelCommon をスマートポインタで生成（new は使わない）
-	modelCommon = std::make_unique<ModelCommon>();
-	modelCommon->Initialize(dxCommon);
+	modelCommon_ = std::make_unique<ModelCommon>();
+	modelCommon_->Initialize(dxCommon);
 }
 
 void ModelManager::LoadModel(const std::string& filePath)
 {
 	// 既に読み込み済みか（論理名で管理）
-	if (models.contains(filePath))
+	if (models_.contains(filePath))
 	{
 		return;
 	}
@@ -41,7 +41,7 @@ void ModelManager::LoadModel(const std::string& filePath)
 	auto start = std::chrono::high_resolution_clock::now();
 
 	// 論理名から実パスを解決
-	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::Model3D);
+	std::string resolved = ResourceLocator::Resolve(filePath, ResourceLocator::AssetType::kModel3D);
 	if (resolved.empty())
 	{
 		// ファイルが見つからない場合は読み込みをスキップする
@@ -55,10 +55,10 @@ void ModelManager::LoadModel(const std::string& filePath)
 
 	// モデルの生成とファイル読み込み、初期化
 	std::unique_ptr<Model> model = std::make_unique<Model>();
-	model->Initialize(modelCommon.get(), directory, filename);
+	model->Initialize(modelCommon_.get(), directory, filename);
 
 	// モデルをマップに格納（キーは呼び出し元が使っている論理名を維持）
-	models.insert(std::make_pair(filePath, std::move(model)));
+	models_.insert(std::make_pair(filePath, std::move(model)));
 
 	auto end = std::chrono::high_resolution_clock::now();
 	float ms = std::chrono::duration<float, std::milli>(end - start).count();
@@ -70,9 +70,9 @@ void ModelManager::LoadModel(const std::string& filePath)
 Model* ModelManager::FindModel(const std::string& filePath)
 {
 	// 読み込み済みのモデル検索（論理名で検索）
-	if (models.contains(filePath))
+	if (models_.contains(filePath))
 	{
-		return models.at(filePath).get();
+		return models_.at(filePath).get();
 	}
 	return nullptr;
 }

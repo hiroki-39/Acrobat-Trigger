@@ -169,7 +169,7 @@ void GPUParticleSystem::CreateComputePipelines() {
 
     // 2. 各ComputeShaderのコンパイルとPSO作成
     auto compileAndCreatePSO = [&](const std::wstring& path) -> Microsoft::WRL::ComPtr<ID3D12PipelineState> {
-        auto blob = dxCommon_->compileshader(path, L"cs_6_0");
+        auto blob = dxCommon_->CompileShader(path, L"cs_6_0");
         assert(blob);
 
         D3D12_COMPUTE_PIPELINE_STATE_DESC psoDesc{};
@@ -248,8 +248,8 @@ void GPUParticleSystem::CreateGraphicsPipelines() {
     assert(SUCCEEDED(hr));
 
     // 2. VS / PS コンパイル
-    auto vsBlob = dxCommon_->compileshader(L"resources/shaders/GPUParticle/GPUParticle.VS.hlsl", L"vs_6_0");
-    auto psBlob = dxCommon_->compileshader(L"resources/shaders/GPUParticle/GPUParticle.PS.hlsl", L"ps_6_0");
+    auto vsBlob = dxCommon_->CompileShader(L"resources/shaders/GPUParticle/GPUParticle.VS.hlsl", L"vs_6_0");
+    auto psBlob = dxCommon_->CompileShader(L"resources/shaders/GPUParticle/GPUParticle.PS.hlsl", L"ps_6_0");
     assert(vsBlob && psBlob);
 
     // 3. Graphics PSO 設定
@@ -283,7 +283,7 @@ void GPUParticleSystem::CreateGraphicsPipelines() {
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = psoDesc;
         desc.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 
-        if (mode == GPUParticleBlendMode::Add) {
+        if (mode == GPUParticleBlendMode::kAdd) {
             // 加算合成
             desc.BlendState.RenderTarget[0].BlendEnable = TRUE;
             desc.BlendState.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
@@ -307,12 +307,12 @@ void GPUParticleSystem::CreateGraphicsPipelines() {
         assert(SUCCEEDED(hr));
     };
 
-    createPSOForBlend(GPUParticleBlendMode::Alpha);
-    createPSOForBlend(GPUParticleBlendMode::Add);
+    createPSOForBlend(GPUParticleBlendMode::kAlpha);
+    createPSOForBlend(GPUParticleBlendMode::kAdd);
 
     // 4. Cube逕ｨ Graphics PSO 險ｭ螳・(36鬆らせ 遶区婿菴薙う繝ｳ繧ｹ繧ｿ繝ｳ繧ｷ繝ｳ繧ｰ)
-    auto cubeVsBlob = dxCommon_->compileshader(L"resources/shaders/GPUParticle/GPUParticleCube.VS.hlsl", L"vs_6_0");
-    auto cubePsBlob = dxCommon_->compileshader(L"resources/shaders/GPUParticle/GPUParticleCube.PS.hlsl", L"ps_6_0");
+    auto cubeVsBlob = dxCommon_->CompileShader(L"resources/shaders/GPUParticle/GPUParticleCube.VS.hlsl", L"vs_6_0");
+    auto cubePsBlob = dxCommon_->CompileShader(L"resources/shaders/GPUParticle/GPUParticleCube.PS.hlsl", L"ps_6_0");
     assert(cubeVsBlob && cubePsBlob);
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC cubePsoDesc = psoDesc;
@@ -323,7 +323,7 @@ void GPUParticleSystem::CreateGraphicsPipelines() {
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = cubePsoDesc;
         desc.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 
-        if (mode == GPUParticleBlendMode::Add) {
+        if (mode == GPUParticleBlendMode::kAdd) {
             desc.BlendState.RenderTarget[0].BlendEnable = TRUE;
             desc.BlendState.RenderTarget[0].SrcBlend = D3D12_BLEND_SRC_ALPHA;
             desc.BlendState.RenderTarget[0].DestBlend = D3D12_BLEND_ONE;
@@ -345,8 +345,8 @@ void GPUParticleSystem::CreateGraphicsPipelines() {
         assert(SUCCEEDED(hr));
     };
 
-    createCubePSOForBlend(GPUParticleBlendMode::Alpha);
-    createCubePSOForBlend(GPUParticleBlendMode::Add);
+    createCubePSOForBlend(GPUParticleBlendMode::kAlpha);
+    createCubePSOForBlend(GPUParticleBlendMode::kAdd);
 }
 
 void GPUParticleSystem::DispatchInitialize() {

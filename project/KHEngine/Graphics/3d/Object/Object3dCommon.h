@@ -19,10 +19,10 @@ public://メンバ関数
 
 	// --- Getter ---
 	DirectXCommon* GetDirectXCommon() const { return dxCommon_; }
-	Camera* GetDefaultCamera() const { return DefaultCamera; }
+	Camera* GetDefaultCamera() const { return defaultCamera_; }
 
 	// --- Setter ---
-	void SetDefaultCamera(Camera* camera) { this->DefaultCamera = camera; }
+	void SetDefaultCamera(Camera* camera) { this->defaultCamera_ = camera; }
 
 private:
 
@@ -41,12 +41,12 @@ private:
 
 	DirectXCommon* dxCommon_;
 
-	Camera* DefaultCamera = nullptr;
+	Camera* defaultCamera_ = nullptr;
 
 	//ルートシグネチャ
-	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
+	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 
 	//グラフィックスパイプラインステート
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> wireframePipelineState_; // ワイヤーフレーム用
 };

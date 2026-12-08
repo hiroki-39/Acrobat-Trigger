@@ -6,8 +6,8 @@
 #include <cmath>
 #include <algorithm>
 
-float MemoryItem::s_ScaleMultiplier = 1.6f;
-Vector4 MemoryItem::s_CustomBitColor = { 1.0f, 0.65f, 0.12f, 1.0f }; // 地形に対して最も際立つエレクトリックオレンジ/ゴールド
+float MemoryItem::sScaleMultiplier = 1.6f;
+Vector4 MemoryItem::sCustomBitColor = { 1.0f, 0.65f, 0.12f, 1.0f }; // 地形に対して最も際立つエレクトリックオレンジ/ゴールド
 
 void MemoryItem::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, MemoryType type) {
     position_ = pos;
@@ -24,8 +24,8 @@ void MemoryItem::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, 
     attractSpeed_ = 0.25f;
 
     // メモリ種類に応じたカラー設定（データテーブル参照、CYBER_BITのみカスタム色を優先）
-    if (type == MemoryType::CYBER_BIT) {
-        itemColor_ = s_CustomBitColor;
+    if (type == MemoryType::kCyberBit) {
+        itemColor_ = sCustomBitColor;
     } else {
         itemColor_ = GetMemoryTypeInfo(type).weaponColor;
     }
@@ -34,7 +34,7 @@ void MemoryItem::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, 
     ModelManager::GetInstance()->LoadModel("memory/memory_1/memory_1.obj");
     ModelManager::GetInstance()->LoadModel("cube.obj");
 
-    Vector3 initScale(baseScale_.x * s_ScaleMultiplier * 0.2f, baseScale_.y * s_ScaleMultiplier * 0.2f, baseScale_.z * s_ScaleMultiplier * 0.2f);
+    Vector3 initScale(baseScale_.x * sScaleMultiplier * 0.2f, baseScale_.y * sScaleMultiplier * 0.2f, baseScale_.z * sScaleMultiplier * 0.2f);
 
     // 1. memory_core：メモリ種類ごとの色を適用（サイバーホログラムシェーダー case 15）
     object_ = std::make_unique<Object3d>();
@@ -125,7 +125,7 @@ void MemoryItem::Update(float gameSpeed, Player* player, GamePlayVfxManager* vfx
 
     // パルス明滅・スケール脈動（遠くからでもアイテムだと一目でわかるように）
     float pulse = 1.0f + 0.12f * std::sinf(animTimer_ * 3.5f);
-    float currentScaleVal = baseScale_.x * s_ScaleMultiplier * pulse * spawnScaleMul;
+    float currentScaleVal = baseScale_.x * sScaleMultiplier * pulse * spawnScaleMul;
     float orbitShrink = 1.0f;
 
     // プレイヤーとの相対位置・マグネット吸引処理

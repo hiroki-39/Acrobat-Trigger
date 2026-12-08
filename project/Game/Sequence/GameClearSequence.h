@@ -37,9 +37,9 @@ class GameClearSequence
 public:
 	enum class Step
 	{
-		ASCENDING,      // 自機が上空へ急上昇・飛び去る（カメラ停止、スラスター噴射）
-		SHOW_UI,        // シアン発光ブラケット枠付き「MISSION ACCOMPLISHED / 任務完了」
-		RESULT_PANEL    // 半透明ホログラムウィンドウ（リザルトパネル）展開＆SPACEでタイトル復帰
+		kAscending,      // 自機が上空へ急上昇・飛び去る（カメラ停止、スラスター噴射）
+		kShowUi,        // シアン発光ブラケット枠付き「MISSION ACCOMPLISHED / 任務完了」
+		kResultPanel    // 半透明ホログラムウィンドウ（リザルトパネル）展開＆SPACEでタイトル復帰
 	};
 
 	/// <summary>
@@ -61,7 +61,7 @@ public:
 	float GetTotalTimer() const { return clearTotalTimer_; }
 
 private:
-	Step clearStep_ = Step::ASCENDING;
+	Step clearStep_ = Step::kAscending;
 	float clearTimer_ = 0.0f;
 	float clearTotalTimer_ = 0.0f;
 	Vector3 clearStartPlayerPos_ = { 0.0f, 0.0f, 0.0f };

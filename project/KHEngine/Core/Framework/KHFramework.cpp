@@ -198,7 +198,7 @@ void KHFramework::FrameworkUpdate(float deltaTime)
 			if (drawList && services && services->IsDemoMode() && UITextManager::GetInstance()->GetHudAlpha() > 0.05f)
 			{
 				// 控えめで見やすいサイズ（18px）の等幅フォントを使用
-				ImFont* font = imguiManager_ ? imguiManager_->GetFont(ImGuiManager::FontType::English_FiraMono) : nullptr;
+				ImFont* font = imguiManager_ ? imguiManager_->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : nullptr;
 				const float fontSize = 18.0f;
 
 				const char* badgeText = "DEMO PLAY | Press [1] to Play";

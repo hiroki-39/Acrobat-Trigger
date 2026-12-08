@@ -24,14 +24,14 @@ class WeaponPurgeVfx
 public:
 	enum class PartSlot
 	{
-		BodyWeapon = 0,
-		LeftTip,
-		RightTip
+		kBodyWeapon = 0,
+		kLeftTip,
+		kRightTip
 	};
 
 	struct PartSnapshot
 	{
-		PartSlot slot = PartSlot::BodyWeapon;
+		PartSlot slot = PartSlot::kBodyWeapon;
 		std::string modelName;
 		Matrix4x4 worldMatrix = Matrix4x4::Identity();
 		Vector3 visualCenterPos = { 0.0f, 0.0f, 0.0f }; // パーティクル発生用の見た目中心座標

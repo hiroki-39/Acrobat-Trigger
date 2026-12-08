@@ -88,7 +88,7 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 		{
 			(*it)->Update(ctx.gameSpeed);
 
-			if ((*it)->GetCurrentPhase() == PlayerMissile::Phase::FLIGHT)
+			if ((*it)->GetCurrentPhase() == PlayerMissile::Phase::kFlight)
 			{
 				ctx.vfx->GetMissileSmokeEffect()->SetPosition((*it)->GetPosition());
 				ctx.vfx->GetMissileSmokeEffect()->Play();
@@ -244,7 +244,7 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 		};
 
 		colCtx.onBossDefeated = [ctx, this]() {
-			if (ctx.bossBattle->GetStep() == BossBattleController::Step::BATTLE)
+			if (ctx.bossBattle->GetStep() == BossBattleController::Step::kBattle)
 			{
 				ctx.bossBattle->SetDefeated();
 				(*ctx.score) += 5000; // ボス撃破ボーナス
@@ -267,9 +267,9 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 			std::uniform_real_distribution<float> memDist(0.0f, 1.0f);
 			if (memDist(memRng) < 0.40f) {
 				const MemoryType kDropTypes[] = {
-					MemoryType::CYBER_BIT,
-					MemoryType::BOMB,
-					MemoryType::SPREAD,
+					MemoryType::kCyberBit,
+					MemoryType::kBomb,
+					MemoryType::kSpread,
 				};
 				std::uniform_int_distribution<size_t> typeDist(0, 2);
 				SpawnMemoryItem(pos, kDropTypes[typeDist(memRng)], (*ctx.memoryItems));
@@ -291,9 +291,9 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 				static std::mt19937 bossMemRng(2026);
 				static int lastDropIdx = -1;
 				const MemoryType kBossDropTypes[] = {
-					MemoryType::CYBER_BIT,
-					MemoryType::BOMB,
-					MemoryType::SPREAD,
+					MemoryType::kCyberBit,
+					MemoryType::kBomb,
+					MemoryType::kSpread,
 				};
 				std::uniform_int_distribution<int> typeDist(0, 2);
 				for (const auto& dropPos : bossDrops)

@@ -20,7 +20,7 @@ public:
     void DrawUI() override;
     void Reset() override;
     bool IsDepleted() const override { return false; } // 通常弾は弾数無限
-    MemoryType GetType() const override { return MemoryType::NONE; }
+    MemoryType GetType() const override { return MemoryType::kNone; }
     float GetRemainingRatio() const override { return 1.0f; }
     std::string GetAmmoText() const override { return "INF"; }
 

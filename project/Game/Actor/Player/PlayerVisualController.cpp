@@ -74,7 +74,7 @@ void PlayerVisualController::UpdateRollAfterImages(Player& player, float gameSpe
 
             int targetIdx = -1;
             float maxAge = -1.0f;
-            for (int i = 0; i < Player::MAX_AFTER_IMAGES; ++i) {
+            for (int i = 0; i < Player::kMaxAfterImages; ++i) {
                 if (!player.rollAfterImages_[i].active) {
                     targetIdx = i;
                     break;
@@ -106,7 +106,7 @@ void PlayerVisualController::UpdateRollAfterImages(Player& player, float gameSpe
     }
 
     // 既存残像の寿命進行とフェードアウト
-    for (int i = 0; i < Player::MAX_AFTER_IMAGES; ++i) {
+    for (int i = 0; i < Player::kMaxAfterImages; ++i) {
         auto& img = player.rollAfterImages_[i];
         if (!img.active) continue;
 

@@ -120,7 +120,7 @@ public://メンバ関数
 	/// <summary>
 	/// シェーダーのコンパイル
 	/// </summary>
-	Microsoft::WRL::ComPtr<IDxcBlob> compileshader(const std::wstring& filePath, const wchar_t* profile);
+	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(const std::wstring& filePath, const wchar_t* profile);
 
 	/// <summary>
 	/// バッファリソースの生成
@@ -165,12 +165,12 @@ public://メンバ関数
 	void RegisterSrvManager(class SrvManager* srv);
 
 	// --- Getter ---
-	ID3D12Device* GetDevice() { return device.Get(); }
-	ID3D12GraphicsCommandList* GetCommandList() { return commandList.Get(); }
-	D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle() const { return dsvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(); }
-	ID3D12CommandQueue* GetCommandQueue() { return commandQueue.Get(); }
-	WinApp* GetWinApp() const { return winApp; }
-	size_t GetSwapChainResourceNum() const { return swapChainResources.size(); }
+	ID3D12Device* GetDevice() { return device_.Get(); }
+	ID3D12GraphicsCommandList* GetCommandList() { return commandList_.Get(); }
+	D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle() const { return dsvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart(); }
+	ID3D12CommandQueue* GetCommandQueue() { return commandQueue_.Get(); }
+	WinApp* GetWinApp() const { return winApp_; }
+	size_t GetSwapChainResourceNum() const { return swapChainResources_.size(); }
 	Microsoft::WRL::ComPtr<ID3D12Resource> GetRenderTextureResource() const { return renderTextureResource_; }
 
 	// スワップチェーンのバックバッファ解像度
@@ -183,69 +183,69 @@ public://メンバ関数
 
 	// スワップチェーンのバックバッファ取得用
 	D3D12_CPU_DESCRIPTOR_HANDLE GetCurrentBackBufferRTVHandle() const {
-		return rtvHandles[swapChain->GetCurrentBackBufferIndex()];
+		return rtvHandles_[swapChain_->GetCurrentBackBufferIndex()];
 	}
 	Microsoft::WRL::ComPtr<ID3D12Resource> GetCurrentBackBufferResource() const {
-		return swapChainResources[swapChain->GetCurrentBackBufferIndex()];
+		return swapChainResources_[swapChain_->GetCurrentBackBufferIndex()];
 	}
 
 
 private://メンバ変数
 
-	WinApp* winApp = nullptr;
+	WinApp* winApp_ = nullptr;
 
-	SrvManager* srvManager = nullptr;
+	SrvManager* srvManager_ = nullptr;
 
 	// FPS制御タイマー
-	Timer timer;
+	Timer timer_;
 
 	// DirectX12のデバイス
-	Microsoft::WRL::ComPtr<ID3D12Device> device;
+	Microsoft::WRL::ComPtr<ID3D12Device> device_;
 
 	// DXGIファクトリ
-	Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory;
+	Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory_;
 
 	// コマンドアロケータ
-	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator;
+	Microsoft::WRL::ComPtr<ID3D12CommandAllocator> commandAllocator_;
 
 	// コマンドリスト
-	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList;
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList_;
 
 	// コマンドキュー
-	Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue;
+	Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue_;
 
 	// スワップチェーン
-	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain;
+	Microsoft::WRL::ComPtr<IDXGISwapChain4> swapChain_;
 
-	DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
+	DXGI_SWAP_CHAIN_DESC1 swapChainDesc_{};
 
 	// スワップチェーンの解像度
 	uint32_t backBufferWidth_ = WinApp::kClientWidth;
 	uint32_t backBufferHeight_ = WinApp::kClientHeight;
 
 	// RTV用のDescriptorSize
-	uint32_t desriptorSizeRTV;
+	uint32_t desriptorSizeRTV_;
 
 	// DSV用のDescriptorSize
-	uint32_t desriptorSizeDSV;
+	uint32_t desriptorSizeDSV_;
 
 	// RTVのヒープ
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap_;
 
 	// DSVのヒープ
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap_;
 
 	//スワップチェーンリソース
-	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, 2> swapChainResources;
+	std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, 2> swapChainResources_;
 
 	// RTVを2つ作るので、ディスクリプタを2つ用意
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles[2];
+	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandles_[2];
 
 	// RTVの生成
-	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
+	D3D12_RENDER_TARGET_VIEW_DESC rtvDesc_{};
 
 	// RTVハンドル
-	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle;
+	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle_;
 
 	// RenderTexture リソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> renderTextureResource_;
@@ -258,32 +258,32 @@ private://メンバ変数
 	D3D12_CPU_DESCRIPTOR_HANDLE postProcessRTVHandle_;
 
 	// 深度バッファ
-	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource;
+	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource_;
 
 	// フェンス
-	Microsoft::WRL::ComPtr<ID3D12Fence> fence;
+	Microsoft::WRL::ComPtr<ID3D12Fence> fence_;
 
 	//フェンス用イベントハンドル
-	HANDLE fenceEvent;
+	HANDLE fenceEvent_;
 
 	// ビューポート
-	D3D12_VIEWPORT viewport{ };
+	D3D12_VIEWPORT viewport_{ };
 
 	// シザー矩形
-	D3D12_RECT scissorRect{ };
+	D3D12_RECT scissorRect_{ };
 
 	// dxc 関連を ComPtr に変更（明示的な Release を避けるため）
-	Microsoft::WRL::ComPtr<IDxcUtils> dxcUtils;
-	Microsoft::WRL::ComPtr<IDxcCompiler3> dxcCompiler;
+	Microsoft::WRL::ComPtr<IDxcUtils> dxcUtils_;
+	Microsoft::WRL::ComPtr<IDxcCompiler3> dxcCompiler_;
 
 	// includeHandler
-	Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler;
+	Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler_;
 
 	// TransitionBarrier
-	D3D12_RESOURCE_BARRIER barrier{};
+	D3D12_RESOURCE_BARRIER barrier_{};
 
 	// フェンス値
-	UINT64 fenceValue;
+	UINT64 fenceValue_;
 
 	// テクスチャアップロードキュー
 	std::vector<UploadBatch> textureUploadQueue_;

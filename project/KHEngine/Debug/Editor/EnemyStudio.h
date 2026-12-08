@@ -16,8 +16,8 @@
 class EnemyStudio {
 public:
     enum class EditorMode {
-        NORMAL_ENEMY, // 通常敵エディタ
-        BOSS_TRAIN    // 装甲列車ボスエディタ
+        kNormalEnemy, // 通常敵エディタ
+        kBossTrain    // 装甲列車ボスエディタ
     };
 
     static EnemyStudio* GetInstance();
@@ -104,7 +104,7 @@ private:
     float previewAnimTimer_ = 0.0f;
 
     // 編集ステータス
-    EditorMode editorMode_ = EditorMode::NORMAL_ENEMY;
+    EditorMode editorMode_ = EditorMode::kNormalEnemy;
     std::string currentPresetKey_ = "RUSHER";
     char newPresetKeyInput_[64] = "NEW_ENEMY";
     std::string statusMessage_ = "";

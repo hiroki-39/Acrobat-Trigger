@@ -10,9 +10,10 @@ class DirectXCommon;
 // 画面遷移演出の種類
 enum class TransitionType
 {
-	SquareGrid = 0, // 四角形サイバーグリッド（すっきりフラットタイル）
-	Hexagon = 1,    // ヘキサゴン・トランジション（六角形波紋伝播＆ネオン発光）
-	CRT_Off = 2     // CRT TV 電源オフ演出（上下圧縮 -> 左右圧縮 -> 点消失）
+	kSquareGrid = 0, // 四角形サイバーグリッド（すっきりフラットタイル）
+	kHexagon = 1,    // ヘキサゴン・トランジション（六角形波紋伝播＆ネオン発光）
+
+	kCrtOff = 2     // CRT TV 電源オフ演出（上下圧縮 -> 左右圧縮 -> 点消失）
 };
 
 class TransitionRenderer
@@ -41,7 +42,7 @@ public:
 
 	void Initialize(DirectXCommon* dxCommon);
 	void Draw(uint32_t ruleTextureIndex, float progress, bool isOpening,
-		TransitionType type = TransitionType::SquareGrid,
+		TransitionType type = TransitionType::kSquareGrid,
 		const Vector4& fadeColor = { 0.010f, 0.040f, 0.075f, 1.0f },
 		float edgeSoftness = 0.06f,
 		const Vector4& edgeColor = { 0.15f, 1.0f, 0.88f, 1.0f },

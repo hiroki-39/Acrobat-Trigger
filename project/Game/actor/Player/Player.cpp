@@ -94,7 +94,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     
     ModelManager::GetInstance()->LoadModel("missile.obj");
     ModelManager::GetInstance()->LoadModel("RockOn.obj");
-    for (int i = 0; i < MAX_MISSILES; ++i) {
+    for (int i = 0; i < kMaxMissiles; ++i) {
         mountedMissiles_[i] = std::make_unique<Object3d>();
         mountedMissiles_[i]->Initialize(object3dCommon);
         mountedMissiles_[i]->SetModel("missile.obj");
@@ -165,7 +165,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     vernierRight_->Update();
 
     // ロール回避残像（ワイヤーフレーム アフターイメージ）オブジェクトプール初期化
-    for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+    for (int i = 0; i < kMaxAfterImages; ++i) {
         rollAfterImages_[i].object = std::make_unique<Object3d>();
         rollAfterImages_[i].object->Initialize(object3dCommon);
         rollAfterImages_[i].object->SetModel(modelName_);
@@ -209,7 +209,7 @@ void Player::ClearVisualEffects() {
     rollTimer_ = 0.0f;
     isBoosting_ = false;
     rollAfterImageSpawnTimer_ = 0.0f;
-    for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+    for (int i = 0; i < kMaxAfterImages; ++i) {
         rollAfterImages_[i].active = false;
         rollAfterImages_[i].lifeTimer = 0.0f;
     }
@@ -402,14 +402,14 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
 
     // 翼部位への接触時は2段階の翼破損ダメージを適用（1回目: 損傷警告 → 2回目: 破損）
     bool wingDamaged = false;
-    if (hitPart == PlayerPart::LeftWing || hitPart == PlayerPart::RightWing) {
+    if (hitPart == PlayerPart::kLeftWing || hitPart == PlayerPart::kRightWing) {
         wingDamaged = DamageWing(hitPart, hitPoint);
     }
 
     // ダメージ＆無敵時間（処刑モード・カットシーン中は地形ダメージも完全無敵）
     bool causedDamage = wingDamaged;
     if (!isGodMode_ && !isExecutionMode_ && !isCutsceneActive_ && invincibilityTimer_ <= 0.0f) {
-        int terrainDamage = (hitPart == PlayerPart::Body) ? kTerrainBodyDamage : kTerrainWingDamage;
+        int terrainDamage = (hitPart == PlayerPart::kBody) ? kTerrainBodyDamage : kTerrainWingDamage;
         hp_ -= terrainDamage;
         TriggerDamageFeedback(hitPoint);
         if (hp_ <= 0) {
@@ -603,7 +603,7 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
 
     UpdateModularWingObjectsAndColliders(gameSpeed);
 
-    for (int i = 0; i < MAX_MISSILES; ++i) {
+    for (int i = 0; i < kMaxMissiles; ++i) {
         if (mountedMissiles_[i]) mountedMissiles_[i]->Update();
         if (lockOnReticles_[i]) lockOnReticles_[i]->Update();
     }
@@ -659,7 +659,7 @@ void Player::Draw() {
                     wings_[i].modelObject->Draw();
                 }
                 // 先端の翼端パーツは破損時にテクスチャ完全崩壊（ワイヤーフレーム側で描画）
-                if (wings_[i].state != WingState::Broken && wings_[i].hasTipModel && wings_[i].tipModelObject) {
+                if (wings_[i].state != WingState::kBroken && wings_[i].hasTipModel && wings_[i].tipModelObject) {
                     wings_[i].tipModelObject->Draw();
                 }
             }
@@ -671,7 +671,7 @@ void Player::Draw() {
             if (mountedMissiles_[i]) {
                 // 折れた側の翼下ミサイルは非表示にする（偶数=左翼, 奇数=右翼）
                 bool wingBroken = (i % 2 == 0) ? IsLeftWingBroken() : IsRightWingBroken();
-                if (!wingBroken && currentWeapon_ == WeaponType::MISSILE && missileReloadTimer_ <= 0.0f) {
+                if (!wingBroken && currentWeapon_ == WeaponType::kMissile && missileReloadTimer_ <= 0.0f) {
                     mountedMissiles_[i]->Draw();
                 }
             }
@@ -685,7 +685,7 @@ void Player::Draw() {
         for (int i = 0; i < 2; ++i) {
             const auto& w = wings_[i];
             if (!w.wireframeObject) continue;
-            if (w.state == WingState::Broken) {
+            if (w.state == WingState::kBroken) {
                 // 欠損中は常に見やすくワイヤーフレームを露出（先端側＋翼端パーツ）
                 drawWingWire[i] = true;
                 drawTipWire[i] = (w.hasTipModel && w.hasDedicatedModel && w.tipWireframeObject != nullptr);
@@ -708,7 +708,7 @@ void Player::Draw() {
     // ロール回避残像（ワイヤーフレーム アフターイメージ）描画
     if (!isDead_ && object3dCommon_) {
         bool hasActiveAfterImage = false;
-        for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+        for (int i = 0; i < kMaxAfterImages; ++i) {
             if (rollAfterImages_[i].active && rollAfterImages_[i].object) {
                 hasActiveAfterImage = true;
                 break;
@@ -716,7 +716,7 @@ void Player::Draw() {
         }
         if (hasActiveAfterImage) {
             object3dCommon_->SetWireframeDrawSetting();
-            for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+            for (int i = 0; i < kMaxAfterImages; ++i) {
                 if (rollAfterImages_[i].active && rollAfterImages_[i].object) {
                     rollAfterImages_[i].object->Draw();
                 }
@@ -725,7 +725,7 @@ void Player::Draw() {
         }
     }
 
-    for (int i = 0; i < MAX_MISSILES; ++i) {
+    for (int i = 0; i < kMaxMissiles; ++i) {
         // if (lockOnReticles_[i]) lockOnReticles_[i]->Draw();
     }
 }
@@ -750,7 +750,7 @@ void Player::DrawCollider() {
     }
     // 破損していない翼のコライダーのみ描画（破損した翼の当たり判定消失を可視化）
     for (int i = 0; i < 2; ++i) {
-        if (wings_[i].state != WingState::Broken && wings_[i].colliderObject) {
+        if (wings_[i].state != WingState::kBroken && wings_[i].colliderObject) {
             wings_[i].colliderObject->Draw();
         }
     }

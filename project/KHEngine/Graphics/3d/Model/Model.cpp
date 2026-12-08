@@ -14,14 +14,14 @@
 void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPath, const std::string& filename)
 {
 	// 引数で受け取ってメンバ変数に記録
-	this->modelCommon = modelCommon;
-	assert(this->modelCommon != nullptr);
+	this->modelCommon_ = modelCommon;
+	assert(this->modelCommon_ != nullptr);
 
-	dxCommon = modelCommon->GetDirectXCommon();
-	assert(dxCommon != nullptr);
+	dxCommon_ = modelCommon_->GetDirectXCommon();
+	assert(dxCommon_ != nullptr);
 
 	//モデルの読み込み
-	modelData = LoadObjFile(directoryPath, filename);
+	modelData_ = LoadObjFile(directoryPath, filename);
 
 	// 頂点データ・インデックスデータの作成
 	CreateBufferResource();
@@ -30,7 +30,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 	CreateMaterialResource();
 
 	// 全マテリアルのテクスチャを読み込み
-	for (auto& mat : modelData.materials)
+	for (auto& mat : modelData_.materials)
 	{
 		if (!mat.textureFilePath.empty())
 		{
@@ -44,21 +44,21 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 	}
 
 	// 単一マテリアル（後方互換性）の更新
-	if (!modelData.materials.empty())
+	if (!modelData_.materials.empty())
 	{
-		modelData.material = modelData.materials[0];
+		modelData_.material = modelData_.materials[0];
 	}
 	else
 	{
-		if (!modelData.material.textureFilePath.empty())
+		if (!modelData_.material.textureFilePath.empty())
 		{
-			TextureManager::GetInstance()->LoadTexture(modelData.material.textureFilePath);
-			modelData.material.textureIndex =
-				TextureManager::GetInstance()->GetTextureIndexByFilePath(modelData.material.textureFilePath);
+			TextureManager::GetInstance()->LoadTexture(modelData_.material.textureFilePath);
+			modelData_.material.textureIndex =
+				TextureManager::GetInstance()->GetTextureIndexByFilePath(modelData_.material.textureFilePath);
 		}
 		else
 		{
-			modelData.material.textureIndex = TextureManager::GetInstance()->GetDefaultTextureIndex();
+			modelData_.material.textureIndex = TextureManager::GetInstance()->GetDefaultTextureIndex();
 		}
 	}
 }
@@ -66,12 +66,12 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
 void Model::Initialize(DirectXCommon* dxCommon, const ModelData& data)
 {
 	// ModelCommonは使わないのでnullptrのままでOK
-	this->modelCommon = nullptr;
-	assert(dxCommon != nullptr);
-	this->dxCommon = dxCommon;
+	this->modelCommon_ = nullptr;
+	assert(dxCommon_ != nullptr);
+	this->dxCommon_ = dxCommon;
 
 	// モデルデータをコピー
-	modelData = data;
+	modelData_ = data;
 
 	// バッファ作成
 	CreateBufferResource();
@@ -80,41 +80,41 @@ void Model::Initialize(DirectXCommon* dxCommon, const ModelData& data)
 	CreateMaterialResource();
 
 	// テクスチャはスカイボックス側で管理するのでここでは何もしない
-	modelData.material.textureIndex = TextureManager::GetInstance()->GetDefaultTextureIndex();
+	modelData_.material.textureIndex = TextureManager::GetInstance()->GetDefaultTextureIndex();
 }
 
 void Model::Draw(D3D12_GPU_VIRTUAL_ADDRESS materialCBV)
 {
-	if (modelData.vertices.empty() || modelData.indices.empty()) return;
+	if (modelData_.vertices.empty() || modelData_.indices.empty()) return;
 
 	// VBVの設定
-	dxCommon->GetCommandList()->IASetVertexBuffers(0, 1, &vertexBufferView);
+	dxCommon_->GetCommandList()->IASetVertexBuffers(0, 1, &vertexBufferView_);
 
 	// IBVの設定
-	dxCommon->GetCommandList()->IASetIndexBuffer(&indexBufferView);
+	dxCommon_->GetCommandList()->IASetIndexBuffer(&indexBufferView_);
 
 	// サブメッシュが存在しない場合（スカイボックスや手動生成モデルなど）は従来通り一括描画
-	if (modelData.subMeshes.empty())
+	if (modelData_.subMeshes.empty())
 	{
 		D3D12_GPU_VIRTUAL_ADDRESS cbv = (materialCBV != 0) ? materialCBV : materialResource_->GetGPUVirtualAddress();
-		dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(0, cbv);
-		SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(2, modelData.material.textureIndex);
-		dxCommon->GetCommandList()->DrawIndexedInstanced(UINT(modelData.indices.size()), 1, 0, 0, 0);
+		dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(0, cbv);
+		SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(2, modelData_.material.textureIndex);
+		dxCommon_->GetCommandList()->DrawIndexedInstanced(UINT(modelData_.indices.size()), 1, 0, 0, 0);
 	}
 	else
 	{
 		// サブメッシュごとにマテリアル/テクスチャを切り替えて描画（マルチマテリアル対応）
-		for (const auto& subMesh : modelData.subMeshes)
+		for (const auto& subMesh : modelData_.subMeshes)
 		{
 			if (subMesh.indexCount == 0) continue;
 
 			uint32_t matIdx = subMesh.materialIndex;
-			uint32_t texIdx = modelData.material.textureIndex;
+			uint32_t texIdx = modelData_.material.textureIndex;
 			D3D12_GPU_VIRTUAL_ADDRESS cbv = (materialCBV != 0) ? materialCBV : materialResource_->GetGPUVirtualAddress();
 
-			if (matIdx < modelData.materials.size())
+			if (matIdx < modelData_.materials.size())
 			{
-				const auto& mat = modelData.materials[matIdx];
+				const auto& mat = modelData_.materials[matIdx];
 				texIdx = mat.textureIndex;
 				if (materialCBV == 0 && mat.materialResource)
 				{
@@ -122,50 +122,50 @@ void Model::Draw(D3D12_GPU_VIRTUAL_ADDRESS materialCBV)
 				}
 			}
 
-			dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(0, cbv);
+			dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(0, cbv);
 			SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(2, texIdx);
-			dxCommon->GetCommandList()->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
+			dxCommon_->GetCommandList()->DrawIndexedInstanced(subMesh.indexCount, 1, subMesh.startIndex, 0, 0);
 		}
 	}
 }
 
 void Model::CreateBufferResource()
 {
-	if (modelData.vertices.empty() || modelData.indices.empty()) return;
+	if (modelData_.vertices.empty() || modelData_.indices.empty()) return;
 
 	/*--- 頂点バッファ用リソースを作る ---*/
 
 	//頂点リソースを作る
-	vertexResource_ = dxCommon->CreateBufferResource(sizeof(VertexData) * modelData.vertices.size());
+	vertexResource_ = dxCommon_->CreateBufferResource(sizeof(VertexData) * modelData_.vertices.size());
 
 	//リソースの先頭からアドレスから使う
-	vertexBufferView.BufferLocation = vertexResource_->GetGPUVirtualAddress();
+	vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
 	//使用するリソースのサイズは頂点サイズ
-	vertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelData.vertices.size());
+	vertexBufferView_.SizeInBytes = UINT(sizeof(VertexData) * modelData_.vertices.size());
 	//1頂点あたりのサイズ
-	vertexBufferView.StrideInBytes = sizeof(VertexData);
+	vertexBufferView_.StrideInBytes = sizeof(VertexData);
 
 	//頂点リソースにデータを書き込む
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
-	std::memcpy(vertexData_, modelData.vertices.data(), sizeof(VertexData) * modelData.vertices.size());
+	std::memcpy(vertexData_, modelData_.vertices.data(), sizeof(VertexData) * modelData_.vertices.size());
 
 	/*--- インデックスバッファ用リソースを作る ---*/
 
 	//頂点リソースを作る
-	indexResource_ = dxCommon->CreateBufferResource(sizeof(uint32_t) * modelData.indices.size());
+	indexResource_ = dxCommon_->CreateBufferResource(sizeof(uint32_t) * modelData_.indices.size());
 
 	//リソースの先頭からアドレスから使う
-	indexBufferView.BufferLocation = indexResource_->GetGPUVirtualAddress();
+	indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
 
 	//使用するリソースのサイズは頂点サイズ
-	indexBufferView.SizeInBytes = UINT(sizeof(uint32_t) * modelData.indices.size());
+	indexBufferView_.SizeInBytes = UINT(sizeof(uint32_t) * modelData_.indices.size());
 
 	//1頂点あたりのサイズ
-	indexBufferView.Format = DXGI_FORMAT_R32_UINT;
+	indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 
 	//頂点リソースにデータを書き込む
 	indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
-	std::memcpy(indexData_, modelData.indices.data(), sizeof(uint32_t) * modelData.indices.size());
+	std::memcpy(indexData_, modelData_.indices.data(), sizeof(uint32_t) * modelData_.indices.size());
 	indexResource_->Unmap(0, nullptr);
 
 }
@@ -173,7 +173,7 @@ void Model::CreateBufferResource()
 void Model::CreateMaterialResource()
 {
 	// マテリアル用の共有リソースを作る（単一マテリアルやフォールバック用）
-	materialResource_ = dxCommon->CreateBufferResource(sizeof(Material));
+	materialResource_ = dxCommon_->CreateBufferResource(sizeof(Material));
 
 	// 書き込む為のアドレスを取得
 	materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
@@ -197,9 +197,9 @@ void Model::CreateMaterialResource()
 	materialData_->fresnelF0 = 0.04f; // 非金属のデフォルト
 
 	// 各マテリアルごとのConstantBufferリソース作成
-	for (auto& mat : modelData.materials)
+	for (auto& mat : modelData_.materials)
 	{
-		mat.materialResource = dxCommon->CreateBufferResource(sizeof(Material));
+		mat.materialResource = dxCommon_->CreateBufferResource(sizeof(Material));
 		mat.materialResource->Map(0, nullptr, reinterpret_cast<void**>(&mat.materialData));
 		mat.materialData->color = { 1.0f,1.0f,1.0f,1.0f };
 		mat.materialData->enableLighting = true;
@@ -506,7 +506,7 @@ void Model::SetColor(const Vector4& color)
 	if (materialData_) {
 		materialData_->color = color;
 	}
-	for (auto& mat : modelData.materials) {
+	for (auto& mat : modelData_.materials) {
 		if (mat.materialData) {
 			mat.materialData->color = color;
 		}
@@ -518,7 +518,7 @@ void Model::SetEnableLighting(bool enable)
 	if (materialData_) {
 		materialData_->enableLighting = enable ? 1 : 0;
 	}
-	for (auto& mat : modelData.materials) {
+	for (auto& mat : modelData_.materials) {
 		if (mat.materialData) {
 			mat.materialData->enableLighting = enable ? 1 : 0;
 		}
@@ -530,7 +530,7 @@ void Model::SetSelectLightings(int32_t v)
 	if (materialData_) {
 		materialData_->selectLightings = v;
 	}
-	for (auto& mat : modelData.materials) {
+	for (auto& mat : modelData_.materials) {
 		if (mat.materialData) {
 			mat.materialData->selectLightings = v;
 		}
@@ -542,7 +542,7 @@ void Model::SetEnvironmentCoefficient(float v)
 	if (materialData_) {
 		materialData_->environmentCoefficient = v;
 	}
-	for (auto& mat : modelData.materials) {
+	for (auto& mat : modelData_.materials) {
 		if (mat.materialData) {
 			mat.materialData->environmentCoefficient = v;
 		}
@@ -610,8 +610,8 @@ Model::Node Model::ReadNode(aiNode* node)
 // 当たり判定用の「ワールド座標系 Triangle 配列（3頂点＋面法線）」を生成して返す
 std::vector<Triangle> Model::GetWorldTriangles(const Matrix4x4& worldMat) const {
 	std::vector<Triangle> triangles;
-	const auto& vertices = modelData.vertices;
-	const auto& indices = modelData.indices;
+	const auto& vertices = modelData_.vertices;
+	const auto& indices = modelData_.indices;
 
 	// 同次座標での行列変換（w除算まで行い、ワールド空間の3D座標を得る）
 	auto TransformPos = [&](const Vector4& p) -> Vector3 {

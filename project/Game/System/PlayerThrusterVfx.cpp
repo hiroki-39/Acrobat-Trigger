@@ -710,37 +710,37 @@ void PlayerThrusterVfx::Draw()
 	{
 		if (trailMagentaVertexCount_ > 0)
 		{
-			trailMagentaRenderer_.Draw(1, circleTex, BlendMode::Additive);
+			trailMagentaRenderer_.Draw(1, circleTex, BlendMode::kAdditive);
 		}
 		if (trailGlowVertexCount_ > 0)
 		{
-			trailGlowRenderer_.Draw(1, circleTex, BlendMode::Additive);
+			trailGlowRenderer_.Draw(1, circleTex, BlendMode::kAdditive);
 		}
 		if (trailCoreVertexCount_ > 0)
 		{
-			trailCoreRenderer_.Draw(1, circleTex, BlendMode::Additive);
+			trailCoreRenderer_.Draw(1, circleTex, BlendMode::kAdditive);
 		}
 	}
 
 	// 2. コアノズル（噴射口3D幾何学コーン）
 	if (coneInstanceCount_ > 0)
 	{
-		coneRenderer_.Draw(coneInstanceCount_, circleTex, BlendMode::Additive);
+		coneRenderer_.Draw(coneInstanceCount_, circleTex, BlendMode::kAdditive);
 	}
 
 	// 3. サイバー破線衝撃波リング＆クロス閃光
 	if (ringInstanceCount_ > 0)
 	{
-		ringRenderer_.Draw(ringInstanceCount_, ringTex, BlendMode::Additive);
+		ringRenderer_.Draw(ringInstanceCount_, ringTex, BlendMode::kAdditive);
 	}
 	if (flashInstanceCount_ > 0)
 	{
-		flashRenderer_.Draw(flashInstanceCount_, starTex, BlendMode::Additive);
+		flashRenderer_.Draw(flashInstanceCount_, starTex, BlendMode::kAdditive);
 	}
 
 	// 4. デジタルボクセル粒子（回転四角片）
 	if (sparkInstanceCount_ > 0)
 	{
-		sparkRenderer_.Draw(sparkInstanceCount_, sparkTex, BlendMode::Additive);
+		sparkRenderer_.Draw(sparkInstanceCount_, sparkTex, BlendMode::kAdditive);
 	}
 }

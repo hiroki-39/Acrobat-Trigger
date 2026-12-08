@@ -100,7 +100,7 @@ private:
     // プレビュー用エフェクト (GPU)
     GPUParticleSystem gpuParticleSystem_;
     GPUEmitterData gpuEmitterData_;
-    GPUParticleBlendMode gpuBlendMode_ = GPUParticleBlendMode::Add;
+    GPUParticleBlendMode gpuBlendMode_ = GPUParticleBlendMode::kAdd;
     bool isGPUMode_ = true; // デフォルトでGPUパーティクルモード
     bool gpuAutoEmit_ = true;
     float gpuEmitInterval_ = 0.5f;

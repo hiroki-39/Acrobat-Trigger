@@ -22,13 +22,13 @@ class ParticleEffect;
 class BossFinisherSequence {
 public:
     enum class Phase {
-        INACTIVE = 0,                // 通常戦闘中（非アクティブ）
-        PHASE_1_TRANSITION,          // ① 処刑フェーズ移行 (HP1耐え、アーマーブレイク、赤メモリ強制吸収、武器オーバーライド)
-        PHASE_2_AUTO_LOCKON,         // ② 自動ロックオン・チャージ (スペース長押し、全車両コア順次ロック、FOV拡大、エネルギー収束)
-        PHASE_3_FINISHER_FIRE,       // ③ 特殊弾発射 (スペース離す/0.5s救済、処刑ミサイル一斉射、ネオンマゼンタ軌跡、0.2sヒットストップ+衝撃波)
-        PHASE_4_DATA_COLLAPSE,       // ④ 処刑カメラ＆データ崩壊 (側面〜斜め前方回り込み、RGBグリッチ、ポリゴン/キューブ分解霧散)
-        PHASE_5_MISSION_ACCOMPLISHED,// ⑤ 任務完了表示 (戦闘HUDパージ、自機オーロラ夜空上昇旋回、サイバー調ブラケット+「任務完了」ネオン表示)
-        COMPLETED                    // シークエンス完了（リザルト画面展開へ引き渡す待機状態）
+        kInactive = 0,                // 通常戦闘中（非アクティブ）
+        kPhase1Transition,          // ① 処刑フェーズ移行 (HP1耐え、アーマーブレイク、赤メモリ強制吸収、武器オーバーライド)
+        kPhase2AutoLockOn,         // ② 自動ロックオン・チャージ (スペース長押し、全車両コア順次ロック、FOV拡大、エネルギー収束)
+        kPhase3FinisherFire,       // ③ 特殊弾発射 (スペース離す/0.5s救済、処刑ミサイル一斉射、ネオンマゼンタ軌跡、0.2sヒットストップ+衝撃波)
+        kPhase4DataCollapse,       // ④ 処刑カメラ＆データ崩壊 (側面〜斜め前方回り込み、RGBグリッチ、ポリゴン/キューブ分解霧散)
+        kPhase5MissionAccomplished,// ⑤ 任務完了表示 (戦闘HUDパージ、自機オーロラ夜空上昇旋回、サイバー調ブラケット+「任務完了」ネオン表示)
+        kCompleted                    // シークエンス完了（リザルト画面展開へ引き渡す待機状態）
     };
 
     struct UIDrawContext;
@@ -56,18 +56,18 @@ public:
     void DrawUI();
     void DrawImGuiDebug(ArmoredTrainBoss* boss, Player* player);
 
-    bool IsActive() const { Phase p = GetCurrentPhase(); return p != Phase::INACTIVE && p != Phase::COMPLETED; }
-    bool IsCompleted() const { return GetCurrentPhase() == Phase::COMPLETED; }
+    bool IsActive() const { Phase p = GetCurrentPhase(); return p != Phase::kInactive && p != Phase::kCompleted; }
+    bool IsCompleted() const { return GetCurrentPhase() == Phase::kCompleted; }
     bool IsRedMemoryAbsorbed() const { return isRedMemoryAbsorbed_; }
-    bool HasFiredMissiles() const { return GetCurrentPhase() >= Phase::PHASE_3_FINISHER_FIRE; }
+    bool HasFiredMissiles() const { return GetCurrentPhase() >= Phase::kPhase3FinisherFire; }
     bool IsMoviePhase() const {
         Phase p = GetCurrentPhase();
-        return p == Phase::PHASE_3_FINISHER_FIRE ||
-               p == Phase::PHASE_4_DATA_COLLAPSE ||
-               p == Phase::PHASE_5_MISSION_ACCOMPLISHED ||
-               p == Phase::COMPLETED;
+        return p == Phase::kPhase3FinisherFire ||
+               p == Phase::kPhase4DataCollapse ||
+               p == Phase::kPhase5MissionAccomplished ||
+               p == Phase::kCompleted;
     }
-    Phase GetCurrentPhase() const { return phaseState_ ? phaseState_->GetPhase() : Phase::INACTIVE; }
+    Phase GetCurrentPhase() const { return phaseState_ ? phaseState_->GetPhase() : Phase::kInactive; }
 
     // 強制的にフェーズをジャンプ（デバッグ用）
     void SetPhase(Phase p);

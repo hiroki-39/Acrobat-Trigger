@@ -30,7 +30,7 @@ void ParticleEffect::AddNode(const std::string& name, int shapeType)
     else if (shapeType == 2) node->emitter.SetParameter(ParticleEmitter::CreateCylinderPreset());
 
     node->emitter.SetTextureName("gradationLine.png");
-    node->emitter.SetBlendMode(BlendMode::Alpha);
+    node->emitter.SetBlendMode(BlendMode::kAlpha);
     
     SetupRendererForNode(node.get());
     node->emitter.SetParentMatrix(parentMatrix_);

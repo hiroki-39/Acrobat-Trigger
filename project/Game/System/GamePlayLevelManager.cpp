@@ -82,9 +82,9 @@ static void CreateObjectFromNode(const LevelObjectData& node, const Object3d* pa
 	{
 		auto ring = std::make_unique<EnhanceRing>();
         
-        RingType type = RingType::POWER_UP;
+        RingType type = RingType::kPowerUp;
         if (node.fileName.find("Heal") != std::string::npos || node.name.find("Heal") != std::string::npos || node.name.find("回復") != std::string::npos) {
-            type = RingType::HEAL;
+            type = RingType::kHeal;
         }
 
 		// 新リングモデルは正面向きで作成されているため、位置座標のみ参照し回転は0固定とする
@@ -194,7 +194,7 @@ static void CreateObjectFromNode(const LevelObjectData& node, const Object3d* pa
 			if (baseObjName.find(".obj") == std::string::npos) baseObjName += ".obj";
 
 			// ベース名のモデル（例: AITerrain_Background_Mountains.obj, pillar.obj等）が存在すればそれを優先して共通化
-			if (!ResourceLocator::Resolve(baseObjName, ResourceLocator::AssetType::Model3D).empty())
+			if (!ResourceLocator::Resolve(baseObjName, ResourceLocator::AssetType::kModel3D).empty())
 			{
 				modelName = baseObjName;
 			}
@@ -286,9 +286,9 @@ static void LoadEnemiesOnlyFromNode(const LevelObjectData& node, Object3dCommon*
 	{
 		auto ring = std::make_unique<EnhanceRing>();
         
-        RingType type = RingType::POWER_UP;
+        RingType type = RingType::kPowerUp;
         if (node.fileName.find("Heal") != std::string::npos || node.name.find("Heal") != std::string::npos || node.name.find("回復") != std::string::npos) {
-            type = RingType::HEAL;
+            type = RingType::kHeal;
         }
 
 		// 新リングモデルは正面向きで作成されているため、位置座標のみ参照し回転は0固定とする
@@ -526,7 +526,7 @@ void GamePlayLevelManager::ReloadLevel(const LevelLoadContext& ctx)
 			{1.0f, 0.5f, 0.0f, 1.0f}
 		};
 
-		std::string resolved = ResourceLocator::Resolve("rail.obj", ResourceLocator::AssetType::Model3D);
+		std::string resolved = ResourceLocator::Resolve("rail.obj", ResourceLocator::AssetType::kModel3D);
 		std::string directory = "resources/models";
 		std::string filename = "rail.obj";
 		if (!resolved.empty())
@@ -585,7 +585,7 @@ void GamePlayLevelManager::ReloadLevel(const LevelLoadContext& ctx)
 
 
 	(*ctx.enemyRailModel) = std::make_unique<Model>();
-	std::string resolved = ResourceLocator::Resolve("rail.obj", ResourceLocator::AssetType::Model3D);
+	std::string resolved = ResourceLocator::Resolve("rail.obj", ResourceLocator::AssetType::kModel3D);
 	if (!resolved.empty())
 	{
 		std::filesystem::path rp(reinterpret_cast<const char8_t*>(resolved.c_str()));

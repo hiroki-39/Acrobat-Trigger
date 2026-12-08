@@ -185,8 +185,8 @@ private:
 
 private:
 
-	Microsoft::WRL::ComPtr<IXAudio2> xAudio2;
-	IXAudio2MasteringVoice* masteringVoice = nullptr;
+	Microsoft::WRL::ComPtr<IXAudio2> xAudio2_;
+	IXAudio2MasteringVoice* masteringVoice_ = nullptr;
 
 	// サウンドデータキャッシュ
 	std::unordered_map<std::string, SoundData> soundCache_;

@@ -28,11 +28,11 @@ void SoundManager::Initialize()
 	HRESULT result;
 
 	// XAudio2の初期化
-	result = XAudio2Create(&xAudio2, 0, XAUDIO2_DEFAULT_PROCESSOR);
+	result = XAudio2Create(&xAudio2_, 0, XAUDIO2_DEFAULT_PROCESSOR);
 	assert(SUCCEEDED(result));
 
 	// マスターボイスの生成
-	result = xAudio2.Get()->CreateMasteringVoice(&masteringVoice);
+	result = xAudio2_.Get()->CreateMasteringVoice(&masteringVoice_);
 	assert(SUCCEEDED(result));
 
 	// Media Foundationの初期化
@@ -44,22 +44,22 @@ void SoundManager::Initialize()
 void SoundManager::Finalize()
 {
 	// 多重呼び出し防止
-	if (!xAudio2) return;
+	if (!xAudio2_) return;
 
 	StopBGM();
 	StopAllSE();
 
 	// マスターボイスの破棄（xAudio2が有効な場合のみ）
-	if (masteringVoice && xAudio2)
+	if (masteringVoice_ && xAudio2_)
 	{
-		masteringVoice->DestroyVoice();
-		masteringVoice = nullptr;
+		masteringVoice_->DestroyVoice();
+		masteringVoice_ = nullptr;
 	}
 
 	// XAudio2内部スレッドの処理完了を待つ
-	if (xAudio2) {
-		xAudio2->CommitChanges(0); // 0は全ての変更を即時反映
-		xAudio2->StopEngine();     // エンジン停止で内部スレッド終了を待つ
+	if (xAudio2_) {
+		xAudio2_->CommitChanges(0); // 0は全ての変更を即時反映
+		xAudio2_->StopEngine();     // エンジン停止で内部スレッド終了を待つ
 	}
 
 	// オーディオエンジンの完全停止後にサウンドバッファを安全に解放
@@ -70,7 +70,7 @@ void SoundManager::Finalize()
 	assert(SUCCEEDED(result));
 
 	// XAudio2の解放
-	xAudio2.Reset();
+	xAudio2_.Reset();
 }
 
 SoundManager::SoundData SoundManager::SoundLoadWave(const char* filename)
@@ -165,7 +165,7 @@ SoundManager::SoundData SoundManager::SoundLoadFile(const std::string& filename)
 	SoundData soundData = {};
 
 	// 論理名を実パスに解決（例: "bgm.mp3" -> "resources/audio/bgm.mp3"）
-	std::string resolved = ResourceLocator::Resolve(filename, ResourceLocator::AssetType::Audio);
+	std::string resolved = ResourceLocator::Resolve(filename, ResourceLocator::AssetType::kAudio);
 	if (resolved.empty())
 	{
 		// 解決できなければ元の名前を使う（互換性）
@@ -262,7 +262,7 @@ void SoundManager::SoundUnload(SoundData* soundData)
 
 IXAudio2* SoundManager::GetXAudio2() const
 {
-	return xAudio2.Get();
+	return xAudio2_.Get();
 }
 
 const SoundManager::SoundData& SoundManager::GetOrLoadSound(const std::string& filename)
@@ -316,12 +316,12 @@ void SoundManager::PlayBGM(const std::string& filename, float volume, bool loop)
 
 	StopBGM(false);
 
-	if (filename.empty() || !xAudio2) return;
+	if (filename.empty() || !xAudio2_) return;
 
 	const SoundData& sound = GetOrLoadSound(filename);
 	if (sound.buffer.empty()) return;
 
-	HRESULT hr = xAudio2->CreateSourceVoice(&bgmVoice_, &sound.wfex);
+	HRESULT hr = xAudio2_->CreateSourceVoice(&bgmVoice_, &sound.wfex);
 	if (FAILED(hr) || !bgmVoice_) return;
 
 	XAUDIO2_BUFFER buf{};
@@ -402,18 +402,18 @@ bool SoundManager::IsBGMPlaying() const
 void SoundManager::SetMasterMute(bool mute)
 {
 	isMasterMuted_ = mute;
-	if (masteringVoice)
+	if (masteringVoice_)
 	{
-		masteringVoice->SetVolume(isMasterMuted_ ? 0.0f : masterVolume_);
+		masteringVoice_->SetVolume(isMasterMuted_ ? 0.0f : masterVolume_);
 	}
 }
 
 void SoundManager::SetMasterVolume(float volume)
 {
 	masterVolume_ = std::clamp(volume, 0.0f, 1.0f);
-	if (masteringVoice && !isMasterMuted_)
+	if (masteringVoice_ && !isMasterMuted_)
 	{
-		masteringVoice->SetVolume(masterVolume_);
+		masteringVoice_->SetVolume(masterVolume_);
 	}
 }
 
@@ -453,7 +453,7 @@ void SoundManager::PlaySE(const std::string& filename, float volume)
 	// SEミュートまたはマスターミュート時は再生スキップ
 	if (isSeMuted_ || isMasterMuted_) return;
 
-	if (filename.empty() || !xAudio2) return;
+	if (filename.empty() || !xAudio2_) return;
 
 	// 再生完了済みボイスの回収
 	Update();
@@ -462,7 +462,7 @@ void SoundManager::PlaySE(const std::string& filename, float volume)
 	if (sound.buffer.empty()) return;
 
 	IXAudio2SourceVoice* voice = nullptr;
-	HRESULT hr = xAudio2->CreateSourceVoice(&voice, &sound.wfex);
+	HRESULT hr = xAudio2_->CreateSourceVoice(&voice, &sound.wfex);
 	if (FAILED(hr) || !voice) return;
 
 	XAUDIO2_BUFFER buf{};

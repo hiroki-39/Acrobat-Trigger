@@ -22,7 +22,7 @@ public:
     void DrawUI() override;
     void Reset() override;
     bool IsDepleted() const override { return ammo_ <= 0; }
-    MemoryType GetType() const override { return MemoryType::SPREAD; }
+    MemoryType GetType() const override { return MemoryType::kSpread; }
     float GetRemainingRatio() const override {
         return maxAmmo_ > 0 ? (static_cast<float>(ammo_) / static_cast<float>(maxAmmo_)) : 0.0f;
     }

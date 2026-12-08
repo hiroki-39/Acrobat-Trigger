@@ -48,9 +48,9 @@ void EnhanceRing::Initialize(Object3dCommon* object3dCommon, const Vector3& pos,
     object_->SetEnvironmentCoefficient(0.0f);
     object_->SetSelectLightings(Object3d::LightingMode::kRingItemCyber);
     object_->SetShininess(0.0f);
-    if (type_ == RingType::POWER_UP) {
+    if (type_ == RingType::kPowerUp) {
         object_->SetColor({ 1.0f, 0.22f, 0.22f, 1.0f }); // 赤色
-    } else if (type_ == RingType::HEAL) {
+    } else if (type_ == RingType::kHeal) {
         object_->SetColor({ 0.20f, 1.0f, 0.35f, 1.0f }); // 緑色
     }
 

@@ -13,16 +13,16 @@ namespace KHEngine
 		{
 			namespace Crash
 			{
-				LPTOP_LEVEL_EXCEPTION_FILTER CrashDump::previousFilter_ = nullptr;
+				LPTOP_LEVEL_EXCEPTION_FILTER CrashDump::sPreviousFilter = nullptr;
 
 				void CrashDump::Install()
 				{
-					previousFilter_ = SetUnhandledExceptionFilter(ExportDump);
+					sPreviousFilter = SetUnhandledExceptionFilter(ExportDump);
 				}
 
 				void CrashDump::Uninstall()
 				{
-					SetUnhandledExceptionFilter(previousFilter_);
+					SetUnhandledExceptionFilter(sPreviousFilter);
 				}
 
 				LONG WINAPI CrashDump::ExportDump(EXCEPTION_POINTERS* exception)

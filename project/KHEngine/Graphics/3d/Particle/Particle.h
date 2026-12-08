@@ -8,12 +8,12 @@
  */
 enum class BlendMode
 {
-    None = 0,
-    Alpha,
-    Additive,
-    Multiply,
-    PreMultiplied,
-    Count
+    kNone = 0,
+    kAlpha,
+    kAdditive,
+    kMultiply,
+    kPreMultiplied,
+    kCount
 };
 
 /**

@@ -13,10 +13,10 @@ void Object3dCommon::Initialize(DirectXCommon* dxCommon)
 void Object3dCommon::SetCommonDrawSetting()
 {
 	//RootSignatureの設定
-	dxCommon_->GetCommandList()->SetGraphicsRootSignature(rootSignature.Get());
+	dxCommon_->GetCommandList()->SetGraphicsRootSignature(rootSignature_.Get());
 
 	//PSOを設定
-	dxCommon_->GetCommandList()->SetPipelineState(graphicsPipelineState.Get());
+	dxCommon_->GetCommandList()->SetPipelineState(graphicsPipelineState_.Get());
 
 	//形状を設定
 	dxCommon_->GetCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -24,7 +24,7 @@ void Object3dCommon::SetCommonDrawSetting()
 
 void Object3dCommon::SetWireframeDrawSetting()
 {
-	dxCommon_->GetCommandList()->SetGraphicsRootSignature(rootSignature.Get());
+	dxCommon_->GetCommandList()->SetGraphicsRootSignature(rootSignature_.Get());
 	dxCommon_->GetCommandList()->SetPipelineState(wireframePipelineState_.Get());
 	dxCommon_->GetCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
@@ -151,7 +151,7 @@ void Object3dCommon::CreateRootSignature()
 	//バイナリを元に生成
 	hr = dxCommon_->GetDevice()->CreateRootSignature(0,
 		signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
-		IID_PPV_ARGS(&rootSignature));
+		IID_PPV_ARGS(&rootSignature_));
 }
 
 void Object3dCommon::CreateGraphicsPipeline()
@@ -209,15 +209,15 @@ void Object3dCommon::CreateGraphicsPipeline()
 	rasterizerDesc.DepthClipEnable = false;
 
 	//shaderをコンパイルする
-	Microsoft::WRL::ComPtr <IDxcBlob> vertexShaderBlob = dxCommon_->compileshader(L"resources/shaders/object3D.VS.hlsl", L"vs_6_0");
+	Microsoft::WRL::ComPtr <IDxcBlob> vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/object3D.VS.hlsl", L"vs_6_0");
 
-	Microsoft::WRL::ComPtr <IDxcBlob> pixelShaderBlob = dxCommon_->compileshader(L"resources/shaders/object3D.PS.hlsl", L"ps_6_0");
+	Microsoft::WRL::ComPtr <IDxcBlob> pixelShaderBlob = dxCommon_->CompileShader(L"resources/shaders/object3D.PS.hlsl", L"ps_6_0");
 
 	//PSOを生成
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc{};
 
 	//RootSignature
-	graphicsPipelineStateDesc.pRootSignature = rootSignature.Get();
+	graphicsPipelineStateDesc.pRootSignature = rootSignature_.Get();
 
 	//InputLayout
 	graphicsPipelineStateDesc.InputLayout = inputLayoutDesc;
@@ -261,7 +261,7 @@ void Object3dCommon::CreateGraphicsPipeline()
 	graphicsPipelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
 	//実際に作成
-	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&graphicsPipelineState));
+	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&graphicsPipelineState_));
 	assert(SUCCEEDED(hr));
 	
 	// --- ワイヤーフレーム用のパイプラインステートを生成 ---
@@ -271,7 +271,7 @@ void Object3dCommon::CreateGraphicsPipeline()
 	wireframeDesc.RasterizerState.SlopeScaledDepthBias = -1.0f;
 
 	// ワイヤーフレーム専用ピクセルシェーダー（テクスチャに左右されず鮮やかな蛍光色で描画）
-	Microsoft::WRL::ComPtr<IDxcBlob> wireframePixelShaderBlob = dxCommon_->compileshader(L"resources/shaders/Wireframe.PS.hlsl", L"ps_6_0");
+	Microsoft::WRL::ComPtr<IDxcBlob> wireframePixelShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Wireframe.PS.hlsl", L"ps_6_0");
 	if (wireframePixelShaderBlob)
 	{
 		wireframeDesc.PS = { wireframePixelShaderBlob->GetBufferPointer(), wireframePixelShaderBlob->GetBufferSize() };

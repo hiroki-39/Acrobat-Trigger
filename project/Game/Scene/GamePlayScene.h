@@ -45,10 +45,10 @@ class GamePlayScene : public BaseScene
 {
 public:
     enum class GamePhase {
-        START_CUTSCENE,
-        PLAYING,
-        GAMEOVER,
-        CLEAR
+        kStartCutscene,
+        kPlaying,
+        kGameOver,
+        kClear
     };
 
     class PhaseState {
@@ -80,7 +80,7 @@ public:
 
     // エディタ・外部連携用アクセサ
     void ApplyVirtualSpaceStyle();
-    void SpawnMemoryItem(const Vector3& pos, MemoryType type = MemoryType::CYBER_BIT) { world_.SpawnMemoryItem(pos, type, memoryItems_); }
+    void SpawnMemoryItem(const Vector3& pos, MemoryType type = MemoryType::kCyberBit) { world_.SpawnMemoryItem(pos, type, memoryItems_); }
     void ClearMemoryItems() { memoryItems_.clear(); }
     void TriggerTimeOverCannonSequence(bool nonLethal = true);
     void StartBossWarningSequence();
@@ -90,7 +90,7 @@ public:
 
     Player* GetPlayer() const { return player_.get(); }
     SceneManager* GetSceneManager() const { return BaseScene::GetSceneManager(); }
-    Camera* GetMainCamera() const { return camera.get(); }
+    Camera* GetMainCamera() const { return camera_.get(); }
     RailCameraController* GetRailCameraController() const { return railCameraController_.get(); }
     ArmoredTrainBoss* GetArmoredTrainBoss() const { return armoredTrainBoss_.get(); }
     BossBattleController* GetBossBattleController() { return &bossBattle_; }
@@ -102,7 +102,7 @@ public:
     BossFinisherSequence* GetBossFinisherSequence() const { return bossFinisherSequence_.get(); }
     const std::vector<std::unique_ptr<Rail>>& GetMainRails() const { return mainRails_; }
     Rail* GetBossRail() const { return bossRail_.get(); }
-    const std::vector<std::unique_ptr<Object3d>>& GetModelInstances() const { return modelInstances; }
+    const std::vector<std::unique_ptr<Object3d>>& GetModelInstances() const { return modelInstances_; }
     const std::list<std::unique_ptr<Enemy>>& GetEnemies() const { return enemies_; }
     const std::list<std::unique_ptr<Obstacle>>& GetObstacles() const { return obstacles_; }
     const std::list<std::unique_ptr<MemoryItem>>& GetMemoryItems() const { return memoryItems_; }
@@ -124,7 +124,7 @@ public:
     float GetTerrainMaterializeProgress() const { return terrainMaterializeProgress_; }
     void SetTerrainMaterializeProgress(float p) { terrainMaterializeProgress_ = p; }
     float GetLastLoadTimeMs() const { return lastLoadTimeMs_; }
-    GamePhase GetGamePhase() const { return phaseState_ ? phaseState_->GetPhase() : GamePhase::START_CUTSCENE; }
+    GamePhase GetGamePhase() const { return phaseState_ ? phaseState_->GetPhase() : GamePhase::kStartCutscene; }
     void SetGamePhase(GamePhase phase);
     void ResetCameraState(const Vector3& rot = {0.0f, 0.0f, 0.0f}, float yaw = 0.0f, float bank = 0.0f)
     {
@@ -138,9 +138,9 @@ private:
     LevelLoadContext BuildLevelContext();
     GamePlayWorld world_;
     GamePlayWorldContext BuildWorldContext();
-    std::vector<std::unique_ptr<Object3d>> modelInstances;
+    std::vector<std::unique_ptr<Object3d>> modelInstances_;
 
-    std::unique_ptr<Camera> camera;
+    std::unique_ptr<Camera> camera_;
     std::unique_ptr<Camera> debugCamera_;
     Camera* activeCamera_ = nullptr;
     std::unique_ptr<Object3d> cameraObject_;
@@ -179,8 +179,8 @@ private:
     float currentCameraBank_ = 0.0f;
 
     
-    std::random_device seedGenerator;
-    std::mt19937 randomEngine{ seedGenerator() };
+    std::random_device seedGenerator_;
+    std::mt19937 randomEngine_{ seedGenerator_() };
 
     
     GamePlayVfxManager vfx_;

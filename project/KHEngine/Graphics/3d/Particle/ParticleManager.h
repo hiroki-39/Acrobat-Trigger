@@ -78,5 +78,5 @@ private:
   std::map<std::string, ParticleAsset> assets_;
   std::vector<std::unique_ptr<ParticleEmitter>> emitters_;
 
-  static std::unique_ptr<ParticleManager> instance_;
+  static std::unique_ptr<ParticleManager> sInstance;
 };

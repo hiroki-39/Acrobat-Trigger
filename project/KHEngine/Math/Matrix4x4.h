@@ -157,8 +157,8 @@ public:
 		float z = m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z + m[2][3] * 1.0f;
 		float w = m[3][0] * v.x + m[3][1] * v.y + m[3][2] * v.z + m[3][3] * 1.0f;
 
-		constexpr float EPS = 1e-6f;
-		if (std::fabs(w) > EPS)
+		constexpr float kEpsilon = 1e-6f;
+		if (std::fabs(w) > kEpsilon)
 		{
 			return Vector3(x / w, y / w, z / w);
 		}
@@ -174,10 +174,10 @@ public:
 	/// </summary>
 	bool operator==(const Matrix4x4& rhs) const
 	{
-		constexpr float EPS = 1e-6f;
+		constexpr float kEpsilon = 1e-6f;
 		for (int i = 0; i < 4; ++i)
 			for (int j = 0; j < 4; ++j)
-				if (std::fabs(m[i][j] - rhs.m[i][j]) > EPS)
+				if (std::fabs(m[i][j] - rhs.m[i][j]) > kEpsilon)
 					return false;
 		return true;
 	}

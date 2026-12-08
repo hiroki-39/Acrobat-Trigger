@@ -148,7 +148,7 @@ void CyberVfxSystem::TriggerMuzzleFlash(const Vector3& pos, float scale) {
 
     // 1. 純白→青の鋭い十字閃光（緩急付き急速縮小）
     BillboardParticle flashH;
-    flashH.texKind = TexKind::StarBlink;
+    flashH.texKind = TexKind::kStarBlink;
     flashH.position = pos;
     flashH.startScale = { cfg.flashWidth * scale, cfg.flashHeight * scale, 1.0f };
     flashH.endScale = { 0.2f * scale, 0.05f * scale, 1.0f };
@@ -167,7 +167,7 @@ void CyberVfxSystem::TriggerMuzzleFlash(const Vector3& pos, float scale) {
 
     // 2. 極小デジタルリング（青→マゼンタ）
     BillboardParticle ring;
-    ring.texKind = TexKind::DigitalRing;
+    ring.texKind = TexKind::kDigitalRing;
     ring.position = pos;
     ring.startScale = { cfg.ringStartScale * scale, cfg.ringStartScale * scale, 1.0f };
     ring.endScale = { cfg.ringEndScale * scale, cfg.ringEndScale * scale, 1.0f };
@@ -197,7 +197,7 @@ void CyberVfxSystem::TriggerSpreadMuzzle(const Vector3& pos) {
 
     // 1. 拡散用のコンパクトな十字フラッシュ（重複を避け1組のみ）
     BillboardParticle flashH;
-    flashH.texKind = TexKind::StarBlink;
+    flashH.texKind = TexKind::kStarBlink;
     flashH.position = pos;
     flashH.startScale = { cfg.coreScaleX, cfg.coreScaleY * 0.35f, 1.0f };
     flashH.endScale = { 0.2f, 0.05f, 1.0f };
@@ -215,7 +215,7 @@ void CyberVfxSystem::TriggerSpreadMuzzle(const Vector3& pos) {
 
     // 2. 3D傾斜デジタルリング 1枚（青→マゼンタ）
     BillboardParticle ring;
-    ring.texKind = TexKind::DigitalRing;
+    ring.texKind = TexKind::kDigitalRing;
     ring.position = pos;
     ring.useBillboard = false;
     ring.rotEuler = { cfg.ringTiltX, 0.0f, 0.0f };
@@ -232,7 +232,7 @@ void CyberVfxSystem::TriggerSpreadMuzzle(const Vector3& pos) {
     for (int i = 0; i < cfg.glitchCount; ++i) {
         float dirSign = (i % 2 == 0) ? 1.0f : -1.0f;
         BillboardParticle glitch;
-        glitch.texKind = TexKind::LineGlow;
+        glitch.texKind = TexKind::kLineGlow;
         glitch.useBillboard = false;
         glitch.rotEuler = { ((rand() % 100) - 50) * 0.004f, ((rand() % 100) - 50) * 0.006f, 0.0f };
         glitch.position = { pos.x + dirSign * 0.4f, pos.y + ((rand() % 100) - 50) * 0.01f, pos.z };
@@ -398,10 +398,10 @@ void CyberVfxSystem::Update(float gameSpeed) {
         };
 
         switch (bp.texKind) {
-        case TexKind::StarBlink:   push(starBuf, starBlinkCount_); break;
-        case TexKind::DigitalRing: push(ringBuf, digitalRingCount_); break;
-        case TexKind::SoftFade:    push(fadeBuf, softFadeCount_); break;
-        case TexKind::LineGlow:    push(lineBuf, lineGlowCount_); break;
+        case TexKind::kStarBlink:   push(starBuf, starBlinkCount_); break;
+        case TexKind::kDigitalRing: push(ringBuf, digitalRingCount_); break;
+        case TexKind::kSoftFade:    push(fadeBuf, softFadeCount_); break;
+        case TexKind::kLineGlow:    push(lineBuf, lineGlowCount_); break;
         }
     }
 }
@@ -417,16 +417,16 @@ void CyberVfxSystem::Draw() {
     if (!texMgr) return;
 
     if (softFadeCount_ > 0) {
-        softFadeRenderer_.Draw(softFadeCount_, texMgr->GetSrvIndex("soft_fade.png"), BlendMode::Additive);
+        softFadeRenderer_.Draw(softFadeCount_, texMgr->GetSrvIndex("soft_fade.png"), BlendMode::kAdditive);
     }
     if (digitalRingCount_ > 0) {
-        digitalRingRenderer_.Draw(digitalRingCount_, texMgr->GetSrvIndex("digital_ring.png"), BlendMode::Additive);
+        digitalRingRenderer_.Draw(digitalRingCount_, texMgr->GetSrvIndex("digital_ring.png"), BlendMode::kAdditive);
     }
     if (lineGlowCount_ > 0) {
-        lineGlowRenderer_.Draw(lineGlowCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::Additive);
+        lineGlowRenderer_.Draw(lineGlowCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::kAdditive);
     }
     if (starBlinkCount_ > 0) {
-        starBlinkRenderer_.Draw(starBlinkCount_, texMgr->GetSrvIndex("star_blink.png"), BlendMode::Additive);
+        starBlinkRenderer_.Draw(starBlinkCount_, texMgr->GetSrvIndex("star_blink.png"), BlendMode::kAdditive);
     }
 
     if (object3dCommon_) {

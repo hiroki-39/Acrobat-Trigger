@@ -8,12 +8,12 @@ static constexpr float kRadToDeg = 180.0f / 3.14159265358979323846f;
 void Object3d::Initialize(Object3dCommon* object3dCommon)
 {
 	// 引数で受け取ってメンバ変数に記録
-	assert(object3dCommon != nullptr);
-	this->object3dCommon = object3dCommon;
+	assert(object3dCommon_ != nullptr);
+	this->object3dCommon_ = object3dCommon;
 
 	// DirectXCommonを取得して保存
-	this->dxCommon = object3dCommon->GetDirectXCommon();
-	assert(this->dxCommon != nullptr);
+	this->dxCommon_ = object3dCommon->GetDirectXCommon();
+	assert(this->dxCommon_ != nullptr);
 
 	// 座標変換行列データの作成
 	CreateTransformationMatrixResource();
@@ -28,28 +28,28 @@ void Object3d::Initialize(Object3dCommon* object3dCommon)
 	CreateSpotLight();
 
 
-	this->camera = object3dCommon->GetDefaultCamera();
+	this->camera_ = object3dCommon->GetDefaultCamera();
 
 
-	transform.translate = { 0.0f,0.0f,0.0f };
-	transform.rotation = { 0.0f,0.0f,0.0f };
-	transform.scale = { 1.0f,1.0f,1.0f };
+	transform_.translate = { 0.0f,0.0f,0.0f };
+	transform_.rotation = { 0.0f,0.0f,0.0f };
+	transform_.scale = { 1.0f,1.0f,1.0f };
 
-	cameraTransform.translate = { 0.0f,0.0f,-15.0f };
-	cameraTransform.rotation = { 0.0f,0.0f,0.0f };
-	cameraTransform.scale = { 1.0f,1.0f,1.0f };
+	cameraTransform_.translate = { 0.0f,0.0f,-15.0f };
+	cameraTransform_.rotation = { 0.0f,0.0f,0.0f };
+	cameraTransform_.scale = { 1.0f,1.0f,1.0f };
 }
 
 void Object3d::Update()
 {
-	Matrix4x4 worldMatrix = transform.GetWorldMatrix();
+	Matrix4x4 worldMatrix = transform_.GetWorldMatrix();
 	if (parent_) {
 		worldMatrix = Matrix4x4::Multiply(worldMatrix, parent_->GetmatWorld());
 	}
 	
-	Camera* currentCamera = camera;
-	if (object3dCommon && object3dCommon->GetDefaultCamera()) {
-		currentCamera = object3dCommon->GetDefaultCamera();
+	Camera* currentCamera = camera_;
+	if (object3dCommon_ && object3dCommon_->GetDefaultCamera()) {
+		currentCamera = object3dCommon_->GetDefaultCamera();
 	}
 
 	Matrix4x4 worldViewProjectionMatrix;
@@ -83,49 +83,49 @@ void Object3d::Update()
 void Object3d::Draw()
 {
 	//wvp用のCBufferの場所を設定
-	dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
+	dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
 
 	//平行光源用のCBufferの場所を設定
-	dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(3, directionalLightResouerce_->GetGPUVirtualAddress());
+	dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(3, directionalLightResouerce_->GetGPUVirtualAddress());
 
 	// カメラ用のCBufferの場所を設定
 	if (cameraResource_)
 	{
-		dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
+		dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
 	}
 
 	//ポイントライト用のCBufferの場所を設定
 	if (pointLightResource_)
 	{
-		dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(5, pointLightResource_->GetGPUVirtualAddress());
+		dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(5, pointLightResource_->GetGPUVirtualAddress());
 	}
 
 	// スポットライト用のCBufferの場所を設定
 	if (spotLightResource_)
 	{
-		dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(6, spotLightResource_->GetGPUVirtualAddress());
+		dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(6, spotLightResource_->GetGPUVirtualAddress());
 	}
 
 	// 環境マップのDescriptorTableを設定
-	SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(7, environmentTextureIndex);
+	SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(7, environmentTextureIndex_);
 
 	//モデルの描画
-	if (model)
+	if (model_)
 	{
 		D3D12_GPU_VIRTUAL_ADDRESS matAddr = (hasCustomMaterial_ && materialResource_) ? materialResource_->GetGPUVirtualAddress() : 0;
-		model->Draw(matAddr);
+		model_->Draw(matAddr);
 	}
 }
 
 void Object3d::SetColor(const Vector4& color)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
-		materialResource_ = dxCommon->CreateBufferResource(sizeof(Model::Material));
+		materialResource_ = dxCommon_->CreateBufferResource(sizeof(Model::Material));
 		materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
-		if (model && model->GetMaterialData())
+		if (model_ && model_->GetMaterialData())
 		{
-			*materialData_ = *model->GetMaterialData();
+			*materialData_ = *model_->GetMaterialData();
 		}
 		else
 		{
@@ -148,7 +148,7 @@ void Object3d::SetColor(const Vector4& color)
 
 void Object3d::SetEnvironmentCoefficient(float coefficient)
 {
-	if (model) model->SetEnvironmentCoefficient(coefficient);
+	if (model_) model_->SetEnvironmentCoefficient(coefficient);
 	if (materialData_)
 	{
 		materialData_->environmentCoefficient = coefficient;
@@ -157,7 +157,7 @@ void Object3d::SetEnvironmentCoefficient(float coefficient)
 
 void Object3d::SetEnableLighting(bool enable)
 {
-	if (model) model->SetEnableLighting(enable);
+	if (model_) model_->SetEnableLighting(enable);
 	if (materialData_)
 	{
 		materialData_->enableLighting = enable ? 1 : 0;
@@ -166,7 +166,7 @@ void Object3d::SetEnableLighting(bool enable)
 
 void Object3d::SetSelectLightings(int32_t v)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -175,15 +175,15 @@ void Object3d::SetSelectLightings(int32_t v)
 		materialData_->selectLightings = v;
 		hasCustomMaterial_ = true;
 	}
-	else if (model)
+	else if (model_)
 	{
-		model->SetSelectLightings(v);
+		model_->SetSelectLightings(v);
 	}
 }
 
 void Object3d::SetGlitchParams(float time, float intensity)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -197,7 +197,7 @@ void Object3d::SetGlitchParams(float time, float intensity)
 
 void Object3d::SetShininess(float shininess)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -210,7 +210,7 @@ void Object3d::SetShininess(float shininess)
 
 void Object3d::SetFresnelF0(float fresnelF0)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -227,7 +227,7 @@ int32_t Object3d::GetSelectLightings() const
 	{
 		return materialData_->selectLightings;
 	}
-	return model ? model->GetSelectLightings() : 0;
+	return model_ ? model_->GetSelectLightings() : 0;
 }
 
 Vector4 Object3d::GetColor() const
@@ -236,9 +236,9 @@ Vector4 Object3d::GetColor() const
 	{
 		return materialData_->color;
 	}
-	if (model && model->GetMaterialData())
+	if (model_ && model_->GetMaterialData())
 	{
-		return model->GetMaterialData()->color;
+		return model_->GetMaterialData()->color;
 	}
 	return { 1.0f, 1.0f, 1.0f, 1.0f };
 }
@@ -252,19 +252,19 @@ void Object3d::SetModel(const std::string& filePath)
 	}
 
 	// モデルポインタを取得
-	model = ModelManager::GetInstance()->FindModel(filePath);
+	model_ = ModelManager::GetInstance()->FindModel(filePath);
 
 	// デバッグ用にアサート（実運用ならログ出力に変更してもよい）
-	assert(model != nullptr);
+	assert(model_ != nullptr);
 
 	// 既にカスタムマテリアルが設定されている場合、モデルのマテリアル設定（ライティング等）をベースに同期
-	if (hasCustomMaterial_ && materialData_ && model && model->GetMaterialData())
+	if (hasCustomMaterial_ && materialData_ && model_ && model_->GetMaterialData())
 	{
 		Vector4 curColor = materialData_->color;
 		int32_t curSelect = materialData_->selectLightings;
 		float curFresnelF0 = materialData_->fresnelF0;
 		float curShininess = materialData_->shininess;
-		*materialData_ = *model->GetMaterialData();
+		*materialData_ = *model_->GetMaterialData();
 		materialData_->color = curColor; // 設定したカラーを保持
 		materialData_->selectLightings = curSelect;
 		materialData_->fresnelF0 = curFresnelF0;
@@ -275,7 +275,7 @@ void Object3d::SetModel(const std::string& filePath)
 void Object3d::CreateTransformationMatrixResource()
 {
 	//WVP用のリソースを作る
-	transformationMatrixResource_ = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
+	transformationMatrixResource_ = dxCommon_->CreateBufferResource(sizeof(TransformationMatrix));
 
 	//書き込むためのアドレス取得
 	transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_));
@@ -286,7 +286,7 @@ void Object3d::CreateTransformationMatrixResource()
 	transformationMatrixData_->WorldInverseTranspose = Matrix4x4::Identity();
 
 	// カメラ用CBufferを作成 
-	cameraResource_ = dxCommon->CreateBufferResource(sizeof(CameraForGPU));
+	cameraResource_ = dxCommon_->CreateBufferResource(sizeof(CameraForGPU));
 	cameraResource_->Map(0, nullptr, reinterpret_cast<void**>(&cameraData_));
 
 	if (cameraData_)
@@ -299,7 +299,7 @@ void Object3d::CreateTransformationMatrixResource()
 void Object3d::CreateDirectionalLight()
 {
 	//平行光源用のリソースを作成
-	directionalLightResouerce_ = dxCommon->CreateBufferResource(sizeof(DirectionlLight));
+	directionalLightResouerce_ = dxCommon_->CreateBufferResource(sizeof(DirectionlLight));
 
 	//書き込むためのアドレス取得
 	directionalLightResouerce_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
@@ -315,7 +315,7 @@ void Object3d::CreateDirectionalLight()
 void Object3d::CreatePointLight()
 {
 	//ポイントライト用のリソースを作成
-	pointLightResource_ = dxCommon->CreateBufferResource(sizeof(PointLight));
+	pointLightResource_ = dxCommon_->CreateBufferResource(sizeof(PointLight));
 	//書き込むためのアドレス取得
 	pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
 	//ライトの色
@@ -333,7 +333,7 @@ void Object3d::CreatePointLight()
 void Object3d::CreateSpotLight()
 {
 	//スポットライト用のリソースを作成
-	spotLightResource_ = dxCommon->CreateBufferResource(sizeof(SpotLight));
+	spotLightResource_ = dxCommon_->CreateBufferResource(sizeof(SpotLight));
 	//書き込むためのアドレス取得
 	spotLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_));
 
@@ -551,12 +551,12 @@ void Object3d::EnsureTriangles() const {
 	if (isTrianglesInitialized_) return;
 	isTrianglesInitialized_ = true;
 
-	if (model) {
-		Matrix4x4 wMat = transform.GetWorldMatrix();
+	if (model_) {
+		Matrix4x4 wMat = transform_.GetWorldMatrix();
 		if (parent_) {
 			wMat = Matrix4x4::Multiply(wMat, parent_->GetmatWorld());
 		}
-		triangles_ = model->GetWorldTriangles(wMat);
+		triangles_ = model_->GetWorldTriangles(wMat);
 
 		if (!triangles_.empty()) {
 			hasMeshCollider_ = true;
@@ -716,17 +716,17 @@ bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Ve
 	float highestY = -1e9f;
 	Vector3 hitNormal = { 0.0f, 1.0f, 0.0f };
 	bool hit = false;
-	constexpr float EPS = 0.001f;
+	constexpr float kEpsilon = 0.001f;
 
 	for (const auto& tri : triangles_) {
 		// 三角形のXZ境界チェック
 		float minX = (std::min)({ tri.p0.x, tri.p1.x, tri.p2.x });
 		float maxX = (std::max)({ tri.p0.x, tri.p1.x, tri.p2.x });
-		if (x < minX - EPS || x > maxX + EPS) continue;
+		if (x < minX - kEpsilon || x > maxX + kEpsilon) continue;
 
 		float minZ = (std::min)({ tri.p0.z, tri.p1.z, tri.p2.z });
 		float maxZ = (std::max)({ tri.p0.z, tri.p1.z, tri.p2.z });
-		if (z < minZ - EPS || z > maxZ + EPS) continue;
+		if (z < minZ - kEpsilon || z > maxZ + kEpsilon) continue;
 
 		// XZ 平面上での 2D 三角形内外判定 (外積の符号チェック)
 		float v0x = tri.p1.x - tri.p0.x, v0z = tri.p1.z - tri.p0.z;
@@ -737,7 +737,7 @@ bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Ve
 		float c1 = (x - tri.p1.x) * v1z - (z - tri.p1.z) * v1x;
 		float c2 = (x - tri.p2.x) * v2z - (z - tri.p2.z) * v2x;
 
-		if ((c0 >= -EPS && c1 >= -EPS && c2 >= -EPS) || (c0 <= EPS && c1 <= EPS && c2 <= EPS)) {
+		if ((c0 >= -kEpsilon && c1 >= -kEpsilon && c2 >= -kEpsilon) || (c0 <= kEpsilon && c1 <= kEpsilon && c2 <= kEpsilon)) {
 			// 平面方程式から Y を算出
 			Vector3 n = tri.normal;
 			if (std::abs(n.y) < 0.1f) {
@@ -764,15 +764,15 @@ bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Ve
 
 bool Object3d::GetBoundingSphere(Vector3& outCenter, float& outRadius) const
 {
-	if (!model)
+	if (!model_)
 	{
 		outCenter = { worldMatrix_.m[3][0], worldMatrix_.m[3][1], worldMatrix_.m[3][2] };
 		outRadius = 1.0f;
 		return false;
 	}
 
-	Vector3 localCenter = model->GetBoundingCenter();
-	float localRadius = model->GetBoundingRadius();
+	Vector3 localCenter = model_->GetBoundingCenter();
+	float localRadius = model_->GetBoundingRadius();
 
 	// ワールド座標へ変換 (行ベクトル v * M)
 	outCenter.x = localCenter.x * worldMatrix_.m[0][0] + localCenter.y * worldMatrix_.m[1][0] + localCenter.z * worldMatrix_.m[2][0] + worldMatrix_.m[3][0];

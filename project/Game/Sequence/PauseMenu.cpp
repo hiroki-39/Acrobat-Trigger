@@ -17,7 +17,7 @@ void PauseMenu::Toggle()
 	isPaused_ = !isPaused_;
 	if (isPaused_)
 	{
-		selectedOption_ = Option::Resume;
+		selectedOption_ = Option::kResume;
 		SoundManager::GetInstance()->PlaySE("button.mp3", 0.6f);
 	}
 	else
@@ -59,14 +59,14 @@ void PauseMenu::Update(SceneManager* sceneManager)
 		SoundManager::GetInstance()->PlaySE("button.mp3", 0.7f);
 		switch (selectedOption_)
 		{
-		case Option::Resume:
+		case Option::kResume:
 			isPaused_ = false;
 			break;
-		case Option::Retry:
+		case Option::kRetry:
 			isPaused_ = false;
 			if (sceneManager) sceneManager->ChangeScene("GAMEPLAY", 0.5f);
 			break;
-		case Option::Title:
+		case Option::kTitle:
 			isPaused_ = false;
 			if (sceneManager) sceneManager->ChangeScene("TITLE", 0.6f);
 			break;
@@ -131,7 +131,7 @@ void PauseMenu::DrawUI()
 	drawList->AddLine(panelMax, ImVec2(panelMax.x, panelMax.y - cornerLen), cornerCol, cThick);
 
 	auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
-	ImFont* font = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::Default) : ImGui::GetFont();
+	ImFont* font = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kDefault) : ImGui::GetFont();
 	if (!font) font = ImGui::GetFont();
 
 	// テキスト描画ヘルパーラムダ

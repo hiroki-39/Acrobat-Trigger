@@ -63,15 +63,15 @@ public:
     };
 
     enum class VfxTexKind {
-        StarBlink = 0,
-        DigitalRing,
-        SoftFade,
-        LineGlow
+        kStarBlink = 0,
+        kDigitalRing,
+        kSoftFade,
+        kLineGlow
     };
 
     struct BillboardVfxParticle {
         bool active = false;
-        VfxTexKind texKind = VfxTexKind::StarBlink;
+        VfxTexKind texKind = VfxTexKind::kStarBlink;
         Vector3 position = { 0.0f, 0.0f, 0.0f };
         Vector3 velocity = { 0.0f, 0.0f, 0.0f };
         Vector3 startScale = { 1.0f, 1.0f, 1.0f };
@@ -103,7 +103,7 @@ public:
     void DrawUI() override;
     void Reset() override;
     bool IsDepleted() const override;
-    MemoryType GetType() const override { return MemoryType::BOMB; }
+    MemoryType GetType() const override { return MemoryType::kBomb; }
     float GetRemainingRatio() const override {
         return maxAmmo_ > 0 ? (static_cast<float>(ammo_) / static_cast<float>(maxAmmo_)) : 0.0f;
     }

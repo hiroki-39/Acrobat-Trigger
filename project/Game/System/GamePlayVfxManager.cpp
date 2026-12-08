@@ -325,14 +325,14 @@ void GamePlayVfxManager::Draw(bool drawThruster, bool drawWind, Object3dCommon* 
 	{
 		if (auto* texMgr = TextureManager::GetInstance())
 		{
-			damageSparkRenderer_.Draw(damageSparkCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::Additive);
+			damageSparkRenderer_.Draw(damageSparkCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::kAdditive);
 		}
 	}
 	if (damagePrismCount_ > 0)
 	{
 		if (auto* texMgr = TextureManager::GetInstance())
 		{
-			damagePrismRenderer_.Draw(damagePrismCount_, texMgr->GetSrvIndex("sprites/white.png"), BlendMode::Additive);
+			damagePrismRenderer_.Draw(damagePrismCount_, texMgr->GetSrvIndex("sprites/white.png"), BlendMode::kAdditive);
 		}
 	}
 	weaponPurgeVfx_.Draw(object3dCommon);

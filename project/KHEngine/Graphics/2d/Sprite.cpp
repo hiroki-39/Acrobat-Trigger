@@ -10,12 +10,12 @@ void Sprite::Initialize(SpriteCommon* spriteCommon, uint32_t textureIndex)
 	// dxCommon を確実に初期化（NULLチェック含む）
 	assert(spriteCommon_ != nullptr);
 
-	this->dxCommon = spriteCommon->GetDirectXCommon();
+	this->dxCommon_ = spriteCommon->GetDirectXCommon();
 
-	assert(this->dxCommon != nullptr);
+	assert(this->dxCommon_ != nullptr);
 
 	// 受け取ったテクスチャインデックスを保存する
-	this->textureIndex = textureIndex;
+	this->textureIndex_ = textureIndex;
 
 	// 頂点バッファ・インデックスバッファの作成
 	CreateBufferResource();
@@ -29,10 +29,10 @@ void Sprite::Update()
 {
 	// 頂点リソースにデータを書き込む(4点分)
 
-	float left = 0.0f - anchorPoint.x;
-	float right = 1.0f - anchorPoint.x;
-	float top = 0.0f - anchorPoint.y;
-	float bottom = 1.0f - anchorPoint.y;
+	float left = 0.0f - anchorPoint_.x;
+	float right = 1.0f - anchorPoint_.x;
+	float top = 0.0f - anchorPoint_.y;
+	float bottom = 1.0f - anchorPoint_.y;
 
 	//左右反転
 	if (isFlipX_)
@@ -48,12 +48,12 @@ void Sprite::Update()
 		bottom = -bottom;
 	}
 
-	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex);
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex_);
 
-	float tex_left = textureLeftTop.x / static_cast<float>(metadata.width);
-	float tex_right = (textureLeftTop.x + textureSize.x) / static_cast<float>(metadata.width);
-	float tex_top = textureLeftTop.y / static_cast<float>(metadata.height);
-	float tex_bottom = (textureLeftTop.y + textureSize.y) / static_cast<float>(metadata.height);
+	float tex_left = textureLeftTop_.x / static_cast<float>(metadata.width);
+	float tex_right = (textureLeftTop_.x + textureSize_.x) / static_cast<float>(metadata.width);
+	float tex_top = textureLeftTop_.y / static_cast<float>(metadata.height);
+	float tex_bottom = (textureLeftTop_.y + textureSize_.y) / static_cast<float>(metadata.height);
 	
 	
 	// 左下
@@ -83,9 +83,9 @@ void Sprite::Update()
 	//　Transform情報を作る
 
 	Transform transform;
-	transform.translate = { position.x,position.y,0.0f };
-	transform.rotation = { 0.0f, 0.0f, rotation };
-	transform.scale = { size.x, size.y, 1.0f };
+	transform.translate = { position_.x,position_.y,0.0f };
+	transform.rotation = { 0.0f, 0.0f, rotation_ };
+	transform.scale = { size_.x, size_.y, 1.0f };
 
 	// TransformからWorldMatrixを作る
 	Matrix4x4 worldMatrix = transform.GetWorldMatrix();
@@ -104,48 +104,48 @@ void Sprite::Update()
 void Sprite::Draw()
 {
 	// VertexBufferViewを設定
-	dxCommon->GetCommandList()->IASetVertexBuffers(0, 1, &vertexBufferView);
+	dxCommon_->GetCommandList()->IASetVertexBuffers(0, 1, &vertexBufferView_);
 
 	// IndexBufferViewを設定
-	dxCommon->GetCommandList()->IASetIndexBuffer(&indexBufferView);
+	dxCommon_->GetCommandList()->IASetIndexBuffer(&indexBufferView_);
 
 	// MaterialCBufferの場所の設定
-	dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
+	dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
 
 	// TransformationMatrixCBufferの場所の設定
-	dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
+	dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
 
 	// SRVのDescriptorTableの先頭の設定
-	SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(2, textureIndex);
+	SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(2, textureIndex_);
 
 	// 描画
-	dxCommon->GetCommandList()->DrawIndexedInstanced(6, 1, 0, 0, 0);
+	dxCommon_->GetCommandList()->DrawIndexedInstanced(6, 1, 0, 0, 0);
 }
 
 void Sprite::SetTexture(uint32_t textureIndex)
 {
-	this->textureIndex = textureIndex;
+	this->textureIndex_ = textureIndex;
 }
 
 void Sprite::CreateBufferResource()
 {
 	assert(spriteCommon_ != nullptr);
 
-	assert(dxCommon != nullptr);
+	assert(dxCommon_ != nullptr);
 
 	// --- VertexResourceを作る ---
 
 	//　頂点リソースを作る
-	vertexResource_ = dxCommon->CreateBufferResource(sizeof(VertexData) * 4);
+	vertexResource_ = dxCommon_->CreateBufferResource(sizeof(VertexData) * 4);
 
 	//　リソースの先頭アドレスから使う
-	vertexBufferView.BufferLocation = vertexResource_->GetGPUVirtualAddress();
+	vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
 
 	//　リソースの先頭アドレスから使う
-	vertexBufferView.SizeInBytes = static_cast<UINT>(sizeof(VertexData) * 4);
+	vertexBufferView_.SizeInBytes = static_cast<UINT>(sizeof(VertexData) * 4);
 
 	//　1頂点あたりのサイズ
-	vertexBufferView.StrideInBytes = static_cast<UINT>(sizeof(VertexData));
+	vertexBufferView_.StrideInBytes = static_cast<UINT>(sizeof(VertexData));
 
 	// VertexResourceにデータを書き込むためのアドレスを取得してvertexData_に割り当てる
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
@@ -153,16 +153,16 @@ void Sprite::CreateBufferResource()
 	// --- IndexResourceを作る ---
 
 	//　インデックスリソースを作る
-	indexResource_ = dxCommon->CreateBufferResource(sizeof(uint32_t) * 6);
+	indexResource_ = dxCommon_->CreateBufferResource(sizeof(uint32_t) * 6);
 
 	// リソースの先頭アドレスから使う
-	indexBufferView.BufferLocation = indexResource_->GetGPUVirtualAddress();
+	indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
 
 	// 使用するリソースのサイズはインデックス6つ分のサイズ
-	indexBufferView.SizeInBytes = static_cast<UINT>(sizeof(uint32_t) * 6);
+	indexBufferView_.SizeInBytes = static_cast<UINT>(sizeof(uint32_t) * 6);
 
 	// インデックスはuint32_tとする
-	indexBufferView.Format = DXGI_FORMAT_R32_UINT;
+	indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 
 	// IndexResourceにデータを書き込むためのアドレスを取得してindexData_に割り当てる
 	indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
@@ -173,7 +173,7 @@ void Sprite::CreateMaterialResource()
 	// --- マテリアルリソースを作る ---
 
 	//Sprite用のリソースを作る
-	materialResource_ = dxCommon->CreateBufferResource(sizeof(Material));
+	materialResource_ = dxCommon_->CreateBufferResource(sizeof(Material));
 
 	//書き込む為のアドレスを取得
 	materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
@@ -201,7 +201,7 @@ void Sprite::CreateMaterialResource()
 void Sprite::CreateTransformationMatrixResource()
 {
 	//Sprite用のTransformationMatrix用のリソースを作る
-	transformationMatrixResource_ = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
+	transformationMatrixResource_ = dxCommon_->CreateBufferResource(sizeof(TransformationMatrix));
 
 	//書き込むためのアドレスを取得
 	transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_));
@@ -215,11 +215,11 @@ void Sprite::CreateTransformationMatrixResource()
 void Sprite::AdjustTextureSize()
 {
 	// テクスチャメタデータを取得
-	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex);
+	const DirectX::TexMetadata& metadata = TextureManager::GetInstance()->GetMetaData(textureIndex_);
 
-	textureSize.x = static_cast<float>(metadata.width);
-	textureSize.y = static_cast<float>(metadata.height);
+	textureSize_.x = static_cast<float>(metadata.width);
+	textureSize_.y = static_cast<float>(metadata.height);
 
 	// 画像サイズをテクスチャサイズに合わせる
-	size = textureSize;
+	size_ = textureSize_;
 }

@@ -65,11 +65,11 @@ private:
 
     // スタート演出パラメータ（決定ボタン押下時演出）
     enum class StartTransitionType {
-        VirtualShatter = 0,     // 新演出: 機体が連射して画面に亀裂が入り、仮想空間が砕け散る演出
-        SonicAfterburner = 1,   // 案1: 超音速アフターバーナー突入（画面奥へ一閃突破）
-        CameraBreakFlyby = 2,   // 案2: カメラブレイク・ローパス（画面手前へ豪快オーバーテイク）
+        kVirtualShatter = 0,     // 新演出: 機体が連射して画面に亀裂が入り、仮想空間が砕け散る演出
+        kSonicAfterburner = 1,   // 案1: 超音速アフターバーナー突入（画面奥へ一閃突破）
+        kCameraBreakFlyby = 2,   // 案2: カメラブレイク・ローパス（画面手前へ豪快オーバーテイク）
     };
-    StartTransitionType startTransitionType_ = StartTransitionType::VirtualShatter;
+    StartTransitionType startTransitionType_ = StartTransitionType::kVirtualShatter;
     bool isVirtualSpace_ = true;        // スターフォックス風サイバー仮想空間ビジュアル有効フラグ
     bool isPreviewTransition_ = false;  // シーン遷移なしプレビュー中フラグ
     bool isDiving_ = false;

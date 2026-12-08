@@ -34,7 +34,7 @@ public:
 	Model* FindModel(const std::string& filePath);
 
 	// ModelCommonの取得
-	ModelCommon* GetModelCommon() const { return modelCommon.get(); }
+	ModelCommon* GetModelCommon() const { return modelCommon_.get(); }
 
 private:
 
@@ -53,9 +53,9 @@ private:
 private: // メンバ変数
 
 	// モデルデータ
-	std::map<std::string, std::unique_ptr<Model>>models;
+	std::map<std::string, std::unique_ptr<Model>>models_;
 	
 	// ModelCommon をスマートポインタで管理
-	std::unique_ptr<ModelCommon> modelCommon = nullptr;
+	std::unique_ptr<ModelCommon> modelCommon_ = nullptr;
 };
 

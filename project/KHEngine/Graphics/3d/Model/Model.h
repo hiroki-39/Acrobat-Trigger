@@ -77,8 +77,8 @@ public: //メンバ関数
 	/// <summary>
 	/// バウンディング中心と半径を取得
 	/// </summary>
-	const Vector3& GetBoundingCenter() const { return modelData.boundingCenter; }
-	float GetBoundingRadius() const { return modelData.boundingRadius; }
+	const Vector3& GetBoundingCenter() const { return modelData_.boundingCenter; }
+	float GetBoundingRadius() const { return modelData_.boundingRadius; }
 
 	/// <summary>
 	/// 初期化
@@ -115,9 +115,9 @@ public: //メンバ関数
 	/// テクスチャのインデックスを上書き設定
 	/// </summary>
 	inline void SetTextureIndex(uint32_t index) { 
-		modelData.material.textureIndex = index; 
-		if (!modelData.materials.empty()) {
-			modelData.materials[0].textureIndex = index;
+		modelData_.material.textureIndex = index; 
+		if (!modelData_.materials.empty()) {
+			modelData_.materials[0].textureIndex = index;
 		}
 	}
 
@@ -133,7 +133,7 @@ public: //メンバ関数
 	void SetEnvironmentCoefficient(float v);
 
 	// コリジョン用データ取得
-	const ModelData& GetModelData() const { return modelData; }
+	const ModelData& GetModelData() const { return modelData_; }
 	std::vector<Triangle> GetWorldTriangles(const Matrix4x4& worldMat) const;
 
 private: //メンバ関数
@@ -165,13 +165,13 @@ private:
 private: //メンバ変数
 
 	// DirectXCommon取得
-	DirectXCommon* dxCommon = nullptr;
+	DirectXCommon* dxCommon_ = nullptr;
 
 	//ModelCommonのポインタ
-	ModelCommon* modelCommon = nullptr;
+	ModelCommon* modelCommon_ = nullptr;
 
 	// objファイルのデータ
-	ModelData modelData;
+	ModelData modelData_;
 
 	// ---- バッファリソース ----
 
@@ -180,7 +180,7 @@ private: //メンバ変数
 	// 頂点データの仮想アドレス
 	VertexData* vertexData_ = nullptr;
 	// 頂点バッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
+	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
 
 
 	// インデックスバッファリソース
@@ -188,7 +188,7 @@ private: //メンバ変数
 	// インデックスデータの仮想アドレス
 	uint32_t* indexData_ = nullptr;
 	// インデックスバッファビュー
-	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+	D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 
 
 	// マテリアルリソース
