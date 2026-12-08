@@ -11,6 +11,9 @@
 
 using namespace KHEngine;
 
+/// <summary>
+/// サイバービットが自機周囲で待機ホバリングする飛行ステート。
+/// </summary>
 class CyberBitWeapon::IdleHoverBitState final : public CyberBitWeapon::IBitFlightState {
 public:
     void Update(CyberBitWeapon& weapon, BitUnit& b, int index,
@@ -45,6 +48,9 @@ public:
     BitFlightState GetType() const override { return BitFlightState::kIdleHover; }
 };
 
+/// <summary>
+/// サイバービットが攻撃後に自機へ帰還する飛行ステート。
+/// </summary>
 class CyberBitWeapon::ReturningBitState final : public CyberBitWeapon::IBitFlightState {
 public:
     void Update(CyberBitWeapon& /*weapon*/, BitUnit& b, int /*index*/,
@@ -107,6 +113,9 @@ public:
     BitFlightState GetType() const override { return BitFlightState::kReturning; }
 };
 
+/// <summary>
+/// サイバービットがロックオン対象へ追尾攻撃を行う飛行ステート。
+/// </summary>
 class CyberBitWeapon::HomingAttackBitState final : public CyberBitWeapon::IBitFlightState {
 public:
     void Update(CyberBitWeapon& weapon, BitUnit& b, int /*index*/,
@@ -206,6 +215,9 @@ public:
     bool IsAttackFlight() const override { return true; }
 };
 
+/// <summary>
+/// サイバービットが射出直後に弧を描いて展開する飛行ステート。
+/// </summary>
 class CyberBitWeapon::ArcOutwardBitState final : public CyberBitWeapon::IBitFlightState {
 public:
     void Update(CyberBitWeapon& /*weapon*/, BitUnit& b, int /*index*/,

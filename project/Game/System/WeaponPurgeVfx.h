@@ -29,6 +29,9 @@ public:
 		kRightTip
 	};
 
+	/// <summary>
+	/// 武器パージ開始時の旧パーツ姿勢・モデル情報のスナップショット構造体。
+	/// </summary>
 	struct PartSnapshot
 	{
 		PartSlot slot = PartSlot::kBodyWeapon;
@@ -37,6 +40,9 @@ public:
 		KHEngine::Vector3 visualCenterPos = { 0.0f, 0.0f, 0.0f }; // パーティクル発生用の見た目中心座標
 	};
 
+	/// <summary>
+	/// 武器パージ演出の開始要求パラメータをまとめた構造体。
+	/// </summary>
 	struct SpawnRequest
 	{
 		std::vector<PartSnapshot> parts;
@@ -80,6 +86,9 @@ public:
 		KHEngine::Vector4 accentColor = { 1.45f, 1.45f, 1.55f, 1.0f }; // 閃光・枯渇スパーク用アクセント色
 	};
 
+	/// <summary>
+	/// 武器パージ演出の物理・発光・パーティクル調整用パラメータ構造体。
+	/// </summary>
 	struct Config
 	{
 		ModeParams manual;
@@ -98,6 +107,9 @@ public:
 	bool HasActiveEffects() const { return !purgedParts_.empty() || prismCount_ > 0 || sparkCount_ > 0; }
 
 private:
+	/// <summary>
+	/// 分離後に慣性・重力で落下していく旧パーツ1個分の状態構造体。
+	/// </summary>
 	struct PurgedPart
 	{
 		std::unique_ptr<KHEngine::Object3d> object;
@@ -118,6 +130,9 @@ private:
 		bool isDepleted = false;
 	};
 
+	/// <summary>
+	/// 武器パージ時に発生するプリズム破片パーティクルの状態構造体。
+	/// </summary>
 	struct PrismParticle
 	{
 		KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
@@ -133,6 +148,9 @@ private:
 		KHEngine::Vector4 endColor = { 1.0f, 1.0f, 1.0f, 0.0f };
 	};
 
+	/// <summary>
+	/// 武器パージ時に発生するスパーク粒子の状態構造体。
+	/// </summary>
 	struct SparkParticle
 	{
 		KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };

@@ -5,6 +5,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// 3Dオブジェクト描画用の共通ルートシグネチャ・パイプラインステートを管理するクラス。
+/// </summary>
 class Object3dCommon
 {
 public://メンバ関数

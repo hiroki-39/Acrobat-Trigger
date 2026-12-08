@@ -15,6 +15,9 @@ class EnemyBullet;
 /// </summary>
 class IEnemyBehavior {
 public:
+    /// <summary>
+    /// 敵AIビヘイビア更新時に参照する周囲状況・ターゲット情報のコンテキスト構造体。
+    /// </summary>
     struct Context {
         KHEngine::Vector3& position;
         const KHEngine::Vector3& spawnPos;
@@ -38,6 +41,9 @@ protected:
     static void LookAtPlayer(KHEngine::Object3d* object, const KHEngine::Vector3& pos, const KHEngine::Vector3& target);
 };
 
+/// <summary>
+/// 通常敵の移動パターン・射撃・HP・被弾演出を管理するクラス。
+/// </summary>
 class Enemy {
 public:
     Enemy() = default;

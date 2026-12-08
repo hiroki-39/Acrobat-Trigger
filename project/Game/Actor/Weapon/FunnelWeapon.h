@@ -20,6 +20,9 @@ public:
         kReturning   // 自機へ帰還
     };
 
+    /// <summary>
+    /// ファンネル1機分の位置・ターゲット・攻撃状態を保持する構造体。
+    /// </summary>
     struct FunnelBit {
         BitState state = BitState::kIdleHover;
         KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };

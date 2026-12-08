@@ -6,6 +6,9 @@
 class Enemy;
 class ArmoredTrainBoss;
 
+/// <summary>
+/// ロックオン対象を追尾するプレイヤーミサイルの落下・追尾飛行・描画を管理するクラス。
+/// </summary>
 class PlayerMissile : public BaseBullet {
 public:
     enum class Phase {

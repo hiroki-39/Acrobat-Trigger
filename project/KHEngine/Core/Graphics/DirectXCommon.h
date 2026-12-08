@@ -21,6 +21,9 @@ namespace KHEngine {
 
 class SrvManager;
 
+/// <summary>
+/// DirectX 12のデバイス・スワップチェーン・コマンドリスト・シェーダコンパイルを管理する基盤クラス。
+/// </summary>
 class DirectXCommon
 {
 public:

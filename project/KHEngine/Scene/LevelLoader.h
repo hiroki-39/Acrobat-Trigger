@@ -7,6 +7,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// レベルデータ内のコライダー形状・位置情報を保持する構造体。
+/// </summary>
 struct LevelCollider {
     std::string type;
     Vector3 center;
@@ -14,6 +17,9 @@ struct LevelCollider {
     float radius = 1.0f;
 };
 
+/// <summary>
+/// レベルデータ内のスプライン制御点情報を保持する構造体。
+/// </summary>
 struct LevelCurvePoint {
     Vector3 position;
     Vector3 handle_left;
@@ -23,6 +29,9 @@ struct LevelCurvePoint {
     std::string event = "none";
 };
 
+/// <summary>
+/// レベルデータ内の配置オブジェクト1件分の情報を保持する構造体。
+/// </summary>
 struct LevelObjectData {
     std::string type;
     std::string name;
@@ -68,10 +77,16 @@ struct LevelObjectData {
     float enemySpawnDist = 800.0f;
 };
 
+/// <summary>
+/// JSONから読み込んだステージ全体の配置・レール情報を格納する構造体。
+/// </summary>
 struct LevelData {
     std::vector<LevelObjectData> objects;
 };
 
+/// <summary>
+/// Blender出力のステージレベルJSONを読み込みLevelDataを構築するクラス。
+/// </summary>
 class LevelLoader {
 public:
     /// <summary>

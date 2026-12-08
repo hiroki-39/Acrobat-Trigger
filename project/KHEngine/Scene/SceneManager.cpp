@@ -23,6 +23,9 @@ namespace
 	}
 }
 
+/// <summary>
+/// シーン遷移を行っていない通常実行ステート。
+/// </summary>
 class SceneManager::NoneTransitionState final : public ITransitionState
 {
 public:
@@ -31,6 +34,9 @@ public:
 	bool IsTransitioning() const override { return false; }
 };
 
+/// <summary>
+/// シーン切替時のフェードアウト演出ステート。
+/// </summary>
 class SceneManager::FadeOutTransitionState final : public ITransitionState
 {
 public:
@@ -38,6 +44,9 @@ public:
 	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeOut); }
 };
 
+/// <summary>
+/// フェードアウト完了後の暗転維持ステート。
+/// </summary>
 class SceneManager::FadeOutHoldTransitionState final : public ITransitionState
 {
 public:
@@ -46,6 +55,9 @@ public:
 	bool ShouldHoldFullBlack() const override { return true; }
 };
 
+/// <summary>
+/// 次シーンの生成・初期化を行うロードステート。
+/// </summary>
 class SceneManager::LoadingTransitionState final : public ITransitionState
 {
 public:
@@ -54,6 +66,9 @@ public:
 	bool ShouldHoldFullBlack() const override { return true; }
 };
 
+/// <summary>
+/// フェードイン開始前の待機ステート。
+/// </summary>
 class SceneManager::FadeInWaitTransitionState final : public ITransitionState
 {
 public:
@@ -62,6 +77,9 @@ public:
 	bool IsOpening() const override { return true; }
 };
 
+/// <summary>
+/// 新シーンへのフェードイン演出ステート。
+/// </summary>
 class SceneManager::FadeInTransitionState final : public ITransitionState
 {
 public:

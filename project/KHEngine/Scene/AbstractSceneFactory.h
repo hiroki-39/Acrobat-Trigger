@@ -6,6 +6,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// シーン生成ファクトリの抽象基底クラス。
+/// </summary>
 class AbstractSceneFactory
 {
 public:

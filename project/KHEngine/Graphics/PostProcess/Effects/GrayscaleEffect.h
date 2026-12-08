@@ -5,6 +5,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// 画面をグレースケール化するポストプロセスエフェクト。
+/// </summary>
 class GrayscaleEffect : public IPostProcess {
 public:
     GrayscaleEffect(PostProcessData* data) : IPostProcess("Grayscale"), data_(data) {}

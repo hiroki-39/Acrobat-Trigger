@@ -7,6 +7,9 @@
 #include <vector>
 #include <memory>
 
+/// <summary>
+/// 地形メッシュの当たり判定とレイキャスト結果を可視化・検証するデバッグ用クラス。
+/// </summary>
 class TerrainCollisionDebugger {
 public:
     static TerrainCollisionDebugger* GetInstance();

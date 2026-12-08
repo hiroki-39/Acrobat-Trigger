@@ -5,6 +5,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// ノイズテクスチャによるディゾルブ（溶融消滅）ポストプロセスエフェクト。
+/// </summary>
 class DissolveEffect : public IPostProcess {
 public:
     DissolveEffect(PostProcessData* data) : IPostProcess("Dissolve"), data_(data) {}

@@ -6,6 +6,9 @@ namespace KHEngine {
 
 
 
+/// <summary>
+/// 3D空間のカメラ姿勢およびビュー・プロジェクション行列を管理するクラス。
+/// </summary>
 class Camera
 {
 public:

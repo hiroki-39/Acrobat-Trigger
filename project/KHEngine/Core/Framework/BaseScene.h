@@ -9,6 +9,9 @@ namespace KHEngine {
 
 class SceneManager;
 
+/// <summary>
+/// 各ゲームシーンが継承する基底シーンクラス。
+/// </summary>
 class BaseScene
 {
 public:

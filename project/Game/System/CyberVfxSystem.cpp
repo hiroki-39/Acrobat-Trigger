@@ -12,6 +12,9 @@
 using namespace KHEngine;
 
 namespace {
+    /// <summary>
+    /// サイバーVFX描画用のマテリアル定数バッファ構造体。
+    /// </summary>
     struct CyberMatCB {
         Vector4 color;
         int32_t selectLightings;

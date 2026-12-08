@@ -34,6 +34,9 @@
 
 using namespace KHEngine;
 
+/// <summary>
+/// ゲームプレイ開始時のオープニングカットシーン進行ステート。
+/// </summary>
 class GamePlayScene::StartCutscenePhaseState final : public GamePlayScene::PhaseState
 {
 public:
@@ -46,6 +49,9 @@ public:
 	GamePhase GetPhase() const override { return GamePhase::kStartCutscene; }
 };
 
+/// <summary>
+/// 通常のレールシューティング本編プレイ中ステート。
+/// </summary>
 class GamePlayScene::PlayingPhaseState final : public GamePlayScene::PhaseState
 {
 public:
@@ -65,6 +71,9 @@ public:
 	GamePhase GetPhase() const override { return GamePhase::kPlaying; }
 };
 
+/// <summary>
+/// プレイヤー撃破後のゲームオーバー演出進行ステート。
+/// </summary>
 class GamePlayScene::GameOverPhaseState final : public GamePlayScene::PhaseState
 {
 public:
@@ -77,6 +86,9 @@ public:
 	GamePhase GetPhase() const override { return GamePhase::kGameOver; }
 };
 
+/// <summary>
+/// ボス撃破後のゲームクリア演出・リザルト表示ステート。
+/// </summary>
 class GamePlayScene::ClearPhaseState final : public GamePlayScene::PhaseState
 {
 public:

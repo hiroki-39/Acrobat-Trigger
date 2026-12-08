@@ -18,6 +18,9 @@
 
 using namespace KHEngine;
 
+/// <summary>
+/// ボスフィニッシャー演出のUI描画に必要なレイアウト・状態コンテキスト構造体。
+/// </summary>
 struct BossFinisherSequence::UIDrawContext {
     ImDrawList* drawList = nullptr;
     ImFont* fontMplus = nullptr;
@@ -27,12 +30,18 @@ struct BossFinisherSequence::UIDrawContext {
     float uniformScale = 1.0f;
 };
 
+/// <summary>
+/// ボスフィニッシャー演出が非アクティブな待機ステート。
+/// </summary>
 class BossFinisherSequence::InactivePhaseState : public BossFinisherSequence::IPhaseState {
 public:
     Phase GetPhase() const override { return Phase::kInactive; }
     void Update(BossFinisherSequence&, float, ArmoredTrainBoss*, Player*, float&) override {}
 };
 
+/// <summary>
+/// ボスフィニッシャー第1段階（カメラ移行・スロー演出）ステート。
+/// </summary>
 class BossFinisherSequence::Phase1TransitionState : public BossFinisherSequence::IPhaseState {
 public:
     Phase GetPhase() const override { return Phase::kPhase1Transition; }
@@ -46,6 +55,9 @@ public:
     }
 };
 
+/// <summary>
+/// ボスフィニッシャー第2段階（自動マルチロックオン演出）ステート。
+/// </summary>
 class BossFinisherSequence::Phase2AutoLockOnState : public BossFinisherSequence::IPhaseState {
 public:
     Phase GetPhase() const override { return Phase::kPhase2AutoLockOn; }
@@ -65,6 +77,9 @@ public:
     }
 };
 
+/// <summary>
+/// ボスフィニッシャー第3段階（一斉斉射・トドメ演出）ステート。
+/// </summary>
 class BossFinisherSequence::Phase3FinisherFireState : public BossFinisherSequence::IPhaseState {
 public:
     Phase GetPhase() const override { return Phase::kPhase3FinisherFire; }
@@ -87,6 +102,9 @@ public:
     }
 };
 
+/// <summary>
+/// ボスフィニッシャー第4段階（ボス崩壊・データ消滅演出）ステート。
+/// </summary>
 class BossFinisherSequence::Phase4DataCollapseState : public BossFinisherSequence::IPhaseState {
 public:
     Phase GetPhase() const override { return Phase::kPhase4DataCollapse; }
@@ -101,6 +119,9 @@ public:
     }
 };
 
+/// <summary>
+/// ボスフィニッシャー第5段階（ミッション達成表示）ステート。
+/// </summary>
 class BossFinisherSequence::Phase5MissionAccomplishedState : public BossFinisherSequence::IPhaseState {
 public:
     Phase GetPhase() const override { return Phase::kPhase5MissionAccomplished; }
@@ -115,6 +136,9 @@ public:
     }
 };
 
+/// <summary>
+/// ボスフィニッシャー演出完了後の終了ステート。
+/// </summary>
 class BossFinisherSequence::CompletedPhaseState : public BossFinisherSequence::IPhaseState {
 public:
     Phase GetPhase() const override { return Phase::kCompleted; }

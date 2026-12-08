@@ -20,6 +20,9 @@ namespace {
     constexpr const char* kBombFrameModel = "resources/3dModels/bom/bom_1/bom_1.obj";
     constexpr const char* kBombCoreModel  = "resources/3dModels/bom/bom_core/bom_core.obj";
 
+    /// <summary>
+    /// ボムVFXパーティクル描画用のマテリアル定数バッファ構造体。
+    /// </summary>
     struct ParticleMatCB {
         Vector4 color;
         int32_t selectLightings;

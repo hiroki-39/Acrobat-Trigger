@@ -5,6 +5,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// エッジ検出によるアウトライン描画を行うポストプロセスエフェクト。
+/// </summary>
 class OutlineEffect : public IPostProcess {
 public:
     OutlineEffect(PostProcessData* data) : IPostProcess("Outline"), data_(data) {}

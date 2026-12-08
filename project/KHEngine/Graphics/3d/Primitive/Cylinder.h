@@ -7,6 +7,9 @@ namespace KHEngine {
 
 namespace KHPrimitive {
 
+/// <summary>
+/// シリンダープリミティブ用の頂点データ構造体。
+/// </summary>
 struct CylinderVertex {
     Vector4 position;
     Vector2 texcoord;

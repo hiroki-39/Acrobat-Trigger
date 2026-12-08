@@ -41,6 +41,9 @@
 #include <random>
 #include <memory>
 
+/// <summary>
+/// レールシューティング本編のフェーズ進行・アクター更新・描画を統括するシーンクラス。
+/// </summary>
 class GamePlayScene : public KHEngine::BaseScene
 {
 public:
@@ -51,6 +54,9 @@ public:
         kClear
     };
 
+    /// <summary>
+    /// ゲームプレイシーンの各フェーズ挙動を定義するステート基底クラス。
+    /// </summary>
     class PhaseState {
     public:
         virtual ~PhaseState() = default;

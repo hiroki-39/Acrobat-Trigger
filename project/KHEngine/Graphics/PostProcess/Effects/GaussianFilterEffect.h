@@ -5,6 +5,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// ガウシアンブラーを適用するポストプロセスエフェクト。
+/// </summary>
 class GaussianFilterEffect : public IPostProcess {
 public:
     GaussianFilterEffect(PostProcessData* data) : IPostProcess("GaussianFilter"), data_(data) {}

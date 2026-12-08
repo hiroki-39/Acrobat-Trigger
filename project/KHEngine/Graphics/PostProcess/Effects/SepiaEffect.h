@@ -5,6 +5,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// 画面をセピア調に変換するポストプロセスエフェクト。
+/// </summary>
 class SepiaEffect : public IPostProcess {
 public:
     SepiaEffect(PostProcessData* data) : IPostProcess("Sepia"), data_(data) {}

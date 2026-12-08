@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <cmath>
 
+/// <summary>
+/// レールに沿ったカメラ進行・注視点制御・カメラシェイクを管理するクラス。
+/// </summary>
 class RailCameraController {
 public:
     RailCameraController() = default;

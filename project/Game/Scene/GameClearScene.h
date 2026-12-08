@@ -3,6 +3,9 @@
 #include "KHEngine/Graphics/2d/Sprite.h"
 #include "KHEngine/Core/Framework/BaseScene.h"
 
+/// <summary>
+/// ゲームクリア時のリザルト表示とシーン遷移を管理するシーンクラス。
+/// </summary>
 class GameClearScene : public KHEngine::BaseScene
 {
 public:

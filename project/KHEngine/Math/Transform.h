@@ -6,6 +6,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// 3Dオブジェクトの位置・回転（オイラー角／クォータニオン）・スケールを保持するクラス。
+/// </summary>
 class Transform
 {
 public:

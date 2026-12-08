@@ -19,12 +19,18 @@ public:
     static constexpr uint32_t kMaxTrailPoints = 32;
     static constexpr uint32_t kMaxRibbonVertices = 1024;
 
+    /// <summary>
+    /// ボム軌跡リボンを構成する1制御点の位置・経過時間データ構造体。
+    /// </summary>
     struct TrailPoint {
         KHEngine::Vector3 position;
         float age = 0.0f;
         float maxLife = 0.28f;
     };
 
+    /// <summary>
+    /// 投下中のボム1発分の位置・速度・状態・軌跡を保持する構造体。
+    /// </summary>
     struct BombSlot {
         bool isActive = false;
         KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
@@ -47,6 +53,9 @@ public:
         std::deque<TrailPoint> trailPoints;                 // 弾道リボントレイル履歴
     };
 
+    /// <summary>
+    /// ボム爆発時に飛散するボクセル破片パーティクルの状態構造体。
+    /// </summary>
     struct BombVoxelParticle {
         bool active = false;
         std::unique_ptr<KHEngine::Object3d> obj = nullptr;
@@ -69,6 +78,9 @@ public:
         kLineGlow
     };
 
+    /// <summary>
+    /// ボム演出用のビルボード発光パーティクル状態構造体。
+    /// </summary>
     struct BillboardVfxParticle {
         bool active = false;
         VfxTexKind texKind = VfxTexKind::kStarBlink;
@@ -115,6 +127,9 @@ public:
     bool HasActiveExplosion(KHEngine::Vector3* outPos = nullptr, float* outRadius = nullptr) const;
 
 private:
+    /// <summary>
+    /// ボム軌跡リボン描画用の頂点データ構造体。
+    /// </summary>
     struct RibbonVertex {
         KHEngine::Vector4 position;
         KHEngine::Vector2 texcoord;

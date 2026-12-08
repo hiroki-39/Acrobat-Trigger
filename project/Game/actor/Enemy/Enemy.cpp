@@ -37,6 +37,9 @@ constexpr float kDefaultSpawnDistance = 800.0f;
 constexpr float kDamageFlashFrames = 6.0f;
 constexpr Vector4 kEnemyDamageFlashColor = { 2.0f, 2.0f, 2.0f, 1.0f };
 
+/// <summary>
+/// 設定された移動パス（レール）に沿って飛行する敵AIビヘイビア。
+/// </summary>
 class PathBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
@@ -55,6 +58,9 @@ public:
     }
 };
 
+/// <summary>
+/// 水平方向に往復パトロール移動する敵AIビヘイビア。
+/// </summary>
 class PatrolHorizontalBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
@@ -67,6 +73,9 @@ public:
     }
 };
 
+/// <summary>
+/// 垂直方向に往復パトロール移動する敵AIビヘイビア。
+/// </summary>
 class PatrolVerticalBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
@@ -79,6 +88,9 @@ public:
     }
 };
 
+/// <summary>
+/// 空中でホバリングしながら射撃を行う敵AIビヘイビア。
+/// </summary>
 class HoverShootBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
@@ -91,6 +103,9 @@ public:
     }
 };
 
+/// <summary>
+/// サイン波軌道を描きながら移動する敵AIビヘイビア。
+/// </summary>
 class SinWaveBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
@@ -102,6 +117,9 @@ public:
     }
 };
 
+/// <summary>
+/// 一定速度で直進移動する敵AIビヘイビア。
+/// </summary>
 class StraightBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
@@ -111,6 +129,9 @@ public:
     }
 };
 
+/// <summary>
+/// 固定位置からプレイヤー方向を狙って射撃する砲台型敵AIビヘイビア。
+/// </summary>
 class TurretBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
@@ -128,6 +149,9 @@ public:
     bool ShouldClampHeight() const override { return false; }
 };
 
+/// <summary>
+/// 未指定パターン時に使用する既定のフォールバック敵AIビヘイビア。
+/// </summary>
 class FallbackBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {

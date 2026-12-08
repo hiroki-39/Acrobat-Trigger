@@ -19,6 +19,9 @@ enum class TransitionType
 	kCrtOff = 2     // CRT TV 電源オフ演出（上下圧縮 -> 左右圧縮 -> 点消失）
 };
 
+/// <summary>
+/// シーン遷移時のグリッド・六角形・CRT消灯などの画面トランジション描画を行うクラス。
+/// </summary>
 class TransitionRenderer
 {
 public:

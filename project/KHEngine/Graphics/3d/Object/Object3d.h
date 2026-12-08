@@ -10,6 +10,9 @@ namespace KHEngine
 {
 
 
+	/// <summary>
+	/// 3Dモデルの配置・姿勢・マテリアル・ライティング設定と描画を管理するクラス。
+	/// </summary>
 	class Object3d
 	{
 	public:// 構造体
@@ -33,6 +36,9 @@ namespace KHEngine
 			static constexpr int32_t kWeaponTransformScan = 16; // 武装換装・解除スキャン
 		};
 
+		/// <summary>
+		/// オブジェクトのWVP行列・ワールド行列をGPUへ渡す定数バッファ構造体。
+		/// </summary>
 		struct TransformationMatrix
 		{
 			Matrix4x4 WVP;
@@ -41,6 +47,9 @@ namespace KHEngine
 		};
 
 
+		/// <summary>
+		/// 平行光源の色・方向・輝度をGPUへ渡す定数バッファ構造体。
+		/// </summary>
 		struct DirectionlLight
 		{
 			Vector4 color; // ライトの色
@@ -55,6 +64,9 @@ namespace KHEngine
 			float padding;
 		};
 
+		/// <summary>
+		/// 点光源の位置・色・減衰パラメータをGPUへ渡す定数バッファ構造体。
+		/// </summary>
 		struct PointLight
 		{
 			Vector4 color;		// ライトの色
@@ -64,6 +76,9 @@ namespace KHEngine
 			float decry;		// 減衰率
 		};
 
+		/// <summary>
+		/// スポットライトの位置・方向・角度パラメータをGPUへ渡す定数バッファ構造体。
+		/// </summary>
 		struct SpotLight
 		{
 			Vector4 color;		// ライトの色

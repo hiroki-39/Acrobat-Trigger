@@ -13,6 +13,9 @@ namespace KHEngine {
 
 
 
+/// <summary>
+/// パーティクルアセットとエミッター群の生成・更新・描画を管理するシングルトンクラス。
+/// </summary>
 class ParticleManager {
 public:
   // Passkey Idiom（クラス内部からの std::make_unique のみ許可する鍵クラス）
@@ -58,17 +61,26 @@ public:
   }
 
 private:
+  /// <summary>
+  /// パーティクル描画用メッシュの頂点データ構造体。
+  /// </summary>
   struct ParticleVertex {
     Vector4 position;
     Vector2 texcoord;
     Vector3 normal;
   };
 
+  /// <summary>
+  /// パーティクル形状頂点とテクスチャパスをまとめたアセット構造体。
+  /// </summary>
   struct ParticleAsset {
     std::vector<ParticleVertex> vertices;
     std::string textureFilePath;
   };
 
+  /// <summary>
+  /// パーティクル描画用のマテリアル定数バッファ構造体。
+  /// </summary>
   struct Material {
     Vector4 color;
     int32_t selectLightings;

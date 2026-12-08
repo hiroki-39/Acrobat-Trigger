@@ -33,6 +33,9 @@ public:
 
     struct UIDrawContext;
 
+    /// <summary>
+    /// ボス撃破フィニッシャー演出の各フェーズを定義するステート基底クラス。
+    /// </summary>
     class IPhaseState {
     public:
         virtual ~IPhaseState() = default;

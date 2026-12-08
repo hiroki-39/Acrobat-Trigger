@@ -13,6 +13,9 @@ using namespace KHEngine;
 
 namespace
 {
+	/// <summary>
+	/// スラスターVFX描画用のマテリアル定数バッファ構造体。
+	/// </summary>
 	struct ParticleMaterialCB
 	{
 		Vector4 color;

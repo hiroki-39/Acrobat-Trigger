@@ -9,6 +9,9 @@
 namespace KHEngine {
 
 
+/// <summary>
+/// 読み込み済み3Dモデルのキャッシュと共有管理を行うシングルトンクラス。
+/// </summary>
 class ModelManager
 {
 public:

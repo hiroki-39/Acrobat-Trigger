@@ -162,6 +162,9 @@ private:
 		const KHEngine::Vector4& color,
 		float maxLife);
 
+	/// <summary>
+	/// 着弾・撃破時に発生するボクセルパーティクル1個分の状態構造体。
+	/// </summary>
 	struct VoxelHitParticle
 	{
 		std::unique_ptr<KHEngine::Object3d> obj;
@@ -206,6 +209,9 @@ private:
 		KHEngine::Vector4 startColor = { 1.45f, 1.45f, 1.55f, 1.0f };
 		KHEngine::Vector4 endColor = { 1.0f, 0.35f, 0.08f, 0.0f };
 	};
+	/// <summary>
+	/// 被弾時に発生するライン状スパーク演出1本分の状態構造体。
+	/// </summary>
 	struct DamageLineSpark
 	{
 		KHEngine::Vector3 position;
