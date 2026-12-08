@@ -6,6 +6,8 @@
 #include "KHEngine/Sound/Core/SoundManager.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 namespace {
 constexpr float kDefaultAttackInterval = 15.0f;
 constexpr float kDefaultBulletSpeed = 5.5f;

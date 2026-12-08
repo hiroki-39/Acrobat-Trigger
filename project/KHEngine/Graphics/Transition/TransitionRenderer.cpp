@@ -7,6 +7,9 @@
 #endif
 #include <cassert>
 
+namespace KHEngine {
+
+
 void TransitionRenderer::Initialize(DirectXCommon* dxCommon)
 {
 	assert(dxCommon);
@@ -205,3 +208,5 @@ void TransitionRenderer::Draw(uint32_t ruleTextureIndex, float progress, bool is
 	// フルスクリーントライアングル描画 (頂点バッファ不要、3頂点)
 	commandList->DrawInstanced(3, 1, 0, 0);
 }
+
+} // namespace KHEngine

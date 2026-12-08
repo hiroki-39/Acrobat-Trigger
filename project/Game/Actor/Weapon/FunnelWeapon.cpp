@@ -10,6 +10,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     owner_ = owner;
     object3dCommon_ = object3dCommon;

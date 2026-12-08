@@ -11,18 +11,18 @@ public:
     /// <summary>
     /// レールの制御点を初期化する
     /// </summary>
-    void Initialize(const std::vector<LevelCurvePoint>& points);
+    void Initialize(const std::vector<KHEngine::LevelCurvePoint>& points);
 
     /// <summary>
     /// 進行度(t) における3D座標を取得する
     /// </summary>
     /// <param name="t">進行度 (0.0f = 始点, 1.0f = 終点)</param>
-    Vector3 GetPosition(float t) const;
+    KHEngine::Vector3 GetPosition(float t) const;
 
     /// <summary>
     /// 進行度(t) における進行方向(接線ベクトル)を取得する
     /// </summary>
-    Vector3 GetForward(float t) const;
+    KHEngine::Vector3 GetForward(float t) const;
 
     /// <summary>
     /// 進行度(t) におけるロール角（Tilt）を取得する
@@ -60,7 +60,7 @@ public:
     /// <summary>
     /// 指定ワールド座標に最も近いレール進行度(0.0f〜1.0f)を取得する
     /// </summary>
-    float GetClosestProgress(const Vector3& worldPos, int sampleCount = 100) const;
+    float GetClosestProgress(const KHEngine::Vector3& worldPos, int sampleCount = 100) const;
 
     // 狭窄区間（トンネル・建物隙間）の設定
     struct NarrowZone {
@@ -90,7 +90,7 @@ public:
     float GetTFromDistance(float distance) const;
 
 private:
-    std::vector<LevelCurvePoint> points_;
+    std::vector<KHEngine::LevelCurvePoint> points_;
     std::vector<NarrowZone> narrowZones_;
     std::vector<ArcLengthSample> arcLengthSamples_;
     float totalLength_ = 0.0f;
@@ -104,6 +104,6 @@ private:
 
     // 区間と区間内進行度を計算する補助関数
     void GetSegment(float rawT, int& outIndex, float& outLocalT) const;
-    Vector3 EvaluateRawPosition(float rawT) const;
-    Vector3 EvaluateRawForward(float rawT) const;
+    KHEngine::Vector3 EvaluateRawPosition(float rawT) const;
+    KHEngine::Vector3 EvaluateRawForward(float rawT) const;
 };

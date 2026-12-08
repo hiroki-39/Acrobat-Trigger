@@ -13,6 +13,8 @@
 #include "KHEngine/Graphics/3d/Particle/ParticleManager.h"
 #include "KHEngine/Sound/Core/SoundManager.h"
 
+using namespace KHEngine;
+
 namespace {
 // プレイヤー被弾・地形衝突・演出の定数群
 constexpr int kEnemyHitDamage = 1000;

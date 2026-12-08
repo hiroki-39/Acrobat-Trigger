@@ -1,5 +1,8 @@
 #include "Camera.h"
 
+namespace KHEngine {
+
+
 Camera::Camera()
 	: transform_({ {0.0f,0.0f,0.0f},{0.0f,0.0f,0.0f},{1.0f,1.0f,1.0f} })
 	, fovY_(1.15f)
@@ -21,3 +24,5 @@ void Camera::Update()
 
 	projectionMatrix_ = Matrix4x4::Perspective(fovY_, aspectRatio_, nearClip_, farClip_);
 }
+
+} // namespace KHEngine

@@ -10,6 +10,8 @@
 #include "KHEngine/Input/Input.h"
 #include "KHEngine/Sound/Core/SoundManager.h"
 
+using namespace KHEngine;
+
 void WeaponManager::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     owner_ = owner;
     object3dCommon_ = object3dCommon;

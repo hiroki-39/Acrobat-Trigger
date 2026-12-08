@@ -7,6 +7,9 @@
 #include "KHEngine/Debug/Imgui/ImGuiManager.h"
 #include "KHEngine/Graphics/PostProcess/PostProcess.h"
 
+namespace KHEngine {
+
+
 class AbstractSceneFactory;
 class SceneManager;
 
@@ -91,3 +94,5 @@ private:
 	bool isEditorMode_ = false;
 #endif
 };
+
+} // namespace KHEngine

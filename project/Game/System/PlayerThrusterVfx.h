@@ -10,8 +10,8 @@
 #include <random>
 #include <cstdint>
 
-class DirectXCommon;
-class SrvManager;
+namespace KHEngine { class DirectXCommon; }
+namespace KHEngine { class SrvManager; }
 
 /// <summary>
 /// プレイヤースラスター（バーナー）専用VFXクラス
@@ -23,7 +23,7 @@ class SrvManager;
 class PlayerThrusterVfx
 {
 public:
-	void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager);
+	void Initialize(KHEngine::DirectXCommon* dxCommon, KHEngine::SrvManager* srvManager);
 	void Clear();
 
 	/// <summary>
@@ -41,16 +41,16 @@ public:
 	/// <param name="randomEngine">乱数生成器</param>
 	void Update(
 		float dt,
-		const Matrix4x4& playerWorldMatrix,
-		const Matrix4x4& viewMatrix,
-		const Matrix4x4& projectionMatrix,
-		const Matrix4x4& billboardMatrix,
+		const KHEngine::Matrix4x4& playerWorldMatrix,
+		const KHEngine::Matrix4x4& viewMatrix,
+		const KHEngine::Matrix4x4& projectionMatrix,
+		const KHEngine::Matrix4x4& billboardMatrix,
 		bool isActive,
 		bool isBoosting,
 		bool isRolling,
 		bool isWingVaporActive,
 		std::mt19937& randomEngine,
-		const std::vector<Vector3>* funnelPositions = nullptr,
+		const std::vector<KHEngine::Vector3>* funnelPositions = nullptr,
 		const std::vector<uint8_t>* funnelIsAttacking = nullptr);
 
 	void Draw();
@@ -58,24 +58,24 @@ public:
 private:
 	struct VertexData
 	{
-		Vector4 position;
-		Vector2 texcoord;
-		Vector3 normal;
+		KHEngine::Vector4 position;
+		KHEngine::Vector2 texcoord;
+		KHEngine::Vector3 normal;
 	};
 
 	struct TrailPoint
 	{
-		Vector3 position;
+		KHEngine::Vector3 position;
 		float age = 0.0f;
 		float maxLife = 0.25f;
 	};
 
 	struct DigitalSpark
 	{
-		Vector3 position;
-		Vector3 velocity;
-		Vector3 rotation = { 0.0f, 0.0f, 0.0f };
-		Vector3 rotSpeed = { 6.0f, 8.0f, 5.0f };
+		KHEngine::Vector3 position;
+		KHEngine::Vector3 velocity;
+		KHEngine::Vector3 rotation = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 rotSpeed = { 6.0f, 8.0f, 5.0f };
 		float scale = 0.03f;
 		float age = 0.0f;
 		float maxLife = 0.25f;
@@ -83,12 +83,12 @@ private:
 
 	struct HoneycombRing
 	{
-		Vector3 position;
-		Vector3 velocity;
-		Vector3 forward;
-		Vector3 right;
-		Vector3 up;
-		Vector4 color;
+		KHEngine::Vector3 position;
+		KHEngine::Vector3 velocity;
+		KHEngine::Vector3 forward;
+		KHEngine::Vector3 right;
+		KHEngine::Vector3 up;
+		KHEngine::Vector4 color;
 		float startScale = 0.35f;
 		float endScale = 2.0f;
 		float rotZ = 0.0f;
@@ -103,23 +103,23 @@ private:
 	void InitSparkMesh();
 	void InitHoneycombMesh();
 
-	void UpdateTrailQueue(std::deque<TrailPoint>& trail, const Vector3& currentPos, float dt, float maxLife, bool emit);
+	void UpdateTrailQueue(std::deque<TrailPoint>& trail, const KHEngine::Vector3& currentPos, float dt, float maxLife, bool emit);
 	void BuildRibbonVertices(
 		const std::deque<TrailPoint>& trail,
-		const Vector3& cameraPos,
+		const KHEngine::Vector3& cameraPos,
 		float baseHalfWidth,
 		std::vector<VertexData>& outVertices);
 
-	static Vector3 TransformPoint(const Vector3& p, const Matrix4x4& m);
-	static Vector3 ExtractNormalizedAxis(const Matrix4x4& m, int row);
-	static Vector3 ExtractCameraPosition(const Matrix4x4& viewMatrix);
+	static KHEngine::Vector3 TransformPoint(const KHEngine::Vector3& p, const KHEngine::Matrix4x4& m);
+	static KHEngine::Vector3 ExtractNormalizedAxis(const KHEngine::Matrix4x4& m, int row);
+	static KHEngine::Vector3 ExtractCameraPosition(const KHEngine::Matrix4x4& viewMatrix);
 
 private:
-	DirectXCommon* dxCommon_ = nullptr;
-	SrvManager* srvManager_ = nullptr;
+	KHEngine::DirectXCommon* dxCommon_ = nullptr;
+	KHEngine::SrvManager* srvManager_ = nullptr;
 
 	// ① コアノズル（8角錐3Dコーン：内側純白コア＋外側カラーグロー × 左右）
-	ParticleRenderer coneRenderer_;
+	KHEngine::ParticleRenderer coneRenderer_;
 	uint32_t coneInstanceCount_ = 0;
 	float pulseTimer_ = 0.0f;
 	float boostBlend_ = 0.0f; // 0.0=通常(青), 1.0=ブースト(オレンジ)
@@ -127,9 +127,9 @@ private:
 	// ② ウェイクトレイル（動的リボンメッシュ：中心白コア＋シアン＋マゼンタアウター）
 	static constexpr uint32_t kMaxTrailPoints = 48;
 	static constexpr uint32_t kMaxRibbonVertices = 4096;
-	ParticleRenderer trailCoreRenderer_;
-	ParticleRenderer trailGlowRenderer_;
-	ParticleRenderer trailMagentaRenderer_;
+	KHEngine::ParticleRenderer trailCoreRenderer_;
+	KHEngine::ParticleRenderer trailGlowRenderer_;
+	KHEngine::ParticleRenderer trailMagentaRenderer_;
 	uint32_t trailCoreVertexCount_ = 0;
 	uint32_t trailGlowVertexCount_ = 0;
 	uint32_t trailMagentaVertexCount_ = 0;
@@ -144,20 +144,20 @@ private:
 
 	// ③ デジタルスパーク（極小ドット粒子）
 	static constexpr uint32_t kMaxSparks = 128;
-	ParticleRenderer sparkRenderer_;
+	KHEngine::ParticleRenderer sparkRenderer_;
 	std::vector<DigitalSpark> sparks_;
 	uint32_t sparkInstanceCount_ = 0;
 	float sparkSpawnAccum_ = 0.0f;
 
 	// ④ ブースト開始時サイバー破線衝撃波リング＆クロス閃光
 	static constexpr uint32_t kMaxRings = 16;
-	ParticleRenderer ringRenderer_;
-	ParticleRenderer flashRenderer_;
+	KHEngine::ParticleRenderer ringRenderer_;
+	KHEngine::ParticleRenderer flashRenderer_;
 	std::vector<HoneycombRing> rings_;
 	uint32_t ringInstanceCount_ = 0;
 	uint32_t flashInstanceCount_ = 0;
 
 	bool prevBoosting_ = false;
 	bool hasPrevPos_ = false;
-	Vector3 prevShipPos_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 prevShipPos_ = { 0.0f, 0.0f, 0.0f };
 };

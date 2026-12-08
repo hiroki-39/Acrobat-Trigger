@@ -8,6 +8,9 @@
 #include <string>
 #include <vector>
 
+namespace KHEngine {
+
+
 /**
  * @brief ゲーム画面から独立したエフェクト制作専用のプレビュースタジオ
  * CPUパーティクルおよびGPUパーティクルのリアルタイム編集・JSON保存をサポートします。
@@ -141,3 +144,5 @@ private:
                     const Matrix4x4& vpMat, const struct ImVec2& minPos, const struct ImVec2& size,
                     uint32_t color, float thickness = 1.0f);
 };
+
+} // namespace KHEngine

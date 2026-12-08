@@ -6,6 +6,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 namespace {
 // 当たり判定用定数群
 constexpr float kPlayerBulletHitRadius = 1.0f;

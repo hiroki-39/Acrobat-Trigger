@@ -4,6 +4,9 @@
 #include <Windows.h> 
 #include <cstdio>
 
+namespace KHEngine {
+
+
 
 void Skybox::Initialize(DirectXCommon* dxCommon, const std::string& cubemapTexturePath)
 {
@@ -339,3 +342,5 @@ void Skybox::CreateGraphicsPipeline()
 	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&graphicsPipelineState_));
 }
 
+
+} // namespace KHEngine

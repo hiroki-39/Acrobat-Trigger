@@ -28,6 +28,8 @@
 #include <algorithm>
 #include <Windows.h>
 
+using namespace KHEngine;
+
 void TitleScene::Initialize()
 {
     auto services = Services();

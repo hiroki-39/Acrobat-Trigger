@@ -2,6 +2,9 @@
 #include "KHEngine/Graphics/2d/SpriteCommon.h"
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 
+namespace KHEngine {
+
+
 void Sprite::Initialize(SpriteCommon* spriteCommon, uint32_t textureIndex)
 {
 	// 引数で受け取ってメンバ変数に記録する
@@ -223,3 +226,5 @@ void Sprite::AdjustTextureSize()
 	// 画像サイズをテクスチャサイズに合わせる
 	size_ = textureSize_;
 }
+
+} // namespace KHEngine

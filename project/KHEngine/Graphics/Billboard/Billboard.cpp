@@ -1,6 +1,9 @@
 ﻿#include "KHEngine/Graphics/Billboard/Billboard.h"
 #include <numbers>
 
+namespace KHEngine {
+
+
 Matrix4x4 Billboard::Create(const Matrix4x4& cameraWorld, bool useBillboard)
 {
 	if (!useBillboard)
@@ -37,3 +40,5 @@ Matrix4x4 Billboard::BackToFrontMatrix()
 	// 既存の実装と合わせて Y 回転で裏面を正面に向ける
 	return Matrix4x4::RotateY(std::numbers::pi_v<float>);
 }
+
+} // namespace KHEngine

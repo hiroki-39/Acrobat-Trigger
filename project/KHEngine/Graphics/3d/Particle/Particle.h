@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <string>
 
+namespace KHEngine {
+
+
 /**
  * @brief ブレンドモード定義
  */
@@ -108,3 +111,5 @@ struct AccelerationField
                 point.z >= area.min.z && point.z <= area.max.z);
     }
 };
+
+} // namespace KHEngine

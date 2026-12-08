@@ -8,6 +8,9 @@
 #include <cstdint>
 #include <string>
 
+namespace KHEngine {
+
+
 // ブレンドモード
 enum class GPUParticleBlendMode {
     kAlpha,    // 半透明
@@ -160,3 +163,5 @@ private:
     float totalTime_ = 0.0f;
     uint32_t frameCounter_ = 0;
 };
+
+} // namespace KHEngine

@@ -2,6 +2,8 @@
 #include "KHEngine/Core/Framework/KHFramework.h"
 #include <memory>
 
+using namespace KHEngine;
+
 // windowsアプリでのエントリーポイント(main関数)
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {

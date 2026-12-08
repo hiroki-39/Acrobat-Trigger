@@ -3,6 +3,8 @@
 #include "KHEngine/Graphics/3d/Model/ModelManager.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 void EnemyBullet::Initialize(Object3dCommon* object3dCommon, const Vector3& position, const Vector3& velocity, bool isHoming, Player* targetPlayer) {
     velocity_ = velocity;
     isHoming_ = isHoming;

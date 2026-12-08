@@ -7,6 +7,9 @@
 #include <cfloat>
 #include <algorithm>
 
+namespace KHEngine {
+
+
 UITextManager* UITextManager::GetInstance()
 {
 	static UITextManager instance;
@@ -1066,3 +1069,5 @@ void UITextManager::Draw(ImDrawList* drawList, const ImVec2& screenOffset, const
 	}
 }
 #endif
+
+} // namespace KHEngine

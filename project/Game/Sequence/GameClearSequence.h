@@ -9,7 +9,7 @@ class RailCameraController;
 class BossFinisherSequence;
 class GameOverSequence;
 class EnemyBullet;
-class SceneManager;
+namespace KHEngine { class SceneManager; }
 
 /// <summary>
 /// ゲームクリア演出に必要な外部参照コンテキスト
@@ -21,7 +21,7 @@ struct GameClearContext
 	BossFinisherSequence* bossFinisherSequence = nullptr;
 	GameOverSequence* gameOverSequence = nullptr;
 	std::list<std::unique_ptr<EnemyBullet>>* enemyBullets = nullptr;
-	SceneManager* sceneManager = nullptr;
+	KHEngine::SceneManager* sceneManager = nullptr;
 	float* cameraShakeTimer = nullptr;
 	int totalEnemiesCount = 0;
 	int killedEnemiesCount = 0;
@@ -57,18 +57,18 @@ public:
 	/// </summary>
 	void DrawUI(bool isClearPhase, const GameClearContext& ctx);
 
-	const Vector3& GetStartPlayerPos() const { return clearStartPlayerPos_; }
+	const KHEngine::Vector3& GetStartPlayerPos() const { return clearStartPlayerPos_; }
 	float GetTotalTimer() const { return clearTotalTimer_; }
 
 private:
 	Step clearStep_ = Step::kAscending;
 	float clearTimer_ = 0.0f;
 	float clearTotalTimer_ = 0.0f;
-	Vector3 clearStartPlayerPos_ = { 0.0f, 0.0f, 0.0f };
-	Vector3 clearPlayerAscentPos_ = { 0.0f, 0.0f, 0.0f };
-	Vector3 clearPlayerAscentRot_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 clearStartPlayerPos_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 clearPlayerAscentPos_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 clearPlayerAscentRot_ = { 0.0f, 0.0f, 0.0f };
 	bool clearUseQuat_ = false;
-	Quaternion clearQuat_ = Quaternion::Identity();
-	Vector3 clearMoveDir_ = { 0.0f, 0.45f, 0.89f };
+	KHEngine::Quaternion clearQuat_ = KHEngine::Quaternion::Identity();
+	KHEngine::Vector3 clearMoveDir_ = { 0.0f, 0.45f, 0.89f };
 	float clearAscentSpeed_ = 0.0f;
 };

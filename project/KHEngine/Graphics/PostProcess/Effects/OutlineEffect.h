@@ -2,6 +2,9 @@
 #include "KHEngine/Graphics/PostProcess/IPostProcess.h"
 #include "externals/imgui/imgui.h"
 
+namespace KHEngine {
+
+
 class OutlineEffect : public IPostProcess {
 public:
     OutlineEffect(PostProcessData* data) : IPostProcess("Outline"), data_(data) {}
@@ -31,3 +34,5 @@ public:
 private:
     PostProcessData* data_;
 };
+
+} // namespace KHEngine

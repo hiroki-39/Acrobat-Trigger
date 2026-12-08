@@ -6,6 +6,9 @@
 #include "KHEngine/Graphics/3d/Model/ModelCommon.h"
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 
+namespace KHEngine {
+
+
 class ModelManager
 {
 public:
@@ -59,3 +62,5 @@ private: // メンバ変数
 	std::unique_ptr<ModelCommon> modelCommon_ = nullptr;
 };
 
+
+} // namespace KHEngine

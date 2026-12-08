@@ -3,7 +3,7 @@
 #include <memory>
 #include <functional>
 
-class EngineServices;
+namespace KHEngine { class EngineServices; }
 class Player;
 class BossFinisherSequence;
 class BossBattleController;
@@ -30,7 +30,7 @@ public:
 	/// デモプレイの毎フレーム更新
 	/// </summary>
 	void Update(
-		EngineServices* services,
+		KHEngine::EngineServices* services,
 		float dt,
 		bool isPlayingPhase,
 		Player* player,

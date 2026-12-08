@@ -4,6 +4,9 @@
 #include <vector>
 #include <memory>
 
+namespace KHEngine {
+
+
 class PostProcess
 {
 public:
@@ -89,3 +92,5 @@ private:
 	PostProcessData* constMap_ = nullptr;
 	PostProcessData data_{}; // CPU側データ
 };
+
+} // namespace KHEngine

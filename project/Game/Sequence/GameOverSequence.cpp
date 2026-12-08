@@ -28,6 +28,8 @@
 #include <cmath>
 #include <numbers>
 #include <random>
+
+using namespace KHEngine;
 void GameOverSequence::Start(const GameOverContext& ctx)
 {
 		gameOverStep_ = Step::kHitStop;

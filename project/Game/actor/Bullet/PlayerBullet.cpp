@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace KHEngine;
+
 namespace {
 // beam.obj のモデル空間 Z 範囲（-1.0 〜 +1.2）
 constexpr float kBeamModelFront = 1.2f;

@@ -2,6 +2,9 @@
 #include <string>
 #include "externals/nlohmann/json.hpp"
 
+namespace KHEngine {
+
+
 // 今後増えるエフェクト用パラメータをすべて詰め込む定数バッファ構造体
 struct PostProcessData {
 	int enableGrayscale;
@@ -60,3 +63,5 @@ private:
   bool isActive_ = false;
   std::string name_ = "None";
 };
+
+} // namespace KHEngine

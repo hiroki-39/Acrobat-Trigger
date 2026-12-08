@@ -35,8 +35,8 @@ public:
     public:
         virtual ~IBitFlightState() = default;
         virtual void Update(CyberBitWeapon& weapon, BitUnit& b, int index,
-                            const Vector3& playerPos, const Vector3& homeStation,
-                            ArmoredTrainBoss* boss, float gameSpeed, Vector3& outLookDir) = 0;
+                            const KHEngine::Vector3& playerPos, const KHEngine::Vector3& homeStation,
+                            ArmoredTrainBoss* boss, float gameSpeed, KHEngine::Vector3& outLookDir) = 0;
         virtual BitFlightState GetType() const = 0;
         virtual bool IsAttackFlight() const { return false; }
     };
@@ -52,10 +52,10 @@ public:
         std::unique_ptr<IBitFlightState> flightState;
         BitFlightState GetStateType() const { return flightState ? flightState->GetType() : BitFlightState::kIdleHover; }
         bool IsAttackFlight() const { return flightState && flightState->IsAttackFlight(); }
-        Vector3 position = { 0.0f, 0.0f, 0.0f };
-        Vector3 prevPosition = { 0.0f, 0.0f, 0.0f };
-        Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-        Vector3 lastLookDir = { 0.0f, 0.0f, 1.0f };
+        KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 prevPosition = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 lastLookDir = { 0.0f, 0.0f, 1.0f };
         float currentScale = 0.45f;
 
         Enemy* targetEnemy = nullptr;
@@ -74,20 +74,20 @@ public:
         float ring2RotSpeed = -0.07f; // 逆回転
 
         // 4パーツ構成の3Dモデルオブジェクト
-        std::unique_ptr<Object3d> bodyObject = nullptr;
-        std::unique_ptr<Object3d> coreObject = nullptr;
-        std::unique_ptr<Object3d> ring1Object = nullptr;
-        std::unique_ptr<Object3d> ring2Object = nullptr;
+        std::unique_ptr<KHEngine::Object3d> bodyObject = nullptr;
+        std::unique_ptr<KHEngine::Object3d> coreObject = nullptr;
+        std::unique_ptr<KHEngine::Object3d> ring1Object = nullptr;
+        std::unique_ptr<KHEngine::Object3d> ring2Object = nullptr;
     };
 
-    void Initialize(Player* owner, Object3dCommon* object3dCommon) override;
-    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, Object3d* parentCamera) override;
-    void Attack(Input* input,
+    void Initialize(Player* owner, KHEngine::Object3dCommon* object3dCommon) override;
+    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, KHEngine::Object3d* parentCamera) override;
+    void Attack(KHEngine::Input* input,
                 std::list<std::unique_ptr<PlayerBullet>>& bullets,
                 std::list<std::unique_ptr<PlayerMissile>>& missiles,
                 const std::list<std::unique_ptr<Enemy>>& enemies,
                 ArmoredTrainBoss* boss,
-                Object3d* parentCamera,
+                KHEngine::Object3d* parentCamera,
                 float gameSpeed) override;
     void Draw() override;
     void DrawUI() override;
@@ -107,8 +107,8 @@ public:
     /// <summary>
     /// 全サイバービット（ファンネル）の現在ワールド座標と攻撃飛翔中フラグを取得（ベイパーライン描画用）
     /// </summary>
-    std::vector<Vector3> GetBitPositions() const;
-    void GetBitTrailStates(std::vector<Vector3>& outPositions, std::vector<uint8_t>& outIsAttacking) const;
+    std::vector<KHEngine::Vector3> GetBitPositions() const;
+    void GetBitTrailStates(std::vector<KHEngine::Vector3>& outPositions, std::vector<uint8_t>& outIsAttacking) const;
 
 private:
     class IdleHoverBitState;
@@ -117,14 +117,14 @@ private:
     class ReturningBitState;
 
     Player* owner_ = nullptr;
-    Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
 
     int ammo_ = 12;            // 残弾数
     int maxAmmo_ = 12;         // 最大弾数
     int maxSimultaneous_ = 4;  // 同時ロックオン可能数（4基のファンネル）
 
     std::array<BitUnit, kBitCount> bits_;
-    std::array<std::unique_ptr<Object3d>, kMaxTargets> lockOnReticles_;
+    std::array<std::unique_ptr<KHEngine::Object3d>, kMaxTargets> lockOnReticles_;
     std::vector<LockOnTarget> multiLockedEnemies_;
 
     float reloadTimer_ = 0.0f;

@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <string>
 
+using namespace KHEngine;
+
 void PauseMenu::Toggle()
 {
 	isPaused_ = !isPaused_;

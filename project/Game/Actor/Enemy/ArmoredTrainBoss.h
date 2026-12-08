@@ -26,11 +26,11 @@ enum class BossPartType {
  */
 struct BossTurretMount {
     std::string name;
-    Vector3 baseLocalPos = { 0.0f, 0.0f, 0.0f }; // 車両ローカル位置
-    Vector3 baseLocalRot = { 0.0f, 0.0f, 0.0f }; // 初期回転
-    Vector3 currentRot = { 0.0f, 0.0f, 0.0f };   // 現在の回転（自機追従）
-    std::unique_ptr<Object3d> object;
-    std::unique_ptr<Object3d> colliderObject;    // デバッグ用コライダー表示
+    KHEngine::Vector3 baseLocalPos = { 0.0f, 0.0f, 0.0f }; // 車両ローカル位置
+    KHEngine::Vector3 baseLocalRot = { 0.0f, 0.0f, 0.0f }; // 初期回転
+    KHEngine::Vector3 currentRot = { 0.0f, 0.0f, 0.0f };   // 現在の回転（自機追従）
+    std::unique_ptr<KHEngine::Object3d> object;
+    std::unique_ptr<KHEngine::Object3d> colliderObject;    // デバッグ用コライダー表示
     bool isDestroyed = false;
     bool canShoot = false; // 射角（左右90度以内）に入っているか
     float attackTimer = 0.0f;
@@ -45,10 +45,10 @@ struct BossTurretMount {
  */
 struct BossMissilePodMount {
     std::string name;
-    Vector3 baseLocalPos = { 0.0f, 0.0f, 0.0f }; // 車両ローカル位置
-    Vector3 baseLocalRot = { 0.0f, 0.0f, 0.0f }; // 初期回転
-    std::unique_ptr<Object3d> object;
-    std::unique_ptr<Object3d> colliderObject;    // デバッグ用コライダー表示
+    KHEngine::Vector3 baseLocalPos = { 0.0f, 0.0f, 0.0f }; // 車両ローカル位置
+    KHEngine::Vector3 baseLocalRot = { 0.0f, 0.0f, 0.0f }; // 初期回転
+    std::unique_ptr<KHEngine::Object3d> object;
+    std::unique_ptr<KHEngine::Object3d> colliderObject;    // デバッグ用コライダー表示
     bool isDestroyed = false;
     float attackTimer = 0.0f;
     float attackInterval = 130.0f;
@@ -65,11 +65,11 @@ struct BossMissilePodMount {
  * @brief 3両目超巨大主砲マウント情報
  */
 struct BossBigCannonMount {
-    std::unique_ptr<Object3d> baseObject;   // boss_bigTurret.obj (旋回台座)
-    std::unique_ptr<Object3d> barrelObject; // boss_bigTurret_1.obj (砲身)
-    Vector3 baseLocalPos = { 0.0f, 0.0f, 0.0f };
-    Vector3 baseRot = { 0.0f, 0.0f, 0.0f };   // 台座の旋回 (Yaw)
-    Vector3 barrelRot = { 0.0f, 0.0f, 0.0f }; // 砲身の仰角 (Pitch)
+    std::unique_ptr<KHEngine::Object3d> baseObject;   // boss_bigTurret.obj (旋回台座)
+    std::unique_ptr<KHEngine::Object3d> barrelObject; // boss_bigTurret_1.obj (砲身)
+    KHEngine::Vector3 baseLocalPos = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 baseRot = { 0.0f, 0.0f, 0.0f };   // 台座の旋回 (Yaw)
+    KHEngine::Vector3 barrelRot = { 0.0f, 0.0f, 0.0f }; // 砲身の仰角 (Pitch)
     float recoilZ = 0.0f;                     // 発射時の砲身リコイル後退量
     bool isTargetingTerrain = false;
     float attackTimer = 0.0f;
@@ -82,9 +82,9 @@ struct TrainCarriage {
     std::string name;             // 車両名（例: "Locomotive", "TurretCar", "CannonCar", "MissileCar"）
     std::string displayName;      // 表示名（例: "先頭装甲機関車", "多連装砲塔車", "超巨大主砲車", "垂直ミサイル車"）
     std::string modelName;        // モデル
-    Vector3 scale = { 1.0f, 1.0f, 1.0f };
-    Vector3 baseScale = { 1.0f, 1.0f, 1.0f };
-    Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+    KHEngine::Vector3 scale = { 1.0f, 1.0f, 1.0f };
+    KHEngine::Vector3 baseScale = { 1.0f, 1.0f, 1.0f };
+    KHEngine::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
     float lengthOffset = 0.0f;        // 先頭車両からの連結距離オフセット (負のZ値)
     float baseLengthOffset = 0.0f;
     
@@ -95,15 +95,15 @@ struct TrainCarriage {
     float attackInterval = 90.0f;
 
     // 個別のワールド座標と回転（傾斜・カーブ姿勢）
-    Vector3 position = { 0.0f, 0.0f, 0.0f };
-    Vector3 rotation = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 rotation = { 0.0f, 0.0f, 0.0f };
 
     // 当たり判定
-    LevelCollider collider;
-    Vector3 baseColliderCenter = { 0.0f, 0.0f, 0.0f };
-    Vector3 baseColliderSize = { 1.0f, 1.0f, 1.0f };
-    std::unique_ptr<Object3d> object;
-    std::unique_ptr<Object3d> colliderObject;
+    KHEngine::LevelCollider collider;
+    KHEngine::Vector3 baseColliderCenter = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 baseColliderSize = { 1.0f, 1.0f, 1.0f };
+    std::unique_ptr<KHEngine::Object3d> object;
+    std::unique_ptr<KHEngine::Object3d> colliderObject;
 
     // 地面吸着キャッシュ（高負荷防止）
     float cachedGroundY = 0.0f;
@@ -124,19 +124,19 @@ public:
     ArmoredTrainBoss() = default;
     ~ArmoredTrainBoss() = default;
 
-    void Initialize(Object3dCommon* object3dCommon, const Vector3& startPos, uint32_t skyboxTexIndex);
-    void Update(const Vector3& cameraPos, const Vector3& playerForward, float playerSpeed, Player* player, std::list<std::unique_ptr<EnemyBullet>>& enemyBullets, float gameSpeed = 1.0f);
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& startPos, uint32_t skyboxTexIndex);
+    void Update(const KHEngine::Vector3& cameraPos, const KHEngine::Vector3& playerForward, float playerSpeed, Player* player, std::list<std::unique_ptr<EnemyBullet>>& enemyBullets, float gameSpeed = 1.0f);
     void Draw();
     void DrawCollider();
 
     // 被弾判定（部位破壊システム対応）
-    bool CheckCollision(const Sphere& bulletSphere, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr, Vector3* outHitPos = nullptr);
-    bool CheckRaycast(const Ray& ray, float* outDist, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr);
+    bool CheckCollision(const KHEngine::Sphere& bulletSphere, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr, KHEngine::Vector3* outHitPos = nullptr);
+    bool CheckRaycast(const KHEngine::Ray& ray, float* outDist, int* outCarriageIndex = nullptr, BossPartType* outPartType = nullptr, int* outPartIndex = nullptr);
     void OnDamaged(int carriageIndex, int damage = 1, BossPartType partType = BossPartType::kCarriage, int partIndex = -1);
 
     // 一定ダメージ蓄積で発生したメモリドロップ座標を取得して消費
-    std::vector<Vector3> ConsumePendingMemoryDrops() {
-        std::vector<Vector3> drops = std::move(pendingMemoryDrops_);
+    std::vector<KHEngine::Vector3> ConsumePendingMemoryDrops() {
+        std::vector<KHEngine::Vector3> drops = std::move(pendingMemoryDrops_);
         pendingMemoryDrops_.clear();
         return drops;
     }
@@ -158,8 +158,8 @@ public:
     float GetDynamicLeadDistance() const { return dynamicLeadDistance_; }
 
     // タイムオーバー時：超巨大主砲の照準旋回・発射リコイル制御
-    void UpdateTimeOverCannon(const Vector3& targetPlayerPos, float timeOverTimer, float dt);
-    Vector3 GetBigCannonMuzzlePosition() const;
+    void UpdateTimeOverCannon(const KHEngine::Vector3& targetPlayerPos, float timeOverTimer, float dt);
+    KHEngine::Vector3 GetBigCannonMuzzlePosition() const;
     void SetRandomLeadDistanceEnabled(bool enabled) { isRandomLeadEnabled_ = enabled; }
     bool IsRandomLeadDistanceEnabled() const { return isRandomLeadEnabled_; }
     bool IsShortDistanceOpportunity() const { return isShortDistanceOpportunity_; }
@@ -202,7 +202,7 @@ public:
         targetSpeed_ = 0.0f;
     }
     float GetTotalHpRate() const;
-    const Vector3& GetPosition() const { return position_; }
+    const KHEngine::Vector3& GetPosition() const { return position_; }
     const std::vector<TrainCarriage>& GetCarriages() const { return carriages_; }
     void DrawPartsEditorImGui();
     void ApplyTransforms() { UpdateCarriageTransforms(); }
@@ -213,32 +213,32 @@ public:
         for (auto& car : carriages_) {
             car.color.w = a;
             if (car.object) {
-                Vector4 col = car.object->GetColor();
+                KHEngine::Vector4 col = car.object->GetColor();
                 col.w = a;
                 car.object->SetColor(col);
             }
             for (auto& t : car.turrets) {
                 if (t.object) {
-                    Vector4 col = t.object->GetColor();
+                    KHEngine::Vector4 col = t.object->GetColor();
                     col.w = a;
                     t.object->SetColor(col);
                 }
             }
             for (auto& p : car.missilePods) {
                 if (p.object) {
-                    Vector4 col = p.object->GetColor();
+                    KHEngine::Vector4 col = p.object->GetColor();
                     col.w = a;
                     p.object->SetColor(col);
                 }
             }
             if (car.bigCannon) {
                 if (car.bigCannon->baseObject) {
-                    Vector4 col = car.bigCannon->baseObject->GetColor();
+                    KHEngine::Vector4 col = car.bigCannon->baseObject->GetColor();
                     col.w = a;
                     car.bigCannon->baseObject->SetColor(col);
                 }
                 if (car.bigCannon->barrelObject) {
-                    Vector4 col = car.bigCannon->barrelObject->GetColor();
+                    KHEngine::Vector4 col = car.bigCannon->barrelObject->GetColor();
                     col.w = a;
                     car.bigCannon->barrelObject->SetColor(col);
                 }
@@ -260,32 +260,32 @@ public:
             auto& car = carriages_[i];
             car.color.w = a;
             if (car.object) {
-                Vector4 col = car.object->GetColor();
+                KHEngine::Vector4 col = car.object->GetColor();
                 col.w = a;
                 car.object->SetColor(col);
             }
             for (auto& t : car.turrets) {
                 if (t.object) {
-                    Vector4 col = t.object->GetColor();
+                    KHEngine::Vector4 col = t.object->GetColor();
                     col.w = a;
                     t.object->SetColor(col);
                 }
             }
             for (auto& p : car.missilePods) {
                 if (p.object) {
-                    Vector4 col = p.object->GetColor();
+                    KHEngine::Vector4 col = p.object->GetColor();
                     col.w = a;
                     p.object->SetColor(col);
                 }
             }
             if (car.bigCannon) {
                 if (car.bigCannon->baseObject) {
-                    Vector4 col = car.bigCannon->baseObject->GetColor();
+                    KHEngine::Vector4 col = car.bigCannon->baseObject->GetColor();
                     col.w = a;
                     car.bigCannon->baseObject->SetColor(col);
                 }
                 if (car.bigCannon->barrelObject) {
-                    Vector4 col = car.bigCannon->barrelObject->GetColor();
+                    KHEngine::Vector4 col = car.bigCannon->barrelObject->GetColor();
                     col.w = a;
                     car.bigCannon->barrelObject->SetColor(col);
                 }
@@ -319,9 +319,9 @@ public:
     bool SaveSettingsJson(const std::string& filepath = "resources/json/settings/boss_settings.json") const;
 
     // パーツ動的追加・削除
-    void AddTurret(int carriageIndex, const Vector3& localPos = { 0.0f, 5.0f, 0.0f }, const Vector3& localRot = { 0.0f, 0.0f, 0.0f });
+    void AddTurret(int carriageIndex, const KHEngine::Vector3& localPos = { 0.0f, 5.0f, 0.0f }, const KHEngine::Vector3& localRot = { 0.0f, 0.0f, 0.0f });
     void RemoveTurret(int carriageIndex, int turretIndex);
-    void AddMissilePod(int carriageIndex, const Vector3& localPos = { 0.0f, 5.0f, 0.0f }, const Vector3& localRot = { 0.0f, 0.0f, 0.0f });
+    void AddMissilePod(int carriageIndex, const KHEngine::Vector3& localPos = { 0.0f, 5.0f, 0.0f }, const KHEngine::Vector3& localRot = { 0.0f, 0.0f, 0.0f });
     void RemoveMissilePod(int carriageIndex, int podIndex);
 
     // 生存しているミサイルポッドがあるか判定
@@ -355,7 +355,7 @@ public:
     }
 
     // 各車両部位のワールド座標と破壊判定（マルチロックオン用）
-    Vector3 GetCarriagePosition(int carriageIndex) const {
+    KHEngine::Vector3 GetCarriagePosition(int carriageIndex) const {
         if (carriageIndex >= 0 && carriageIndex < static_cast<int>(carriages_.size())) {
             return carriages_[carriageIndex].position;
         }
@@ -369,23 +369,23 @@ public:
     }
 
     // 地面吸着（レイキャスト自動接地）設定
-    void SetTerrainObjects(const std::vector<std::unique_ptr<Object3d>>* terrainObjects) { terrainObjects_ = terrainObjects; }
+    void SetTerrainObjects(const std::vector<std::unique_ptr<KHEngine::Object3d>>* terrainObjects) { terrainObjects_ = terrainObjects; }
     void SetGroundSnapEnabled(bool enable) { isGroundSnapEnabled_ = enable; }
     bool IsGroundSnapEnabled() const { return isGroundSnapEnabled_; }
     void SetGroundSnapOffset(float offset) { groundSnapOffset_ = offset; }
     float GetGroundSnapOffset() const { return groundSnapOffset_; }
 
 private:
-    bool GetGroundHeight(float x, float z, float startY, float* outGroundY, Vector3* outNormal = nullptr) const;
+    bool GetGroundHeight(float x, float z, float startY, float* outGroundY, KHEngine::Vector3* outNormal = nullptr) const;
     void UpdateCarriageTransforms();
     void ExecuteAttacks(Player* player, std::list<std::unique_ptr<EnemyBullet>>& enemyBullets, float gameSpeed);
 
 private:
-    Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
     uint32_t skyboxTexIndex_ = 0;
 
-    Vector3 position_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 position_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };
     const Rail* rail_ = nullptr;
     float railProgress_ = 0.0f;
 
@@ -416,7 +416,7 @@ private:
     float laneChangeTimer_ = 0.0f;
 
     // 地面吸着（レイキャスト）用メンバ
-    const std::vector<std::unique_ptr<Object3d>>* terrainObjects_ = nullptr;
+    const std::vector<std::unique_ptr<KHEngine::Object3d>>* terrainObjects_ = nullptr;
     bool isGroundSnapEnabled_ = true;
     float groundSnapOffset_ = 0.0f; // 車体底面からの微調整オフセット
     uint32_t groundCheckFrame_ = 0; // 車両ごとのレイキャスト分散カウンター（CPU負荷軽減）
@@ -442,7 +442,7 @@ private:
     // 一定ダメージ蓄積によるメモリドロップ管理
     int memoryDropDamageAccum_ = 0;
     static constexpr int kMemoryDropDamageThreshold = 45;
-    std::vector<Vector3> pendingMemoryDrops_;
+    std::vector<KHEngine::Vector3> pendingMemoryDrops_;
 
     std::vector<TrainCarriage> carriages_;
     float defeatTimer_ = 0.0f;
@@ -450,13 +450,13 @@ private:
 
     // HP1瀕死時の崩壊パーティクル演出
     struct CriticalGlitchParticle {
-        std::unique_ptr<Object3d> obj;
-        Vector3 position;
-        Vector3 velocity;
-        Vector3 rotation;
-        Vector3 rotSpeed;
-        Vector3 scale;
-        Vector4 color;
+        std::unique_ptr<KHEngine::Object3d> obj;
+        KHEngine::Vector3 position;
+        KHEngine::Vector3 velocity;
+        KHEngine::Vector3 rotation;
+        KHEngine::Vector3 rotSpeed;
+        KHEngine::Vector3 scale;
+        KHEngine::Vector4 color;
         float life = 0.0f;
         float maxLife = 0.8f;
     };

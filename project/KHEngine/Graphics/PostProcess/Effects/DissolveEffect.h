@@ -2,6 +2,9 @@
 #include "KHEngine/Graphics/PostProcess/IPostProcess.h"
 #include "externals/imgui/imgui.h"
 
+namespace KHEngine {
+
+
 class DissolveEffect : public IPostProcess {
 public:
     DissolveEffect(PostProcessData* data) : IPostProcess("Dissolve"), data_(data) {}
@@ -45,3 +48,5 @@ public:
 private:
     PostProcessData* data_;
 };
+
+} // namespace KHEngine

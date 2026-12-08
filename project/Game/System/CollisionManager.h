@@ -31,20 +31,20 @@ struct CollisionContext {
     std::list<std::unique_ptr<EnemyBullet>>* enemyBullets = nullptr;
     std::list<std::unique_ptr<Obstacle>>* obstacles = nullptr;
     std::list<std::unique_ptr<EnhanceRing>>* enhanceRings = nullptr;
-    const std::vector<std::unique_ptr<Object3d>>* terrainModels = nullptr;
-    Object3d* cameraObject = nullptr;
+    const std::vector<std::unique_ptr<KHEngine::Object3d>>* terrainModels = nullptr;
+    KHEngine::Object3d* cameraObject = nullptr;
 
     // パーティクルエフェクト
-    ParticleEffect* hitEffect = nullptr;
-    ParticleEffect* explosionEffect = nullptr;
-    ParticleEffect* dodgeEffect = nullptr;
-    std::function<void(const Vector3&, int, float, float)> onSpawnVoxelHit = nullptr;
-    std::function<void(const Vector3&, const Vector3&)> onSpawnBulletHit = nullptr;
-    std::function<void(const Vector3&)> onSpawnEnemyBulletTerrainHit = nullptr;
-    std::function<void(const Vector3&)> onSpawnEnemyDissolve = nullptr;
-    std::function<void(const Vector3&, bool)> onSpawnRingPass = nullptr;
-    ParticleEffect* ringEffect = nullptr;
-    ParticleEffect* healRingEffect = nullptr;
+    KHEngine::ParticleEffect* hitEffect = nullptr;
+    KHEngine::ParticleEffect* explosionEffect = nullptr;
+    KHEngine::ParticleEffect* dodgeEffect = nullptr;
+    std::function<void(const KHEngine::Vector3&, int, float, float)> onSpawnVoxelHit = nullptr;
+    std::function<void(const KHEngine::Vector3&, const KHEngine::Vector3&)> onSpawnBulletHit = nullptr;
+    std::function<void(const KHEngine::Vector3&)> onSpawnEnemyBulletTerrainHit = nullptr;
+    std::function<void(const KHEngine::Vector3&)> onSpawnEnemyDissolve = nullptr;
+    std::function<void(const KHEngine::Vector3&, bool)> onSpawnRingPass = nullptr;
+    KHEngine::ParticleEffect* ringEffect = nullptr;
+    KHEngine::ParticleEffect* healRingEffect = nullptr;
 
     // ゲーム状態参照・反映用
     int* score = nullptr;
@@ -59,9 +59,9 @@ struct CollisionContext {
     bool isDemoMode = false;
 
     // 敵撃破コールバック（座標と加算スコアを通知して微小カメラシェイク＆スコアポップ演出を発火）
-    std::function<void(const Vector3& pos, int score)> onEnemyKilled = nullptr;
+    std::function<void(const KHEngine::Vector3& pos, int score)> onEnemyKilled = nullptr;
     // 敵の撃破エフェクト（ディゾルブ）完了時コールバック（メモリドロップなどを発火）
-    std::function<void(const Vector3& pos)> onEnemyDissolveFinished = nullptr;
+    std::function<void(const KHEngine::Vector3& pos)> onEnemyDissolveFinished = nullptr;
 };
 
 /// <summary>

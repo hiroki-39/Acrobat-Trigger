@@ -23,8 +23,8 @@ enum class MemoryType {
 struct MemoryTypeInfo {
     const char* displayName;    // HUD表示用の日本語名称
     const char* weaponModelKey; // モジュラー武器パーツ探索キー
-    Vector4 weaponColor;        // 機体武装パーツ・ドロップアイテム標準カラー
-    Vector4 hudColor;           // HUDテキスト表示カラー
+    KHEngine::Vector4 weaponColor;        // 機体武装パーツ・ドロップアイテム標準カラー
+    KHEngine::Vector4 hudColor;           // HUDテキスト表示カラー
 };
 
 /// <summary>

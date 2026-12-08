@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace KHEngine;
+
 class CyberBitWeapon::IdleHoverBitState final : public CyberBitWeapon::IBitFlightState {
 public:
     void Update(CyberBitWeapon& weapon, BitUnit& b, int index,

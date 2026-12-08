@@ -2,6 +2,9 @@
 #include "KHEngine/Math/MathCommon.h"
 #include <vector>
 
+namespace KHEngine {
+
+
 namespace KHPrimitive {
 
 struct CylinderVertex {
@@ -21,3 +24,5 @@ struct CylinderVertex {
 std::vector<CylinderVertex> CreateCylinderVertices(uint32_t division, float topRadius, float bottomRadius, float height);
 
 } // namespace KHPrimitive
+
+} // namespace KHEngine

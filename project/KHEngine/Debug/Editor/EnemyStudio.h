@@ -10,6 +10,9 @@
 #include <string>
 #include <vector>
 
+namespace KHEngine {
+
+
 /**
  * @brief ゲーム画面から独立した敵オーサリング専用スタジオ
  */
@@ -121,3 +124,5 @@ private:
     std::vector<std::string> availableModels_;
     void RefreshAvailableModels();
 };
+
+} // namespace KHEngine

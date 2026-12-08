@@ -6,6 +6,9 @@
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 #include <filesystem>
 
+namespace KHEngine {
+
+
 void ImGuiManager::Initialize([[maybe_unused]]DirectXCommon* dxcommon, [[maybe_unused]] WinApp* winApp)
 {
 #ifdef USE_IMGUI
@@ -300,3 +303,5 @@ bool ImGuiManager::TryGetGameViewport(ImDrawList*& outDrawList, ImVec2& outViewP
 	return true;
 }
 #endif
+
+} // namespace KHEngine

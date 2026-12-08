@@ -7,7 +7,7 @@
 
 class Obstacle {
 public:
-    void Initialize(Object3dCommon* object3dCommon, const Vector3& pos, const Vector3& scale, const Vector3& rotation, const std::string& fileName, uint32_t skyboxTexIndex, const LevelCollider& colliderInfo, bool isDestructible = true);
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& pos, const KHEngine::Vector3& scale, const KHEngine::Vector3& rotation, const std::string& fileName, uint32_t skyboxTexIndex, const KHEngine::LevelCollider& colliderInfo, bool isDestructible = true);
     
     
     void Update();
@@ -29,41 +29,41 @@ public:
     void SetTexturePath(const std::string& path);
 
     
-    const Vector3& GetPosition() const { return position_; }
-    const LevelCollider& GetCollider() const { return collider_; }
+    const KHEngine::Vector3& GetPosition() const { return position_; }
+    const KHEngine::LevelCollider& GetCollider() const { return collider_; }
     bool IsDead() const { return isDead_; }
-    Object3d* GetObject3d() const { return object_.get(); }
+    KHEngine::Object3d* GetObject3d() const { return object_.get(); }
 
     
     // プレイヤー（球またはOBB）との衝突判定（法線・めり込み深さを取得）
-    bool CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult) const;
-    bool CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult, std::vector<Triangle>* outTestedTriangles = nullptr, std::vector<Triangle>* outHitTriangles = nullptr) const;
+    bool CheckCollisionWithSphere(const KHEngine::Sphere& sphere, KHEngine::CollisionResult* outResult) const;
+    bool CheckCollisionWithOBB(const KHEngine::OBB& obb, KHEngine::CollisionResult* outResult, std::vector<KHEngine::Triangle>* outTestedTriangles = nullptr, std::vector<KHEngine::Triangle>* outHitTriangles = nullptr) const;
 
-    bool CheckCollision(const Sphere& bulletSphere) const;
-    bool CheckRaycast(const Ray& ray, float* outDist) const;
+    bool CheckCollision(const KHEngine::Sphere& bulletSphere) const;
+    bool CheckRaycast(const KHEngine::Ray& ray, float* outDist) const;
 
     bool HasMeshCollider() const { return hasMeshCollider_; }
     size_t GetMeshTriangleCount() const { EnsureTriangles(); return triangles_.size(); }
 
 private:
-    std::unique_ptr<Object3d> object_;
-    std::unique_ptr<Object3d> colliderObject_; 
-    Vector3 position_;
-    Vector3 rotation_;
-    LevelCollider collider_; 
+    std::unique_ptr<KHEngine::Object3d> object_;
+    std::unique_ptr<KHEngine::Object3d> colliderObject_; 
+    KHEngine::Vector3 position_;
+    KHEngine::Vector3 rotation_;
+    KHEngine::LevelCollider collider_; 
     bool isDead_ = false;
     bool isVisible_ = true;
     bool isDestructible_ = true;
     bool isShrinking_ = false;
     float shrinkScale_ = 1.0f;
-    Vector3 baseScale_;
+    KHEngine::Vector3 baseScale_;
     
     float spawnProgress_ = 0.0f;
     std::string texturePath_;
     
     // メッシュコリジョン用データ
-    mutable std::vector<Triangle> triangles_;
-    mutable AABB broadAABB_;
+    mutable std::vector<KHEngine::Triangle> triangles_;
+    mutable KHEngine::AABB broadAABB_;
     mutable bool hasMeshCollider_ = false;
     mutable bool isTrianglesInitialized_ = false;
 

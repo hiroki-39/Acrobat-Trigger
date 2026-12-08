@@ -9,6 +9,9 @@
 #include <string>
 #include <vector>
 
+namespace KHEngine {
+
+
 
 class ParticleManager {
 public:
@@ -80,3 +83,5 @@ private:
 
   static std::unique_ptr<ParticleManager> sInstance;
 };
+
+} // namespace KHEngine

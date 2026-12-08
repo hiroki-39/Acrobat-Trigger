@@ -1,6 +1,9 @@
 ﻿#include "Timer.h"
 #include <thread>
 
+namespace KHEngine {
+
+
 void Timer::InitalizeFixFPS()
 {
 	// 現在の時間を記録
@@ -35,3 +38,5 @@ void Timer::UpdateFixFPS()
 	// 現在の時間を記録
 	reference_ = std::chrono::steady_clock::now();
 }
+
+} // namespace KHEngine

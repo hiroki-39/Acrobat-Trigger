@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+
+using namespace KHEngine;
 void GameClearSequence::Start(const GameClearContext& ctx)
 {
 

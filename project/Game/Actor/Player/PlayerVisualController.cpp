@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace KHEngine;
+
 void PlayerVisualController::UpdateGroundMarker(Player& player) {
     if (!player.groundMarkerObject_) return;
 

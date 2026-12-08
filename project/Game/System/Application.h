@@ -10,7 +10,7 @@
 #include "Game/Scene/GameSceneFactory.h"
 #include <memory>
 
-class Application : public KHFramework
+class Application : public KHEngine::KHFramework
 {
 
 public:
@@ -39,8 +39,8 @@ public:
 
 private:
     
-    std::unique_ptr<SceneManager> sceneManager_ = nullptr;
+    std::unique_ptr<KHEngine::SceneManager> sceneManager_ = nullptr;
 
     
-    std::unique_ptr<AbstractSceneFactory> sceneFactory_ = nullptr;
+    std::unique_ptr<KHEngine::AbstractSceneFactory> sceneFactory_ = nullptr;
 };

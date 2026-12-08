@@ -4,6 +4,9 @@
 #include <memory>
 #include "KHEngine/Math/Vector3.h"
 
+namespace KHEngine {
+
+
 struct LevelCollider {
     std::string type;
     Vector3 center;
@@ -84,3 +87,5 @@ private:
     /// </summary>
     static void ParseObject(const void* jsonNode, LevelObjectData& objectData);
 };
+
+} // namespace KHEngine

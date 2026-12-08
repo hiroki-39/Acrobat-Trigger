@@ -9,6 +9,8 @@
 #include "KHEngine/Sound/Core/SoundManager.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 void DemoPlayController::ResetAll()
 {
 	demoTimer_ = 0.0f;

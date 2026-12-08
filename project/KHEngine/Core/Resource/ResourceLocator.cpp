@@ -4,6 +4,9 @@
 #include <algorithm>
 #include <cassert>
 
+namespace KHEngine {
+
+
 namespace fs = std::filesystem;
 
 std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLocator::AssetType type)
@@ -143,3 +146,5 @@ std::string ResourceLocator::Resolve(const std::string& logicalName, ResourceLoc
 	// 見つからなかったら空文字
 	return std::string();
 }
+
+} // namespace KHEngine

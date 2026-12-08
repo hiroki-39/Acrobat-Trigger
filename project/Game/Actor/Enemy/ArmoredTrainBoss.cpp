@@ -10,6 +10,8 @@
 #include <filesystem>
 #include "externals/nlohmann/json.hpp"
 
+using namespace KHEngine;
+
 void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3& startPos, uint32_t skyboxTexIndex) {
     object3dCommon_ = object3dCommon;
     skyboxTexIndex_ = skyboxTexIndex;

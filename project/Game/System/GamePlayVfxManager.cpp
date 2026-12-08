@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstdlib>
 
+using namespace KHEngine;
+
 void GamePlayVfxManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 {
 	thrusterEffect_.Initialize(dxCommon, srvManager);

@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdlib>
 
+using namespace KHEngine;
+
 namespace {
     struct CyberMatCB {
         Vector4 color;

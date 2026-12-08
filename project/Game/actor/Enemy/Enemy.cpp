@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace KHEngine;
+
 void IEnemyBehavior::LookAtPlayer(Object3d* object, const Vector3& pos, const Vector3& target) {
     if (!object) return;
     Vector3 toPlayer = { target.x - pos.x, target.y - pos.y, target.z - pos.z };

@@ -9,6 +9,8 @@
 #include <cmath>
 #include <numbers>
 
+using namespace KHEngine;
+
 namespace
 {
 	struct ParticleMaterialCB

@@ -1,6 +1,9 @@
 #pragma once
 #include <string>
 
+namespace KHEngine {
+
+
 class ResourceLocator
 {
 public:
@@ -18,3 +21,5 @@ public:
 	static std::string Resolve(const std::string& logicalName, AssetType type = AssetType::kUnknown);
 };
 
+
+} // namespace KHEngine

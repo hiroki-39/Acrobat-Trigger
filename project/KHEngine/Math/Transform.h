@@ -3,6 +3,9 @@
 #include "Matrix4x4.h"
 #include "Quaternion.h"
 
+namespace KHEngine {
+
+
 class Transform
 {
 public:
@@ -53,3 +56,5 @@ public:
         return world;
     }
 };
+
+} // namespace KHEngine

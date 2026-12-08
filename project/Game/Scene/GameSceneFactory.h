@@ -5,10 +5,10 @@
 #include "GameOverScene.h"
 #include "GameClearScene.h"
 
-class GameSceneFactory : public AbstractSceneFactory
+class GameSceneFactory : public KHEngine::AbstractSceneFactory
 {
 public:
-    std::unique_ptr<BaseScene> CreateScene(const std::string& sceneName) override
+    std::unique_ptr<KHEngine::BaseScene> CreateScene(const std::string& sceneName) override
     {
         if (sceneName == "TITLE") return std::make_unique<TitleScene>();
         if (sceneName == "GAMEPLAY") return std::make_unique<GamePlayScene>();

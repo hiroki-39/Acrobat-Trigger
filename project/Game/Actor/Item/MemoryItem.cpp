@@ -6,6 +6,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 float MemoryItem::sScaleMultiplier = 1.6f;
 Vector4 MemoryItem::sCustomBitColor = { 1.0f, 0.65f, 0.12f, 1.0f }; // 地形に対して最も際立つエレクトリックオレンジ/ゴールド
 

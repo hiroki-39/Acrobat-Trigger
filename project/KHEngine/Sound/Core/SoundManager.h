@@ -9,6 +9,9 @@
 
 #pragma comment(lib,"xaudio2.lib")
 
+namespace KHEngine {
+
+
 class SoundManager
 {
 public:
@@ -217,3 +220,5 @@ private:
 	float masterVolume_ = 1.0f;
 	float seVolume_ = 1.0f;
 };
+
+} // namespace KHEngine

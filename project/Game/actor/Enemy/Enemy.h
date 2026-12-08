@@ -16,17 +16,17 @@ class EnemyBullet;
 class IEnemyBehavior {
 public:
     struct Context {
-        Vector3& position;
-        const Vector3& spawnPos;
-        Object3d* object;
+        KHEngine::Vector3& position;
+        const KHEngine::Vector3& spawnPos;
+        KHEngine::Object3d* object;
         Rail* movePath;
         float& pathProgress;
         float moveSpeed;
         float moveAmplitude;
         float activeTimer;
         bool& isDead;
-        const Vector3& playerWorldPos;
-        const Vector3& cameraPos;
+        const KHEngine::Vector3& playerWorldPos;
+        const KHEngine::Vector3& cameraPos;
         float gameSpeed;
     };
 
@@ -35,15 +35,15 @@ public:
     virtual bool ShouldClampHeight() const { return true; }
 
 protected:
-    static void LookAtPlayer(Object3d* object, const Vector3& pos, const Vector3& target);
+    static void LookAtPlayer(KHEngine::Object3d* object, const KHEngine::Vector3& pos, const KHEngine::Vector3& target);
 };
 
 class Enemy {
 public:
     Enemy() = default;
     ~Enemy();
-    void Initialize(Object3dCommon* object3dCommon, const LevelObjectData& nodeData, uint32_t skyboxTexIndex);
-    void Update(const Vector3& cameraPos, const Vector3& cameraForward, Player* player, std::list<std::unique_ptr<EnemyBullet>>& enemyBullets, float gameSpeed = 1.0f);
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::LevelObjectData& nodeData, uint32_t skyboxTexIndex);
+    void Update(const KHEngine::Vector3& cameraPos, const KHEngine::Vector3& cameraForward, Player* player, std::list<std::unique_ptr<EnemyBullet>>& enemyBullets, float gameSpeed = 1.0f);
     void Update3DObjectOnly() {
         if (object_) object_->Update();
         if (colliderObject_) colliderObject_->Update();
@@ -60,14 +60,14 @@ public:
     void SetTexturePath(const std::string& path);
 
     // Getter / Setter
-    const Vector3& GetPosition() const { return position_; }
-    Vector3 GetVisualPosition() const {
+    const KHEngine::Vector3& GetPosition() const { return position_; }
+    KHEngine::Vector3 GetVisualPosition() const {
         return { position_.x + modelPosOffset_.x, position_.y + modelPosOffset_.y, position_.z + modelPosOffset_.z };
     }
-    Vector3 GetColliderCenter() const {
+    KHEngine::Vector3 GetColliderCenter() const {
         return { position_.x + modelPosOffset_.x + collider_.center.x, position_.y + modelPosOffset_.y + collider_.center.y, position_.z + modelPosOffset_.z + collider_.center.z };
     }
-    const LevelCollider& GetCollider() const { return collider_; }
+    const KHEngine::LevelCollider& GetCollider() const { return collider_; }
     bool IsDead() const { return isDead_; }
     bool IsDissolving() const { return isDissolving_; }
     bool IsReadyToErase() const { return isDead_ && !isDissolving_; }
@@ -78,22 +78,22 @@ public:
     float GetSpawnProgress() const { return spawnProgress_; }
     void SetRailProgress(float progress) { railProgress_ = progress; }
     float GetRailProgress() const { return (railProgress_ >= 0.0f) ? railProgress_ : spawnProgress_; }
-    const Vector3& GetSpawnPos() const { return spawnPos_; }
+    const KHEngine::Vector3& GetSpawnPos() const { return spawnPos_; }
     float GetSpawnDist() const { return spawnDist_; }
     const std::string& GetTypeName() const { return typeName_; }
 
     // 衝突判定用メソッド
-    bool CheckCollision(const Sphere& bulletSphere) const;
-    bool CheckRaycast(const Ray& ray, float* outDist) const;
+    bool CheckCollision(const KHEngine::Sphere& bulletSphere) const;
+    bool CheckRaycast(const KHEngine::Ray& ray, float* outDist) const;
 
 private:
-    std::unique_ptr<Object3d> object_;
-    std::unique_ptr<Object3d> colliderObject_; // デバッグ描画用オブジェクト
-    Object3dCommon* object3dCommon_ = nullptr; // 弾の発射用
-    Vector3 spawnPos_; // 初期配置座標
-    Vector3 position_;
-    Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
-    LevelCollider collider_; // コライダー情報
+    std::unique_ptr<KHEngine::Object3d> object_;
+    std::unique_ptr<KHEngine::Object3d> colliderObject_; // デバッグ描画用オブジェクト
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr; // 弾の発射用
+    KHEngine::Vector3 spawnPos_; // 初期配置座標
+    KHEngine::Vector3 position_;
+    KHEngine::Vector3 velocity_ = {0.0f, 0.0f, 0.0f};
+    KHEngine::LevelCollider collider_; // コライダー情報
     float hp_ = 3.0f;
     bool isDead_ = false;
     bool isDissolving_ = false;
@@ -111,7 +111,7 @@ private:
     float railProgress_ = -1.0f;
     std::string texturePath_;
     bool isAutoAI_ = false;
-    Vector3 aiOffset_ = {0.0f, 0.0f, 0.0f};
+    KHEngine::Vector3 aiOffset_ = {0.0f, 0.0f, 0.0f};
 
     // 拡張AI用プロパティ（新規追加分）
     std::string behavior_ = "STRAIGHT"; // 行動パターン
@@ -126,15 +126,15 @@ private:
     float bulletSpeed_ = 2.0f;          // 弾速
 
     // 拡張AI用プロパティ（既存）
-    Vector3 targetPos_;
+    KHEngine::Vector3 targetPos_;
     bool hasHeightLimit_ = false;
     float maxY_ = 1000.0f;
     float minY_ = -1000.0f;
     int formationId_ = -1;
     float invincibilityTimer_ = 0.0f;
     float attackTimer_ = 0.0f;
-    Vector3 dashVelocity_ = {0.0f, 0.0f, 0.0f};
-    Vector4 color_ = {1.0f, 1.0f, 1.0f, 1.0f};
-    Vector3 rotation_ = {0.0f, 3.14159265f, 0.0f};
-    Vector3 modelPosOffset_ = {0.0f, 0.0f, 0.0f};
+    KHEngine::Vector3 dashVelocity_ = {0.0f, 0.0f, 0.0f};
+    KHEngine::Vector4 color_ = {1.0f, 1.0f, 1.0f, 1.0f};
+    KHEngine::Vector3 rotation_ = {0.0f, 3.14159265f, 0.0f};
+    KHEngine::Vector3 modelPosOffset_ = {0.0f, 0.0f, 0.0f};
 };

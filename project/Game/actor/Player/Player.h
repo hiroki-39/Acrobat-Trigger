@@ -12,7 +12,7 @@
 
 class Enemy;
 class ArmoredTrainBoss;
-class ParticleEmitter;
+namespace KHEngine { class ParticleEmitter; }
 
 class Player {
     friend class PlayerSettings;
@@ -47,7 +47,7 @@ public:
     /// </summary>
     struct PartOBB {
         PlayerPart part = PlayerPart::kBody;
-        OBB obb{};
+        KHEngine::OBB obb{};
     };
 
     /// <summary>
@@ -79,9 +79,9 @@ public:
     /// 翼の損傷・破損に伴う三角プリズムVFX発生リクエスト
     /// </summary>
     struct WingVfxEvent {
-        Vector3 position = { 0.0f, 0.0f, 0.0f };
-        Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
-        Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+        KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
         float wingSign = 1.0f;     // -1.0f: 左翼, +1.0f: 右翼
         bool isBroken = false;     // true: 翼破損バースト / false: 損傷ヒット
         bool isContinuous = false; // true: 欠損部の継続的な濃密プリズム放出
@@ -92,13 +92,13 @@ public:
     /// メモリー取得時の武装換装（白熱→パーティクル包み込み移動→モデル切替）VFXイベント
     /// </summary>
     struct WeaponTransformVfxEvent {
-        Vector3 bodyWeaponPos = { 0.0f, 0.0f, 0.0f };
-        Vector3 leftTipPos = { 0.0f, 0.0f, 0.0f };
-        Vector3 rightTipPos = { 0.0f, 0.0f, 0.0f };
-        Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
-        Vector3 upAxis = { 0.0f, 1.0f, 0.0f };
-        Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
-        Vector4 targetColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+        KHEngine::Vector3 bodyWeaponPos = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 leftTipPos = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 rightTipPos = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 upAxis = { 0.0f, 1.0f, 0.0f };
+        KHEngine::Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+        KHEngine::Vector4 targetColor = { 1.0f, 1.0f, 1.0f, 1.0f };
         float progress = 0.0f;
         bool isSwitchBurst = false; // true: モデル差し替え瞬間の収束バースト
         bool isRevert = false;      // true: 変身解除（手前→奥の逆スキャン）
@@ -108,7 +108,7 @@ public:
     
     
     
-    void Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex);
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, uint32_t skyboxTexIndex);
 
     void LoadSettings(const std::string& filepath);
     void SaveSettings(const std::string& filepath);
@@ -116,7 +116,7 @@ public:
     void DrawImGuiContent();
 
     bool IsGodMode() const { return isGodMode_; }
-    bool HasActiveBombExplosion(Vector3* outPos = nullptr, float* outRadius = nullptr) const {
+    bool HasActiveBombExplosion(KHEngine::Vector3* outPos = nullptr, float* outRadius = nullptr) const {
         return weaponManager_.HasActiveBombExplosion(outPos, outRadius);
     }
     void SetGodMode(bool god) { isGodMode_ = god; }
@@ -132,7 +132,7 @@ public:
     /// <summary>
     /// カットシーン演出用オーバーライド設定
     /// </summary>
-    void SetCutsceneOverride(bool active, const Vector3& localPos = { 0.0f, 0.0f, 0.0f }, const Vector3& localRot = { 0.0f, 0.0f, 0.0f }) {
+    void SetCutsceneOverride(bool active, const KHEngine::Vector3& localPos = { 0.0f, 0.0f, 0.0f }, const KHEngine::Vector3& localRot = { 0.0f, 0.0f, 0.0f }) {
         isCutsceneActive_ = active;
         isCutsceneUseQuat_ = false;
         cutscenePos_ = localPos;
@@ -145,7 +145,7 @@ public:
             // カットシーン終了・スキップ時：位置・基本姿勢・動的姿勢変数を水平巡航状態へリセット
             logicalPosition_ = { 0.0f, 0.0f, 0.0f };
             baseRotation_ = { 0.0f, 0.0f, 0.0f };
-            cutsceneQuat_ = Quaternion::Identity();
+            cutsceneQuat_ = KHEngine::Quaternion::Identity();
             currentPitch_ = 0.0f;
             currentYaw_ = 0.0f;
             currentBank_ = 0.0f;
@@ -157,7 +157,7 @@ public:
     /// <summary>
     /// クォータニオンによるカットシーン演出用オーバーライド設定
     /// </summary>
-    void SetCutsceneOverrideQuaternion(bool active, const Vector3& localPos, const Quaternion& localRotQuat) {
+    void SetCutsceneOverrideQuaternion(bool active, const KHEngine::Vector3& localPos, const KHEngine::Quaternion& localRotQuat) {
         isCutsceneActive_ = active;
         isCutsceneUseQuat_ = active;
         cutscenePos_ = localPos;
@@ -168,7 +168,7 @@ public:
         } else {
             logicalPosition_ = { 0.0f, 0.0f, 0.0f };
             baseRotation_ = { 0.0f, 0.0f, 0.0f };
-            cutsceneQuat_ = Quaternion::Identity();
+            cutsceneQuat_ = KHEngine::Quaternion::Identity();
             currentPitch_ = 0.0f;
             currentYaw_ = 0.0f;
             currentBank_ = 0.0f;
@@ -179,7 +179,7 @@ public:
     }
     bool IsCutsceneActive() const { return isCutsceneActive_; }
     bool IsCutsceneUsingQuaternion() const { return isCutsceneUseQuat_; }
-    const Quaternion& GetCutsceneQuaternion() const { return cutsceneQuat_; }
+    const KHEngine::Quaternion& GetCutsceneQuaternion() const { return cutsceneQuat_; }
 
     /// <summary>
     /// デモプレイ用の自動操縦入力オーバーライド設定
@@ -203,7 +203,7 @@ public:
         currentBank_ = 0.0f;
         currentLocalTurnPitch_ = 0.0f;
         finalBank_ = 0.0f;
-        currentQuat_ = Quaternion::Identity();
+        currentQuat_ = KHEngine::Quaternion::Identity();
         velocity_ = { 0.0f, 0.0f };
         leftShoulderDoubleTapTimer_ = 0.0f;
         rightShoulderDoubleTapTimer_ = 0.0f;
@@ -213,13 +213,13 @@ public:
         Update3DObjectOnly();
     }
 
-    void Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list<std::unique_ptr<PlayerMissile>>& missiles, const std::list<std::unique_ptr<Enemy>>& enemies, Object3d* parentCamera = nullptr, float gameSpeed = 1.0f, ArmoredTrainBoss* boss = nullptr);
+    void Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list<std::unique_ptr<PlayerMissile>>& missiles, const std::list<std::unique_ptr<Enemy>>& enemies, KHEngine::Object3d* parentCamera = nullptr, float gameSpeed = 1.0f, ArmoredTrainBoss* boss = nullptr);
 
     void Draw();
 
     void DrawCollider();
     
-    Object3d* GetColliderObject() const { return colliderObject_.get(); }
+    KHEngine::Object3d* GetColliderObject() const { return colliderObject_.get(); }
 
     void Update3DObjectOnly() {
         if (isCutsceneActive_) {
@@ -229,17 +229,17 @@ public:
         if (object_) {
             object_->SetScale(playerScale_);
             if (isCutsceneUseQuat_) {
-                Quaternion finalQuat = Quaternion::Multiply(cutsceneQuat_, Quaternion::FromEuler(modelRotOffset_));
+                KHEngine::Quaternion finalQuat = KHEngine::Quaternion::Multiply(cutsceneQuat_, KHEngine::Quaternion::FromEuler(modelRotOffset_));
                 object_->SetRotationQuaternion(finalQuat);
             } else {
-                Quaternion finalQuat = Quaternion::FromEuler(Vector3(
+                KHEngine::Quaternion finalQuat = KHEngine::Quaternion::FromEuler(KHEngine::Vector3(
                     baseRotation_.x + modelRotOffset_.x,
                     baseRotation_.y + modelRotOffset_.y,
                     baseRotation_.z + modelRotOffset_.z
                 ));
                 object_->SetRotationQuaternion(finalQuat);
             }
-            object_->SetTranslate(Vector3(
+            object_->SetTranslate(KHEngine::Vector3(
                 logicalPosition_.x + modelPosOffset_.x, 
                 logicalPosition_.y + modelPosOffset_.y, 
                 logicalPosition_.z + modelPosOffset_.z
@@ -265,25 +265,25 @@ public:
     }
 
     
-    const Vector3& GetTranslate() const { return logicalPosition_; }
-    const Vector3& GetPreviousTranslate() const { return prevLogicalPosition_; }
-    const Vector3& GetColliderSize() const { return colliderSize_; }
-    void SetTranslate(const Vector3& translate) { logicalPosition_ = translate; }
-    void SetRotation(const Vector3& rotation) { baseRotation_ = rotation; }
-    Object3d* GetObject3d() const { return object_.get(); }
-    Object3d* GetReticle() const { return reticle_.get(); }
-    Object3d* GetFrontReticle() const { return frontReticle_.get(); }
-    Object3d* GetGroundMarkerObject() const { return groundMarkerObject_.get(); }
-    Object3d* GetVernierLeft() const { return vernierLeft_.get(); }
-    Object3d* GetVernierRight() const { return vernierRight_.get(); }
+    const KHEngine::Vector3& GetTranslate() const { return logicalPosition_; }
+    const KHEngine::Vector3& GetPreviousTranslate() const { return prevLogicalPosition_; }
+    const KHEngine::Vector3& GetColliderSize() const { return colliderSize_; }
+    void SetTranslate(const KHEngine::Vector3& translate) { logicalPosition_ = translate; }
+    void SetRotation(const KHEngine::Vector3& rotation) { baseRotation_ = rotation; }
+    KHEngine::Object3d* GetObject3d() const { return object_.get(); }
+    KHEngine::Object3d* GetReticle() const { return reticle_.get(); }
+    KHEngine::Object3d* GetFrontReticle() const { return frontReticle_.get(); }
+    KHEngine::Object3d* GetGroundMarkerObject() const { return groundMarkerObject_.get(); }
+    KHEngine::Object3d* GetVernierLeft() const { return vernierLeft_.get(); }
+    KHEngine::Object3d* GetVernierRight() const { return vernierRight_.get(); }
     
     
-    void SetReticleColor(const Vector4& color);
-    const Vector4& GetReticleColor() const { return reticleColor_; }
-    Vector3 GetReticleWorldPosition() const;
-    Vector3 GetFrontReticleWorldPosition() const;
+    void SetReticleColor(const KHEngine::Vector4& color);
+    const KHEngine::Vector4& GetReticleColor() const { return reticleColor_; }
+    KHEngine::Vector3 GetReticleWorldPosition() const;
+    KHEngine::Vector3 GetFrontReticleWorldPosition() const;
     bool IsTargetInReticle() const { return isTargetInReticle_; }
-    const Vector3& GetReticleHoverTargetPos() const { return reticleHoverTargetPos_; }
+    const KHEngine::Vector3& GetReticleHoverTargetPos() const { return reticleHoverTargetPos_; }
     Enemy* GetReticleHoverEnemy() const { return reticleHoverEnemy_; }
     bool IsDoubleShot() const { return isDoubleShot_; }
     float GetBulletSpeed() const { return bulletSpeed_; }
@@ -299,10 +299,10 @@ public:
     int GetWeaponMaxAmmo() const { return weaponManager_.GetMaxAmmo(); }
     std::vector<LockOnTargetHUD> GetLockOnTargets() const { return weaponManager_.GetLockOnTargets(); }
     bool IsLockOn() const { return isLockOn_; }
-    const Vector3& GetLockOnTargetPos() const { return lockOnTargetPos_; }
+    const KHEngine::Vector3& GetLockOnTargetPos() const { return lockOnTargetPos_; }
     Enemy* GetLockOnTargetEnemy() const { return lockOnTargetEnemy_; }
 
-    void SetLockOn(bool isLockOn, const Vector3& targetPos = { 0, 0, 0 }, Enemy* targetEnemy = nullptr) {
+    void SetLockOn(bool isLockOn, const KHEngine::Vector3& targetPos = { 0, 0, 0 }, Enemy* targetEnemy = nullptr) {
         isLockOn_ = isLockOn;
         lockOnTargetPos_ = targetPos;
         lockOnTargetEnemy_ = targetEnemy;
@@ -318,7 +318,7 @@ public:
     float GetLockOnMaxDistance() const { return lockOnMaxDistance_; }
     void SetLockOnMaxDistance(float dist) { lockOnMaxDistance_ = dist; }
 
-    void SetColor(const Vector4& color);
+    void SetColor(const KHEngine::Vector4& color);
     void SetSelectLightings(int32_t mode);
 
     bool IsBoosting() const { return isBoosting_ || isCutsceneBoosting_; }
@@ -340,12 +340,12 @@ public:
         return false;
     }
 
-    void OnCollision(const Vector3* hitPos = nullptr);
-    bool OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera = nullptr, const Vector3* hitPoint = nullptr, PlayerPart hitPart = PlayerPart::kBody);
-    OBB GetWorldOBB() const;
-    OBB GetPartWorldOBB(PlayerPart part) const;
+    void OnCollision(const KHEngine::Vector3* hitPos = nullptr);
+    bool OnTerrainCollision(const KHEngine::Vector3& worldNormal, float penetrationDepth, KHEngine::Object3d* parentCamera = nullptr, const KHEngine::Vector3* hitPoint = nullptr, PlayerPart hitPart = PlayerPart::kBody);
+    KHEngine::OBB GetWorldOBB() const;
+    KHEngine::OBB GetPartWorldOBB(PlayerPart part) const;
     std::vector<PartOBB> GetActivePartOBBs() const;
-    void SetColliderColor(const Vector4& color);
+    void SetColliderColor(const KHEngine::Vector4& color);
     float GetTerrainCollisionRadius() const { return terrainCollisionRadius_; }
     void SetTerrainCollisionRadius(float radius) { terrainCollisionRadius_ = radius; }
     void Heal(int amount) { hp_ += amount; if (hp_ > maxHp_) hp_ = maxHp_; RepairWings(); }
@@ -359,7 +359,7 @@ public:
     bool IsUsingModularParts() const { return isUsingModularParts_; }
 
     // 翼ダメージ・破損・修復API
-    bool DamageWing(PlayerPart wingPart, const Vector3* hitPos = nullptr);
+    bool DamageWing(PlayerPart wingPart, const KHEngine::Vector3* hitPos = nullptr);
     void RepairWings();
     WingState GetLeftWingState() const { return wings_[0].state; }
     WingState GetRightWingState() const { return wings_[1].state; }
@@ -403,7 +403,7 @@ public:
     float GetDamageFlashRatio() const { return std::clamp(damageFlashTimer_ / 0.15f, 0.0f, 1.0f); }
     float GetCameraPunchRoll() const { return cameraPunchAngle_; }
     void ClearVisualEffects();
-    bool ConsumeDamageVfxTrigger(Vector3& outHitPos) {
+    bool ConsumeDamageVfxTrigger(KHEngine::Vector3& outHitPos) {
         if (hasPendingDamageVfx_) {
             outHitPos = pendingDamageHitPos_;
             hasPendingDamageVfx_ = false;
@@ -417,36 +417,36 @@ public:
 
     void SetVisible(bool visible) { isVisible_ = visible; }
     bool IsVisible() const { return isVisible_; }
-    const Vector3& GetRotation() const { return baseRotation_; }
-    Vector3 GetWorldPosition() const {
+    const KHEngine::Vector3& GetRotation() const { return baseRotation_; }
+    KHEngine::Vector3 GetWorldPosition() const {
         if (object_) {
-            const Matrix4x4& wMat = object_->GetmatWorld();
+            const KHEngine::Matrix4x4& wMat = object_->GetmatWorld();
             return { wMat.m[3][0], wMat.m[3][1], wMat.m[3][2] };
         }
         return logicalPosition_;
     }
-    Vector3 GetWorldForward() const {
+    KHEngine::Vector3 GetWorldForward() const {
         if (object_) {
-            const Matrix4x4& wMat = object_->GetmatWorld();
-            Vector3 f = { wMat.m[2][0], wMat.m[2][1], wMat.m[2][2] };
+            const KHEngine::Matrix4x4& wMat = object_->GetmatWorld();
+            KHEngine::Vector3 f = { wMat.m[2][0], wMat.m[2][1], wMat.m[2][2] };
             float len = f.Length();
             if (len > 0.0001f) return f / len;
         }
         return { 0.0f, 0.0f, 1.0f };
     }
-    Vector3 GetWorldUp() const {
+    KHEngine::Vector3 GetWorldUp() const {
         if (object_) {
-            const Matrix4x4& wMat = object_->GetmatWorld();
-            Vector3 u = { wMat.m[1][0], wMat.m[1][1], wMat.m[1][2] };
+            const KHEngine::Matrix4x4& wMat = object_->GetmatWorld();
+            KHEngine::Vector3 u = { wMat.m[1][0], wMat.m[1][1], wMat.m[1][2] };
             float len = u.Length();
             if (len > 0.0001f) return u / len;
         }
         return { 0.0f, 1.0f, 0.0f };
     }
-    Vector3 GetWorldRight() const {
+    KHEngine::Vector3 GetWorldRight() const {
         if (object_) {
-            const Matrix4x4& wMat = object_->GetmatWorld();
-            Vector3 r = { wMat.m[0][0], wMat.m[0][1], wMat.m[0][2] };
+            const KHEngine::Matrix4x4& wMat = object_->GetmatWorld();
+            KHEngine::Vector3 r = { wMat.m[0][0], wMat.m[0][1], wMat.m[0][2] };
             float len = r.Length();
             if (len > 0.0001f) return r / len;
         }
@@ -473,8 +473,8 @@ public:
 
     
     bool IsBanking() const;
-    Vector3 GetLeftWingPosition() const;
-    Vector3 GetRightWingPosition() const;
+    KHEngine::Vector3 GetLeftWingPosition() const;
+    KHEngine::Vector3 GetRightWingPosition() const;
     float GetFinalBank() const { return finalBank_; }
 
     // 入力有効・無効切り替え（タイムオーバー拘束演出時など）
@@ -501,21 +501,21 @@ private:
     
     
     
-    void Attack(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list<std::unique_ptr<PlayerMissile>>& missiles, const std::list<std::unique_ptr<Enemy>>& enemies, Object3d* parentCamera, float gameSpeed, ArmoredTrainBoss* boss = nullptr);
+    void Attack(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list<std::unique_ptr<PlayerMissile>>& missiles, const std::list<std::unique_ptr<Enemy>>& enemies, KHEngine::Object3d* parentCamera, float gameSpeed, ArmoredTrainBoss* boss = nullptr);
 
 private:
-    std::unique_ptr<Object3d> object_ = nullptr;
-    std::unique_ptr<Object3d> colliderObject_ = nullptr;
-    std::unique_ptr<Object3d> reticle_ = nullptr; 
-    std::unique_ptr<Object3d> frontReticle_ = nullptr; 
-    std::unique_ptr<Object3d> accessory_ = nullptr; 
-    std::unique_ptr<Object3d> groundMarkerObject_ = nullptr; // 接地マーカー（プロジェクションシャドウ）
-    std::unique_ptr<Object3d> vernierLeft_ = nullptr;        // 左ツインバーニア噴射炎コーン
-    std::unique_ptr<Object3d> vernierRight_ = nullptr;       // 右ツインバーニア噴射炎コーン
+    std::unique_ptr<KHEngine::Object3d> object_ = nullptr;
+    std::unique_ptr<KHEngine::Object3d> colliderObject_ = nullptr;
+    std::unique_ptr<KHEngine::Object3d> reticle_ = nullptr; 
+    std::unique_ptr<KHEngine::Object3d> frontReticle_ = nullptr; 
+    std::unique_ptr<KHEngine::Object3d> accessory_ = nullptr; 
+    std::unique_ptr<KHEngine::Object3d> groundMarkerObject_ = nullptr; // 接地マーカー（プロジェクションシャドウ）
+    std::unique_ptr<KHEngine::Object3d> vernierLeft_ = nullptr;        // 左ツインバーニア噴射炎コーン
+    std::unique_ptr<KHEngine::Object3d> vernierRight_ = nullptr;       // 右ツインバーニア噴射炎コーン
 
     // ロール回避残像（アフターイメージ）用データ構造
     struct RollAfterImage {
-        std::unique_ptr<Object3d> object = nullptr;
+        std::unique_ptr<KHEngine::Object3d> object = nullptr;
         float lifeTimer = 0.0f;
         float maxLife = 12.0f; // 約0.2秒（12フレーム）
         bool active = false;
@@ -526,15 +526,15 @@ private:
 
     void UpdateGroundMarker();
     void UpdateVerniers(float gameSpeed);
-    void UpdateRollAfterImages(float gameSpeed, Object3d* parentCamera);
+    void UpdateRollAfterImages(float gameSpeed, KHEngine::Object3d* parentCamera);
     void InitializeModularParts();
     void ApplyModularPartModels();
     void SyncWeaponPartModels();
     void StartWeaponTransformAnim(MemoryType targetType);
-    Vector4 GetMemoryWeaponColor(MemoryType type) const;
+    KHEngine::Vector4 GetMemoryWeaponColor(MemoryType type) const;
     void UpdateModularWingObjectsAndColliders(float gameSpeed);
-    Vector3 GetWingRootWorldPosition(int wingIndex) const;
-    void GetPartLocalBox(PlayerPart part, Vector3& outLocalOffset, Vector3& outSize) const;
+    KHEngine::Vector3 GetWingRootWorldPosition(int wingIndex) const;
+    void GetPartLocalBox(PlayerPart part, KHEngine::Vector3& outLocalOffset, KHEngine::Vector3& outSize) const;
 
     // -------------------------------------------------------------
     // 翼パーツ＆武器換装スロット管理（0: 左翼, 1: 右翼）
@@ -551,16 +551,16 @@ private:
         float prismEmitTimer = 0.0f;   // 次の間欠ショート放電までの待ちタイマー（秒）
         float shortFlashTimer = 0.0f;  // ショート発生瞬間のワイヤーフレーム閃光＆グリッチタイマー（秒）
         int pendingBurstShorts = 0;    // 「バチバチッ」連発ショート残り回数
-        std::unique_ptr<Object3d> modelObject = nullptr;         // 通常翼モデル（胴体の子）
-        std::unique_ptr<Object3d> tipModelObject = nullptr;      // 翼端パーツ（翼の子・武器交換で差し替え）
-        std::unique_ptr<Object3d> wireframeObject = nullptr;     // 破損時ワイヤーフレーム演出用（翼本体）
-        std::unique_ptr<Object3d> tipWireframeObject = nullptr;  // 破損時ワイヤーフレーム演出用（翼端パーツ）
-        std::unique_ptr<Object3d> colliderObject = nullptr;      // デバッグ用翼OBB可視化
+        std::unique_ptr<KHEngine::Object3d> modelObject = nullptr;         // 通常翼モデル（胴体の子）
+        std::unique_ptr<KHEngine::Object3d> tipModelObject = nullptr;      // 翼端パーツ（翼の子・武器交換で差し替え）
+        std::unique_ptr<KHEngine::Object3d> wireframeObject = nullptr;     // 破損時ワイヤーフレーム演出用（翼本体）
+        std::unique_ptr<KHEngine::Object3d> tipWireframeObject = nullptr;  // 破損時ワイヤーフレーム演出用（翼端パーツ）
+        std::unique_ptr<KHEngine::Object3d> colliderObject = nullptr;      // デバッグ用翼OBB可視化
         bool hasDedicatedModel = false; // 専用翼.objがロードされているか
         bool hasTipModel = false;       // 翼端パーツ.objがロードされているか
     };
     std::array<WingSlot, 2> wings_;
-    std::unique_ptr<Object3d> bodyWeaponObject_ = nullptr; // 胴体武器パーツ（胴体の子・武器交換で差し替え）
+    std::unique_ptr<KHEngine::Object3d> bodyWeaponObject_ = nullptr; // 胴体武器パーツ（胴体の子・武器交換で差し替え）
     bool hasBodyWeaponModel_ = false;
     std::string bodyPartModelName_ = "player_body.obj";
     std::string leftWingModelName_ = "player_wing_L.obj";
@@ -570,8 +570,8 @@ private:
     std::string rightWingTipModelName_ = "player_wing_tip_R.obj";
     bool isUsingModularParts_ = false; // 胴体＋左右翼の3パーツが揃っている場合 true
     float bodyColliderWidth_ = 1.3f;   // 胴体OBBの横幅
-    Vector3 wingColliderSize_ = { 1.1f, 0.85f, 2.38f };   // 左右翼OBBのサイズ (幅X, 厚みY, 奥行Z)
-    Vector3 wingColliderOffset_ = { 1.2f, 0.0f, -0.2f };  // 左右翼OBBのローカル位置オフセット (Xは左翼で反転)
+    KHEngine::Vector3 wingColliderSize_ = { 1.1f, 0.85f, 2.38f };   // 左右翼OBBのサイズ (幅X, 厚みY, 奥行Z)
+    KHEngine::Vector3 wingColliderOffset_ = { 1.2f, 0.0f, -0.2f };  // 左右翼OBBのローカル位置オフセット (Xは左翼で反転)
     float wingInstabilityPhase_ = 0.0f; // 翼破損時の機体不安定揺れ位相
     MemoryType pendingMemoryType_ = MemoryType::kNone; // 翼破損中に拾ったメモリ（データ保持のみ、修復時に自動装備）
     MemoryType lastAppliedWeaponModelType_ = MemoryType::kNone; // 武器モデル同期キャッシュ
@@ -598,15 +598,15 @@ private:
     std::vector<WeaponTransformVfxEvent> pendingWeaponTransformEvents_;
     std::vector<WeaponPurgeVfx::SpawnRequest> pendingWeaponPurgeEvents_;
 
-    Object3dCommon* object3dCommon_ = nullptr; 
-    Input* input_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr; 
+    KHEngine::Input* input_ = nullptr;
     bool isInputEnabled_ = true; // 操作入力フラグ（タイムオーバー時はfalseで移動不能に拘束）
     bool isExecutionMode_ = false; // 処刑フィニッシャー中フラグ（通常弾発射を抑制）
     
     uint32_t skyboxTexIndex_ = 0; 
 
-    Vector3 reticlePosition_ = { 0.0f, 0.0f, 30.0f }; 
-    Vector4 reticleColor_ = { 1.0f, 1.0f, 1.0f, 1.0f }; 
+    KHEngine::Vector3 reticlePosition_ = { 0.0f, 0.0f, 30.0f }; 
+    KHEngine::Vector4 reticleColor_ = { 1.0f, 1.0f, 1.0f, 1.0f }; 
 
     
     float speed_ = 0.45f;
@@ -627,28 +627,28 @@ private:
     float terrainPushMargin_ = 0.05f;     // めり込み押し戻しマージン
     float terrainCollisionRadius_ = 0.8f; // 地形・障害物との衝突判定球の半径
     float terrainBlockTimer_ = 0.0f;       // 衝突直後の障害物方向への入力遮断タイマー
-    Vector2 terrainBlockDir_ = { 0.0f, 0.0f }; // 遮断する方向ベクトル
+    KHEngine::Vector2 terrainBlockDir_ = { 0.0f, 0.0f }; // 遮断する方向ベクトル
 
     // 照準のZ深度適応・エイムアシスト・ヒット確信フィードバック用
     void UpdateReticleAndAimAssist(const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, float gameSpeed);
     Enemy* reticleHoverEnemy_ = nullptr;
     ArmoredTrainBoss* reticleHoverBoss_ = nullptr;
     int reticleHoverCarriage_ = -1;
-    Vector3 reticleHoverTargetPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 reticleHoverTargetPos_ = { 0.0f, 0.0f, 0.0f };
     bool isTargetInReticle_ = false;
     bool prevTargetInReticle_ = false;
     float dynamicReticleDistance_ = 45.0f;
     float reticleSnapAnimTimer_ = 0.0f;
-    Vector3 baseReticleScale_ = { 1.6f, 1.6f, 1.6f };
+    KHEngine::Vector3 baseReticleScale_ = { 1.6f, 1.6f, 1.6f };
 
     
     std::string modelName_ = "cube.obj";
-    Vector4 color_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    KHEngine::Vector4 color_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     bool reflection_ = false;
-    Vector3 modelPosOffset_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 modelRotOffset_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 playerScale_ = { 0.5f, 0.5f, 0.5f };
-    Vector3 colliderSize_ = { 4.0f, 4.0f, 4.0f };
+    KHEngine::Vector3 modelPosOffset_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 modelRotOffset_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 playerScale_ = { 0.5f, 0.5f, 0.5f };
+    KHEngine::Vector3 colliderSize_ = { 4.0f, 4.0f, 4.0f };
     bool isGodMode_ = false;
 
     
@@ -657,18 +657,18 @@ private:
     float currentBank_ = 0.0f;
     float currentLocalTurnPitch_ = 0.0f;
     float finalBank_ = 0.0f;
-    Quaternion currentQuat_ = Quaternion::Identity();
+    KHEngine::Quaternion currentQuat_ = KHEngine::Quaternion::Identity();
 
     // プレイヤーの論理的な位置とベース回転
-    Vector3 logicalPosition_ = { 0.0f, 0.0f, 0.0f }; 
-    Vector3 prevLogicalPosition_ = { 0.0f, 0.0f, 0.0f }; 
-    Vector3 baseRotation_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 logicalPosition_ = { 0.0f, 0.0f, 0.0f }; 
+    KHEngine::Vector3 prevLogicalPosition_ = { 0.0f, 0.0f, 0.0f }; 
+    KHEngine::Vector3 baseRotation_ = { 0.0f, 0.0f, 0.0f };
 
     // 攻撃タイマー
     float attackTimer_ = 0.0f;
 
     
-    Vector2 velocity_ = { 0.0f, 0.0f };
+    KHEngine::Vector2 velocity_ = { 0.0f, 0.0f };
 
     
     bool isRolling_ = false;
@@ -685,7 +685,7 @@ private:
 
     
     bool isLockOn_ = false;
-    Vector3 lockOnTargetPos_ = { 0, 0, 0 };
+    KHEngine::Vector3 lockOnTargetPos_ = { 0, 0, 0 };
     Enemy* lockOnTargetEnemy_ = nullptr;
     
     
@@ -708,8 +708,8 @@ private:
     static const int kMaxMissiles = 8;
     int maxMissiles_ = 4;                  // 現在の最大同時ロックオン可能数（初期4、2個目の強化リングで8）
     int powerUpLevel_ = 0;                 // 強化段階 (0: 通常, 1: ダブルショット, 2: ロックオン8 & 高速化)
-    std::array<std::unique_ptr<Object3d>, kMaxMissiles> mountedMissiles_;
-    std::array<std::unique_ptr<Object3d>, kMaxMissiles> lockOnReticles_;
+    std::array<std::unique_ptr<KHEngine::Object3d>, kMaxMissiles> mountedMissiles_;
+    std::array<std::unique_ptr<KHEngine::Object3d>, kMaxMissiles> lockOnReticles_;
     struct LockOnTarget {
         Enemy* enemy = nullptr;
         ArmoredTrainBoss* boss = nullptr;
@@ -740,22 +740,22 @@ private:
     bool isDoubleShot_ = false;
 
     // 被弾サイバーパンク演出用（ポストエフェクト・赤フラッシュ・カメラパンチ・3Dプリズム）
-    void TriggerDamageFeedback(const Vector3* hitPos);
+    void TriggerDamageFeedback(const KHEngine::Vector3* hitPos);
     float damageEffectTimer_ = 0.0f;   // ポストエフェクト用 (0.35s)
     float damageFlashTimer_ = 0.0f;    // 自機赤フラッシュ＆HUDグリッチ用 (0.15s)
     float cameraPunchAngle_ = 0.0f;    // カメラロール傾き (rad)
     float cameraPunchVelocity_ = 0.0f; // バネ減衰用角速度
     bool isDamageFlashing_ = false;
     bool hasPendingDamageVfx_ = false;
-    Vector3 pendingDamageHitPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 pendingDamageHitPos_ = { 0.0f, 0.0f, 0.0f };
 
     // カットシーン演出用
     bool isCutsceneActive_ = false;
     bool isCutsceneUseQuat_ = false;
     bool isCutsceneBoosting_ = false;
-    Vector3 cutscenePos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 cutsceneRot_ = { 0.0f, 0.0f, 0.0f };
-    Quaternion cutsceneQuat_ = Quaternion::Identity();
+    KHEngine::Vector3 cutscenePos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 cutsceneRot_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Quaternion cutsceneQuat_ = KHEngine::Quaternion::Identity();
 
     // デモプレイ自動操縦用
     bool isDemoInputActive_ = false;

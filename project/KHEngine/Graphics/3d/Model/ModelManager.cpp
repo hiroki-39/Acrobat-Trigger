@@ -5,6 +5,9 @@
 #include <chrono>
 #include <Windows.h>
 
+namespace KHEngine {
+
+
 // シングルトンインスタンスの取得（Meyers singleton で new を排除）
 ModelManager* ModelManager::GetInstance()
 {
@@ -76,3 +79,5 @@ Model* ModelManager::FindModel(const std::string& filePath)
 	}
 	return nullptr;
 }
+
+} // namespace KHEngine

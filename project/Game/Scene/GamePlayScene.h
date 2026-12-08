@@ -41,7 +41,7 @@
 #include <random>
 #include <memory>
 
-class GamePlayScene : public BaseScene
+class GamePlayScene : public KHEngine::BaseScene
 {
 public:
     enum class GamePhase {
@@ -80,7 +80,7 @@ public:
 
     // エディタ・外部連携用アクセサ
     void ApplyVirtualSpaceStyle();
-    void SpawnMemoryItem(const Vector3& pos, MemoryType type = MemoryType::kCyberBit) { world_.SpawnMemoryItem(pos, type, memoryItems_); }
+    void SpawnMemoryItem(const KHEngine::Vector3& pos, MemoryType type = MemoryType::kCyberBit) { world_.SpawnMemoryItem(pos, type, memoryItems_); }
     void ClearMemoryItems() { memoryItems_.clear(); }
     void TriggerTimeOverCannonSequence(bool nonLethal = true);
     void StartBossWarningSequence();
@@ -89,8 +89,8 @@ public:
     void StartClearSequence();
 
     Player* GetPlayer() const { return player_.get(); }
-    SceneManager* GetSceneManager() const { return BaseScene::GetSceneManager(); }
-    Camera* GetMainCamera() const { return camera_.get(); }
+    KHEngine::SceneManager* GetSceneManager() const { return KHEngine::BaseScene::GetSceneManager(); }
+    KHEngine::Camera* GetMainCamera() const { return camera_.get(); }
     RailCameraController* GetRailCameraController() const { return railCameraController_.get(); }
     ArmoredTrainBoss* GetArmoredTrainBoss() const { return armoredTrainBoss_.get(); }
     BossBattleController* GetBossBattleController() { return &bossBattle_; }
@@ -102,7 +102,7 @@ public:
     BossFinisherSequence* GetBossFinisherSequence() const { return bossFinisherSequence_.get(); }
     const std::vector<std::unique_ptr<Rail>>& GetMainRails() const { return mainRails_; }
     Rail* GetBossRail() const { return bossRail_.get(); }
-    const std::vector<std::unique_ptr<Object3d>>& GetModelInstances() const { return modelInstances_; }
+    const std::vector<std::unique_ptr<KHEngine::Object3d>>& GetModelInstances() const { return modelInstances_; }
     const std::list<std::unique_ptr<Enemy>>& GetEnemies() const { return enemies_; }
     const std::list<std::unique_ptr<Obstacle>>& GetObstacles() const { return obstacles_; }
     const std::list<std::unique_ptr<MemoryItem>>& GetMemoryItems() const { return memoryItems_; }
@@ -126,7 +126,7 @@ public:
     float GetLastLoadTimeMs() const { return lastLoadTimeMs_; }
     GamePhase GetGamePhase() const { return phaseState_ ? phaseState_->GetPhase() : GamePhase::kStartCutscene; }
     void SetGamePhase(GamePhase phase);
-    void ResetCameraState(const Vector3& rot = {0.0f, 0.0f, 0.0f}, float yaw = 0.0f, float bank = 0.0f)
+    void ResetCameraState(const KHEngine::Vector3& rot = {0.0f, 0.0f, 0.0f}, float yaw = 0.0f, float bank = 0.0f)
     {
         currentCameraRot_ = rot;
         lastCameraYaw_ = yaw;
@@ -138,12 +138,12 @@ private:
     LevelLoadContext BuildLevelContext();
     GamePlayWorld world_;
     GamePlayWorldContext BuildWorldContext();
-    std::vector<std::unique_ptr<Object3d>> modelInstances_;
+    std::vector<std::unique_ptr<KHEngine::Object3d>> modelInstances_;
 
-    std::unique_ptr<Camera> camera_;
-    std::unique_ptr<Camera> debugCamera_;
-    Camera* activeCamera_ = nullptr;
-    std::unique_ptr<Object3d> cameraObject_;
+    std::unique_ptr<KHEngine::Camera> camera_;
+    std::unique_ptr<KHEngine::Camera> debugCamera_;
+    KHEngine::Camera* activeCamera_ = nullptr;
+    std::unique_ptr<KHEngine::Object3d> cameraObject_;
     
     
     std::vector<std::unique_ptr<Rail>> mainRails_;
@@ -158,12 +158,12 @@ private:
     float justDodgeTimer_ = 0.0f;
     float justDodgeMaxTime_ = 60.0f; 
     float justDodgeSlowSpeed_ = 0.2f; 
-    std::vector<std::unique_ptr<Model>> railModels_;
-    std::unique_ptr<Model> enemyRailModel_;
-    std::vector<std::unique_ptr<Object3d>> railVisualizers_;
-    std::vector<std::unique_ptr<Object3d>> enemyRailVisualizers_;
+    std::vector<std::unique_ptr<KHEngine::Model>> railModels_;
+    std::unique_ptr<KHEngine::Model> enemyRailModel_;
+    std::vector<std::unique_ptr<KHEngine::Object3d>> railVisualizers_;
+    std::vector<std::unique_ptr<KHEngine::Object3d>> enemyRailVisualizers_;
     bool isDrawRail_ = false;
-    std::unique_ptr<Skybox> skybox_;
+    std::unique_ptr<KHEngine::Skybox> skybox_;
     bool isVirtualSpace_ = true; // スターフォックス風サイバー仮想空間ビジュアル有効フラグ
 #ifdef ENABLE_EDITOR
     bool isPlaying_ = false;
@@ -174,7 +174,7 @@ private:
     DemoPlayController demoController_;
 
     
-    Vector3 currentCameraRot_ = {0.0f, 0.0f, 0.0f};
+    KHEngine::Vector3 currentCameraRot_ = {0.0f, 0.0f, 0.0f};
     float lastCameraYaw_ = 0.0f;
     float currentCameraBank_ = 0.0f;
 
@@ -270,9 +270,9 @@ private:
     void UpdateClearSequence(float dt);
 
     // Update() 内部フェーズ分割ヘルパー
-    void HandleGlobalHotkeys(class EngineServices* services, class Input* input);
-    void UpdateDemoPlay(class EngineServices* services, float dt);
-    void UpdateRailAndCamera(class EngineServices* services, float dt, float& unscaledGameSpeed);
+    void HandleGlobalHotkeys(KHEngine::EngineServices* services, KHEngine::Input* input);
+    void UpdateDemoPlay(KHEngine::EngineServices* services, float dt);
+    void UpdateRailAndCamera(KHEngine::EngineServices* services, float dt, float& unscaledGameSpeed);
     void UpdateActorsAndCollisions(float dt, float unscaledGameSpeed);
     void UpdateCameraShakeAndVfx(float dt);
     void CheckGameEndConditions();

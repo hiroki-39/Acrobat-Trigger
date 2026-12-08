@@ -3,6 +3,9 @@
 #include "externals/imgui/imgui.h"
 #include <cstdint>
 
+namespace KHEngine {
+
+
 /**
  * @brief エディタ機能を管理するシステムクラス
  * Unityのようなレイアウト構成（ドッキング空間、ビューポート）を提供します。
@@ -41,3 +44,5 @@ private:
     ImVec2 viewportPos_ = { 0.0f, 0.0f };
     ImVec2 viewportSize_ = { 1280.0f, 720.0f };
 };
+
+} // namespace KHEngine

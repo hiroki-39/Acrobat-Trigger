@@ -8,14 +8,14 @@
 
 class Rail;
 class RailCameraController;
-class ParticleEffect;
+namespace KHEngine { class ParticleEffect; }
 class Player;
 class PlayerBullet;
 class PlayerMissile;
 class ArmoredTrainBoss;
 class BossFinisherSequence;
-class Object3dCommon;
-class SpriteCommon;
+namespace KHEngine { class Object3dCommon; }
+namespace KHEngine { class SpriteCommon; }
 
 /// <summary>
 /// ボス戦進行・タイムオーバー演出に必要な外部参照コンテキスト
@@ -26,7 +26,7 @@ struct BossBattleContext
 	Rail* bossRail = nullptr;
 	RailCameraController* railCameraController = nullptr;
 	float* gameSpeed = nullptr;
-	ParticleEffect* explosionEffect = nullptr;
+	KHEngine::ParticleEffect* explosionEffect = nullptr;
 	Player* player = nullptr;
 	std::list<std::unique_ptr<PlayerBullet>>* bullets = nullptr;
 	std::list<std::unique_ptr<PlayerMissile>>* missiles = nullptr;
@@ -70,7 +70,7 @@ public:
 	/// <summary>
 	/// タイムオーバー大砲用3Dオブジェクトとボス専用UIスプライトの初期化
 	/// </summary>
-	void Initialize(Object3dCommon* object3dCommon, SpriteCommon* spriteCommon, uint32_t whiteTexIndex);
+	void Initialize(KHEngine::Object3dCommon* object3dCommon, KHEngine::SpriteCommon* spriteCommon, uint32_t whiteTexIndex);
 
 	/// <summary>
 	/// 戦闘状態のリセット（リロード・リトライ時用）
@@ -158,14 +158,14 @@ private:
 	bool isTimeOverDebugNonLethal_ = true;
 	bool isTimeOverDebugLoop_ = false;
 
-	std::unique_ptr<Object3d> bossTimeOverChargeSphere_; // タイムオーバー大砲チャージエネルギー球
-	std::unique_ptr<Object3d> bossTimeOverBeam_;         // タイムオーバー大砲の極大砲撃ビーム
+	std::unique_ptr<KHEngine::Object3d> bossTimeOverChargeSphere_; // タイムオーバー大砲チャージエネルギー球
+	std::unique_ptr<KHEngine::Object3d> bossTimeOverBeam_;         // タイムオーバー大砲の極大砲撃ビーム
 
 	// ボス戦専用UIスプライト
-	std::unique_ptr<Sprite> bossHpBarBgSprite_;
-	std::unique_ptr<Sprite> bossHpBarDelaySprite_;
-	std::unique_ptr<Sprite> bossHpBarSprite_;
-	std::unique_ptr<Sprite> bossWarningBandTopSprite_;
-	std::unique_ptr<Sprite> bossWarningBandBottomSprite_;
-	std::unique_ptr<Sprite> bossWarningFlashSprite_;
+	std::unique_ptr<KHEngine::Sprite> bossHpBarBgSprite_;
+	std::unique_ptr<KHEngine::Sprite> bossHpBarDelaySprite_;
+	std::unique_ptr<KHEngine::Sprite> bossHpBarSprite_;
+	std::unique_ptr<KHEngine::Sprite> bossWarningBandTopSprite_;
+	std::unique_ptr<KHEngine::Sprite> bossWarningBandBottomSprite_;
+	std::unique_ptr<KHEngine::Sprite> bossWarningFlashSprite_;
 };

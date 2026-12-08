@@ -2,6 +2,9 @@
 #include "KHEngine/Core/Services/EngineServices.h"
 #include <cstdlib>
 
+namespace KHEngine {
+
+
 using namespace Microsoft::WRL;
 
 void Input::Initialize(WinApp* winApp)
@@ -297,3 +300,5 @@ float Input::GetPadLeftStickY() const
 	if (normalized < -1.0f) normalized = -1.0f;
 	return normalized;
 }
+
+} // namespace KHEngine

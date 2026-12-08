@@ -9,6 +9,9 @@
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 
+namespace KHEngine {
+
+
 // imguiの管理
 class ImGuiManager
 {
@@ -77,3 +80,5 @@ private:
 #endif
 };
 
+
+} // namespace KHEngine

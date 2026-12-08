@@ -3,6 +3,9 @@
 #include <string>
 #include "KHEngine/Core/Framework/BaseScene.h"
 
+namespace KHEngine {
+
+
 class AbstractSceneFactory
 {
 public:
@@ -10,3 +13,5 @@ public:
 	virtual std::unique_ptr<BaseScene> CreateScene(const std::string& sceneName) = 0;
 };
 
+
+} // namespace KHEngine

@@ -2,6 +2,9 @@
 #include <numbers>
 #include <algorithm>
 
+namespace KHEngine {
+
+
 ParticleEmitter::ParticleEmitter()
 {
     std::random_device rd;
@@ -282,3 +285,5 @@ ParticleEmitterParameter ParticleEmitter::CreateCylinderPreset()
     p.minColor = { 1.0f, 1.0f, 1.0f, 1.0f }; p.maxColor = { 1.0f, 1.0f, 1.0f, 1.0f };
     return p;
 }
+
+} // namespace KHEngine

@@ -3,6 +3,8 @@
 #include "Game/Actor/Player/Player.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 void EnhanceRing::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, const Vector3& scale, const Vector3& rotation, const std::string& fileName, RingType type, uint32_t skyboxTexIndex, const LevelCollider& colliderInfo) {
     (void)rotation;
     position_ = pos;

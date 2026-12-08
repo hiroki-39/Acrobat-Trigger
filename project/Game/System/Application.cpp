@@ -8,6 +8,8 @@
 #include "Game/Scene/GameSceneFactory.h"
 #include <memory>
 
+using namespace KHEngine;
+
 
 void Application::Initialize()
 {

@@ -9,6 +9,9 @@
 
 #include "KHEngine/Graphics/Transition/TransitionRenderer.h"
 
+namespace KHEngine {
+
+
 class Sprite;
 class SceneManager;
 
@@ -147,3 +150,5 @@ private:
 	uint32_t ruleTextureIndex_ = UINT32_MAX;
 };
 
+
+} // namespace KHEngine

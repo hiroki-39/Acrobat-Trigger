@@ -11,6 +11,9 @@
 #include <cfloat>
 #include <cmath>
 
+namespace KHEngine {
+
+
 void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPath, const std::string& filename)
 {
 	// 引数で受け取ってメンバ変数に記録
@@ -683,3 +686,5 @@ std::vector<Triangle> Model::GetWorldTriangles(const Matrix4x4& worldMat) const 
 	return triangles;
 }
 
+
+} // namespace KHEngine

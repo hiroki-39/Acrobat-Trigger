@@ -2,6 +2,9 @@
 #include "KHEngine/Math/MathCommon.h"
 #include "KHEngine/Core/OS/WinApp.h"
 
+namespace KHEngine {
+
+
 
 class Camera
 {
@@ -56,3 +59,5 @@ private:
 	// ファークリップ距離
 	float farClip_;
 };
+
+} // namespace KHEngine

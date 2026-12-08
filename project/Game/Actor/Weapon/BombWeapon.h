@@ -20,17 +20,17 @@ public:
     static constexpr uint32_t kMaxRibbonVertices = 1024;
 
     struct TrailPoint {
-        Vector3 position;
+        KHEngine::Vector3 position;
         float age = 0.0f;
         float maxLife = 0.28f;
     };
 
     struct BombSlot {
         bool isActive = false;
-        Vector3 position = { 0.0f, 0.0f, 0.0f };
-        Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-        Vector3 frameRotation = { 0.0f, 0.0f, 0.0f };
-        Vector3 coreRotation = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 frameRotation = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 coreRotation = { 0.0f, 0.0f, 0.0f };
         float pulseTimer = 0.0f;
         float trailTimer = 0.0f;
         float flightDistance = 0.0f;
@@ -42,24 +42,24 @@ public:
         float explodeDamageRadius = 45.0f; // ゲームプレイ上の敵・敵弾殲滅判定半径
         uint32_t hitCarriageMask = 0;      // 1回の爆発で同じボス車両へ重複ヒットしないためのビットマスク
 
-        std::unique_ptr<Object3d> bombObject = nullptr;     // 外枠ケージ（bom_1.obj）
-        std::unique_ptr<Object3d> bombCoreObject = nullptr; // 内側多面体コア（bom_core.obj）
+        std::unique_ptr<KHEngine::Object3d> bombObject = nullptr;     // 外枠ケージ（bom_1.obj）
+        std::unique_ptr<KHEngine::Object3d> bombCoreObject = nullptr; // 内側多面体コア（bom_core.obj）
         std::deque<TrailPoint> trailPoints;                 // 弾道リボントレイル履歴
     };
 
     struct BombVoxelParticle {
         bool active = false;
-        std::unique_ptr<Object3d> obj = nullptr;
-        Vector3 position = { 0.0f, 0.0f, 0.0f };
-        Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-        Vector3 rotation = { 0.0f, 0.0f, 0.0f };
-        Vector3 rotSpeed = { 0.0f, 0.0f, 0.0f };
-        Vector3 scale = { 1.0f, 1.0f, 1.0f };
+        std::unique_ptr<KHEngine::Object3d> obj = nullptr;
+        KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 rotation = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 rotSpeed = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 scale = { 1.0f, 1.0f, 1.0f };
         float drag = 2.5f;
         float life = 0.0f;
         float maxLife = 0.6f;
         bool useThreeStageColor = true;
-        Vector4 fixedColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+        KHEngine::Vector4 fixedColor = { 1.0f, 1.0f, 1.0f, 1.0f };
     };
 
     enum class VfxTexKind {
@@ -72,32 +72,32 @@ public:
     struct BillboardVfxParticle {
         bool active = false;
         VfxTexKind texKind = VfxTexKind::kStarBlink;
-        Vector3 position = { 0.0f, 0.0f, 0.0f };
-        Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-        Vector3 startScale = { 1.0f, 1.0f, 1.0f };
-        Vector3 endScale = { 1.0f, 1.0f, 1.0f };
+        KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 startScale = { 1.0f, 1.0f, 1.0f };
+        KHEngine::Vector3 endScale = { 1.0f, 1.0f, 1.0f };
         bool useBillboard = true;
-        Vector3 rotEuler = { 0.0f, 0.0f, 0.0f }; // 3D空間配置用の傾き (X, Y, Z)
+        KHEngine::Vector3 rotEuler = { 0.0f, 0.0f, 0.0f }; // 3D空間配置用の傾き (X, Y, Z)
         float rotZ = 0.0f;
         float rotSpeed = 0.0f;
         float delay = 0.0f;
         float life = 0.0f;
         float maxLife = 0.3f;
         bool useCustomColor = false;
-        Vector4 startColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-        Vector4 endColor = { 1.0f, 1.0f, 1.0f, 0.0f };
+        KHEngine::Vector4 startColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+        KHEngine::Vector4 endColor = { 1.0f, 1.0f, 1.0f, 0.0f };
         float alphaScale = 1.0f;
         bool rapidShrink = false; // コア閃光用：最大輝度点灯後に急速縮小
     };
 
-    void Initialize(Player* owner, Object3dCommon* object3dCommon) override;
-    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, Object3d* parentCamera) override;
-    void Attack(Input* input,
+    void Initialize(Player* owner, KHEngine::Object3dCommon* object3dCommon) override;
+    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, KHEngine::Object3d* parentCamera) override;
+    void Attack(KHEngine::Input* input,
                 std::list<std::unique_ptr<PlayerBullet>>& bullets,
                 std::list<std::unique_ptr<PlayerMissile>>& missiles,
                 const std::list<std::unique_ptr<Enemy>>& enemies,
                 ArmoredTrainBoss* boss,
-                Object3d* parentCamera,
+                KHEngine::Object3d* parentCamera,
                 float gameSpeed) override;
     void Draw() override;
     void DrawUI() override;
@@ -112,31 +112,31 @@ public:
     int GetMaxAmmo() const override { return maxAmmo_; }
 
     // 現在爆発中のボムがあるか判定（敵弾消去等の判定に使用）
-    bool HasActiveExplosion(Vector3* outPos = nullptr, float* outRadius = nullptr) const;
+    bool HasActiveExplosion(KHEngine::Vector3* outPos = nullptr, float* outRadius = nullptr) const;
 
 private:
     struct RibbonVertex {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector3 normal;
+        KHEngine::Vector4 position;
+        KHEngine::Vector2 texcoord;
+        KHEngine::Vector3 normal;
     };
 
     void InitBillboardRenderers();
     void InitTrailRenderers();
 
-    void SpawnVoxel(const Vector3& pos, const Vector3& vel, const Vector3& rotSpeed, const Vector3& scale, float maxLife, float drag, bool useThreeStage = true, const Vector4& fixedColor = { 1.0f, 1.0f, 1.0f, 1.0f });
+    void SpawnVoxel(const KHEngine::Vector3& pos, const KHEngine::Vector3& vel, const KHEngine::Vector3& rotSpeed, const KHEngine::Vector3& scale, float maxLife, float drag, bool useThreeStage = true, const KHEngine::Vector4& fixedColor = { 1.0f, 1.0f, 1.0f, 1.0f });
     void SpawnBillboardVfx(const BillboardVfxParticle& desc);
-    void TriggerMuzzleFlash(const Vector3& muzzlePos);
-    void TriggerExplosionVfx(const Vector3& center);
+    void TriggerMuzzleFlash(const KHEngine::Vector3& muzzlePos);
+    void TriggerExplosionVfx(const KHEngine::Vector3& center);
 
     void UpdateVoxels(float dt);
-    void UpdateBillboardVfx(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix);
-    void UpdateTrails(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix);
+    void UpdateBillboardVfx(float dt, const KHEngine::Matrix4x4& viewMatrix, const KHEngine::Matrix4x4& projectionMatrix, const KHEngine::Matrix4x4& billboardMatrix);
+    void UpdateTrails(float dt, const KHEngine::Matrix4x4& viewMatrix, const KHEngine::Matrix4x4& projectionMatrix);
 
-    static Vector4 EvaluateThreeStageColor(float ratio, float alphaScale = 1.0f);
+    static KHEngine::Vector4 EvaluateThreeStageColor(float ratio, float alphaScale = 1.0f);
 
     Player* owner_ = nullptr;
-    Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
 
     int ammo_ = 3;
     int maxAmmo_ = 3;
@@ -147,18 +147,18 @@ private:
     std::vector<BillboardVfxParticle> billboardPool_;
 
     // 加算合成ビルボードレンダラー（テクスチャ種別ごと）
-    ParticleRenderer starBlinkRenderer_;
-    ParticleRenderer digitalRingRenderer_;
-    ParticleRenderer softFadeRenderer_;
-    ParticleRenderer lineGlowRenderer_;
+    KHEngine::ParticleRenderer starBlinkRenderer_;
+    KHEngine::ParticleRenderer digitalRingRenderer_;
+    KHEngine::ParticleRenderer softFadeRenderer_;
+    KHEngine::ParticleRenderer lineGlowRenderer_;
     uint32_t starBlinkCount_ = 0;
     uint32_t digitalRingCount_ = 0;
     uint32_t softFadeCount_ = 0;
     uint32_t lineGlowCount_ = 0;
 
     // 弾道リボントレイル（先端: 白〜シアン / 後端: シアン〜マゼンタ）
-    ParticleRenderer trailHeadRenderer_;
-    ParticleRenderer trailTailRenderer_;
+    KHEngine::ParticleRenderer trailHeadRenderer_;
+    KHEngine::ParticleRenderer trailTailRenderer_;
     uint32_t trailHeadVertexCount_ = 0;
     uint32_t trailTailVertexCount_ = 0;
 };

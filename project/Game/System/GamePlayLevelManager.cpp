@@ -25,6 +25,8 @@
 #include <numbers>
 #include <Windows.h>
 
+using namespace KHEngine;
+
 GamePlayLevelManager::GamePlayLevelManager() = default;
 GamePlayLevelManager::~GamePlayLevelManager() = default;
 

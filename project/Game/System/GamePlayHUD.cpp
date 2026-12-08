@@ -8,6 +8,8 @@
 #include "KHEngine/Graphics/2d/SpriteCommon.h"
 #include "KHEngine/Graphics/3d/Camera/Camera.h"
 
+using namespace KHEngine;
+
 namespace {
 // 武器HUD表示カラーおよび処刑弾定数
 constexpr int kExecutionMaxAmmo = 4;

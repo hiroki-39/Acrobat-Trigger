@@ -2,6 +2,9 @@
 #include "Vector3.h"
 #include "Matrix4x4.h"
 
+namespace KHEngine {
+
+
 // 球体
 struct Sphere {
     Vector3 center;
@@ -82,3 +85,5 @@ struct Frustum {
     // 球が視錐台内にあるか（交差・内包）を判定
     bool ContainsSphere(const Vector3& center, float radius) const;
 };
+
+} // namespace KHEngine

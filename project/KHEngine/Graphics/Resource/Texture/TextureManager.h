@@ -8,6 +8,9 @@
 #include <unordered_map>
 #include <vector>
 
+namespace KHEngine {
+
+
 // テクスチャマネージャー
 class TextureManager
 {
@@ -112,3 +115,5 @@ private:
 	// デフォルトテクスチャの生インデックス（フォールバック）
 	uint32_t defaultTextureIndex_ = 0;
 };
+
+} // namespace KHEngine

@@ -9,14 +9,14 @@
 /// </summary>
 class ChargeShotWeapon : public IWeapon {
 public:
-    void Initialize(Player* owner, Object3dCommon* object3dCommon) override;
-    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, Object3d* parentCamera) override;
-    void Attack(Input* input,
+    void Initialize(Player* owner, KHEngine::Object3dCommon* object3dCommon) override;
+    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, KHEngine::Object3d* parentCamera) override;
+    void Attack(KHEngine::Input* input,
                 std::list<std::unique_ptr<PlayerBullet>>& bullets,
                 std::list<std::unique_ptr<PlayerMissile>>& missiles,
                 const std::list<std::unique_ptr<Enemy>>& enemies,
                 ArmoredTrainBoss* boss,
-                Object3d* parentCamera,
+                KHEngine::Object3d* parentCamera,
                 float gameSpeed) override;
     void Draw() override;
     void DrawUI() override;
@@ -30,7 +30,7 @@ public:
 
 private:
     Player* owner_ = nullptr;
-    Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
 
     int ammo_ = 6;
     int maxAmmo_ = 6;
@@ -41,7 +41,7 @@ private:
     bool hasPlayedMaxChargeSE_ = false;
 
     // チャージエフェクト用オブジェクト
-    std::unique_ptr<Object3d> chargeCoreObject_ = nullptr;  // 機首の白熱コア
-    std::unique_ptr<Object3d> chargeAuraObject_ = nullptr;  // 外周のエネルギーオーラ
+    std::unique_ptr<KHEngine::Object3d> chargeCoreObject_ = nullptr;  // 機首の白熱コア
+    std::unique_ptr<KHEngine::Object3d> chargeAuraObject_ = nullptr;  // 外周のエネルギーオーラ
     float coreAnimTimer_ = 0.0f;
 };

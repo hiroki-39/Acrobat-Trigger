@@ -26,6 +26,8 @@
 #include <fstream>
 #include <cstdio>
 
+using namespace KHEngine;
+
 class BossBattleController::NotActiveState final : public BossBattleController::State
 {
 public:

@@ -1,6 +1,9 @@
 ﻿#pragma once
 #include <cmath>
 
+namespace KHEngine {
+
+
 // 度をラジアンに変換
 inline float ToRadians(float degrees) { return degrees * (3.1415926535f / 180.0f); }
 
@@ -15,3 +18,5 @@ inline float Clamp(float v, float min, float max)
     return v;
 }
 
+
+} // namespace KHEngine

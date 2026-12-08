@@ -1,6 +1,9 @@
 ﻿#pragma once
 #include <string>
 
+namespace KHEngine {
+
+
 //文字コードユーティリティ
 namespace StringUtility
 {
@@ -10,3 +13,5 @@ namespace StringUtility
 	//wstringをstringに変換
 	std::string ConvertString(const std::wstring& str);
 }
+
+} // namespace KHEngine

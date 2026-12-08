@@ -14,9 +14,9 @@ struct EnemyPresetData {
     std::string typeName = "RUSHER";             // プリセット識別子（Blender側 enemyType と紐付け）
     std::string displayName = "突撃型エネミー";   // エディタ表示名
     std::string modelName = "suzanne.obj";       // 使用する3Dモデル（resources/3dModels/<name>/）
-    Vector3 scale = { 1.0f, 1.0f, 1.0f };       // スケール
-    Vector3 modelPosOffset = { 0.0f, 0.0f, 0.0f }; // モデル配置位置オフセット（接地・ピボット調整用）
-    Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f }; // カラー乗数
+    KHEngine::Vector3 scale = { 1.0f, 1.0f, 1.0f };       // スケール
+    KHEngine::Vector3 modelPosOffset = { 0.0f, 0.0f, 0.0f }; // モデル配置位置オフセット（接地・ピボット調整用）
+    KHEngine::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f }; // カラー乗数
     int hp = 2;                                 // 耐久値
     float moveSpeed = 1.0f;                     // 移動速度
     float moveAmplitude = 10.0f;                // 移動幅・振幅（左右・上下往復の移動範囲）
@@ -27,9 +27,9 @@ struct EnemyPresetData {
 
     // 当たり判定（コライダー）設定 - ゲーム側で視覚的に設定
     std::string colliderType = "SPHERE";        // "SPHERE" または "BOX"
-    Vector3 colliderCenter = { 0.0f, 0.0f, 0.0f }; // 中心オフセット
+    KHEngine::Vector3 colliderCenter = { 0.0f, 0.0f, 0.0f }; // 中心オフセット
     float colliderRadius = 2.0f;                // 球コライダー半径
-    Vector3 colliderSize = { 2.0f, 2.0f, 2.0f }; // 直方体コライダーサイズ
+    KHEngine::Vector3 colliderSize = { 2.0f, 2.0f, 2.0f }; // 直方体コライダーサイズ
 
     // 陣形（Formation）設定
     std::string formationType = "NONE";         // "NONE", "LINE_H", "LINE_V", "V_SHAPE", "BOX", "CIRCLE"
@@ -58,7 +58,7 @@ public:
     std::string ResolveTypeAlias(const std::string& typeName) const;
 
     // ヘルパー：陣形の各機体のローカルオフセット座標を計算
-    static std::vector<Vector3> CalculateFormationOffsets(const std::string& formationType, int count, float spacing);
+    static std::vector<KHEngine::Vector3> CalculateFormationOffsets(const std::string& formationType, int count, float spacing);
 
 private:
     EnemyPresetManager() = default;

@@ -22,6 +22,8 @@
 #include <cmath>
 #include <numbers>
 #include <random>
+
+using namespace KHEngine;
 void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 {
 		cutsceneTimer_ = 0.0f;

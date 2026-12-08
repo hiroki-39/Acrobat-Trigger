@@ -6,6 +6,9 @@
 #include <unordered_map>
 #include <memory>
 
+namespace KHEngine {
+
+
 // UIテキスト揃え方向
 enum class UITextAlign
 {
@@ -171,3 +174,5 @@ private:
 	float hudAlpha_ = 1.0f;
 	bool hasLoadedFromFile_ = false;
 };
+
+} // namespace KHEngine

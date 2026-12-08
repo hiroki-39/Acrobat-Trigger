@@ -3,6 +3,9 @@
 #include <vector>
 #include <cstdint>
 
+namespace KHEngine {
+
+
 class DirectXCommon;
 
 class SrvManager
@@ -107,3 +110,5 @@ private:
 	// 解放されたインデックスを再利用するためのスタック
 	std::vector<uint32_t> freeList_;
 };
+
+} // namespace KHEngine

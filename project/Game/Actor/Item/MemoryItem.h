@@ -13,13 +13,13 @@ class GamePlayVfxManager;
 /// </summary>
 class MemoryItem {
 public:
-    void Initialize(Object3dCommon* object3dCommon, const Vector3& pos, MemoryType type = MemoryType::kCyberBit);
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& pos, MemoryType type = MemoryType::kCyberBit);
     void Update(float gameSpeed, Player* player, GamePlayVfxManager* vfxManager = nullptr);
     void Draw();
 
     bool IsDead() const { return isDead_; }
     MemoryType GetMemoryType() const { return memoryType_; }
-    const Vector3& GetPosition() const { return position_; }
+    const KHEngine::Vector3& GetPosition() const { return position_; }
 
     // ボスドロップ等、遠距離から出現直後に自機へ吸い寄せるための即吸引モード
     void StartImmediateAttraction(float initialSpeed = 1.6f) {
@@ -30,24 +30,24 @@ public:
     // デバッグ・調整用グローバル設定アクセサ
     static float GetScaleMultiplier() { return sScaleMultiplier; }
     static void SetScaleMultiplier(float multiplier) { sScaleMultiplier = multiplier; }
-    static const Vector4& GetCustomBitColor() { return sCustomBitColor; }
-    static void SetCustomBitColor(const Vector4& color) { sCustomBitColor = color; }
+    static const KHEngine::Vector4& GetCustomBitColor() { return sCustomBitColor; }
+    static void SetCustomBitColor(const KHEngine::Vector4& color) { sCustomBitColor = color; }
 
 private:
     static float sScaleMultiplier;
-    static Vector4 sCustomBitColor;
+    static KHEngine::Vector4 sCustomBitColor;
     static constexpr int kOrbitBitCount = 3;
 
-    std::unique_ptr<Object3d> object_ = nullptr;      // memory_core（メモリ種類ごとの色）
-    std::unique_ptr<Object3d> subObject_ = nullptr;   // memory_1（全メモリ共通色）
-    std::array<std::unique_ptr<Object3d>, kOrbitBitCount> orbitBits_;
-    Vector3 position_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 spawnStartPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 baseScale_ = { 0.065f, 0.065f, 0.065f }; // 視認性を高めた拡大スケール (約2.6倍)
+    std::unique_ptr<KHEngine::Object3d> object_ = nullptr;      // memory_core（メモリ種類ごとの色）
+    std::unique_ptr<KHEngine::Object3d> subObject_ = nullptr;   // memory_1（全メモリ共通色）
+    std::array<std::unique_ptr<KHEngine::Object3d>, kOrbitBitCount> orbitBits_;
+    KHEngine::Vector3 position_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 spawnStartPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 rotation_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 baseScale_ = { 0.065f, 0.065f, 0.065f }; // 視認性を高めた拡大スケール (約2.6倍)
 
     MemoryType memoryType_ = MemoryType::kCyberBit;
-    Vector4 itemColor_ = { 1.0f, 0.65f, 0.12f, 1.0f }; // 地形（シアン/青）の補色となる高輝度エレクトリックオレンジ
+    KHEngine::Vector4 itemColor_ = { 1.0f, 0.65f, 0.12f, 1.0f }; // 地形（シアン/青）の補色となる高輝度エレクトリックオレンジ
 
     float animTimer_ = 0.0f;
     float spawnTimer_ = 0.0f;

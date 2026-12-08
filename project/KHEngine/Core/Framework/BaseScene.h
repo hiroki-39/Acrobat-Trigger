@@ -4,6 +4,9 @@
 #include "KHEngine/Graphics/2d/Sprite.h"
 #include "KHEngine/Core/Services/EngineServices.h"
 
+namespace KHEngine {
+
+
 class SceneManager;
 
 class BaseScene
@@ -70,3 +73,5 @@ protected:
     
     SceneManager* GetSceneManager() const { return sceneManager_; }
 };
+
+} // namespace KHEngine

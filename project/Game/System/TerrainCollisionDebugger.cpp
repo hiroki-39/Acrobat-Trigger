@@ -4,6 +4,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 TerrainCollisionDebugger* TerrainCollisionDebugger::GetInstance() {
     static TerrainCollisionDebugger instance;
     return &instance;

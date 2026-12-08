@@ -12,8 +12,8 @@
 class Player;
 class ArmoredTrainBoss;
 class RailCameraController;
-class Object3dCommon;
-class ParticleEffect;
+namespace KHEngine { class Object3dCommon; }
+namespace KHEngine { class ParticleEffect; }
 
 /// <summary>
 /// 電脳仮想空間の世界観に統一したボス撃破（処刑）シークエンス管理クラス
@@ -45,9 +45,9 @@ public:
     BossFinisherSequence();
     ~BossFinisherSequence();
 
-    void Initialize(Object3dCommon* object3dCommon, Camera* camera, RailCameraController* railCam, uint32_t skyboxTexIndex);
-    void SetTerrainObjects(const std::vector<std::unique_ptr<Object3d>>* terrainObjects) { terrainObjects_ = terrainObjects; }
-    void SetOnVoxelHit(std::function<void(const Vector3&, int, float, float)> cb) { onVoxelHit_ = std::move(cb); }
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, KHEngine::Camera* camera, RailCameraController* railCam, uint32_t skyboxTexIndex);
+    void SetTerrainObjects(const std::vector<std::unique_ptr<KHEngine::Object3d>>* terrainObjects) { terrainObjects_ = terrainObjects; }
+    void SetOnVoxelHit(std::function<void(const KHEngine::Vector3&, int, float, float)> cb) { onVoxelHit_ = std::move(cb); }
     void SetOnClearCombatVfx(std::function<void()> cb) { onClearCombatVfx_ = std::move(cb); }
     void StartSequence(ArmoredTrainBoss* boss, Player* player);
     void Reset(Player* player = nullptr);
@@ -88,8 +88,8 @@ private:
     void SetupCores(ArmoredTrainBoss* boss);
     void FireExecutionMissiles(Player* player);
     void SpawnCollapseShards(ArmoredTrainBoss* boss);
-    bool IsWorldPointClearOfTerrain(const Vector3& worldPos, float radius) const;
-    Vector3 ResolveSafeCameraLocalPos(const Vector3& desiredLocal, const Vector3& anchorOrigin, const Vector3& pRight, const Vector3& pUp, const Vector3& pFwd, const Vector3& bossHeadLocal, const Vector3& bossFwd) const;
+    bool IsWorldPointClearOfTerrain(const KHEngine::Vector3& worldPos, float radius) const;
+    KHEngine::Vector3 ResolveSafeCameraLocalPos(const KHEngine::Vector3& desiredLocal, const KHEngine::Vector3& anchorOrigin, const KHEngine::Vector3& pRight, const KHEngine::Vector3& pUp, const KHEngine::Vector3& pFwd, const KHEngine::Vector3& bossHeadLocal, const KHEngine::Vector3& bossFwd) const;
 
 private:
     class InactivePhaseState;
@@ -102,10 +102,10 @@ private:
     void ChangePhaseState(std::unique_ptr<IPhaseState> nextState);
     std::unique_ptr<IPhaseState> phaseState_;
 
-    Object3dCommon* object3dCommon_ = nullptr;
-    Camera* camera_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::Camera* camera_ = nullptr;
     RailCameraController* railCam_ = nullptr;
-    std::function<void(const Vector3&, int, float, float)> onVoxelHit_;
+    std::function<void(const KHEngine::Vector3&, int, float, float)> onVoxelHit_;
     std::function<void()> onClearCombatVfx_;
     uint32_t skyboxTexIndex_ = 0;
 
@@ -115,20 +115,20 @@ private:
     // --- 弱点コア情報（4両編成：各車両1箇所） ---
     struct FinisherCore {
         int carriageIndex = -1;
-        Vector3 worldPos = { 0.0f, 0.0f, 0.0f };
+        KHEngine::Vector3 worldPos = { 0.0f, 0.0f, 0.0f };
         bool isLocked = false;
         float lockProgress = 0.0f; // 0.0 -> 1.0 (ファンネル接近・収束進行度)
         float snapTimer = 0.0f;    // ロックオン確定スナップタイマー
         float startAngle = 0.0f;   // ファンネル飛来の出撃角度
-        std::unique_ptr<Object3d> markerObj; // 六角形ハニカムマーカー
-        std::unique_ptr<Object3d> sphereObj; // 発光コア球体
+        std::unique_ptr<KHEngine::Object3d> markerObj; // 六角形ハニカムマーカー
+        std::unique_ptr<KHEngine::Object3d> sphereObj; // 発光コア球体
     };
     std::vector<FinisherCore> cores_;
 
     // --- ① 処刑用赤データメモリ強制飛来 ---
-    std::unique_ptr<Object3d> redMemoryObj_;
-    Vector3 redMemoryPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 redMemoryStartPos_ = { 0.0f, 0.0f, 0.0f };
+    std::unique_ptr<KHEngine::Object3d> redMemoryObj_;
+    KHEngine::Vector3 redMemoryPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 redMemoryStartPos_ = { 0.0f, 0.0f, 0.0f };
     bool isRedMemoryAbsorbed_ = false;
 
     // --- ② チャージ＆自動ロックオン ---
@@ -138,47 +138,47 @@ private:
 
     // 溜めエネルギー収束粒子
     struct ChargeParticle {
-        std::unique_ptr<Object3d> obj;
-        Vector3 offset;
-        Vector3 startOffset;
+        std::unique_ptr<KHEngine::Object3d> obj;
+        KHEngine::Vector3 offset;
+        KHEngine::Vector3 startOffset;
         float speed;
-        Vector4 color;
+        KHEngine::Vector4 color;
     };
     std::vector<ChargeParticle> chargeParticles_;
 
     // --- ③ 処刑用特殊弾（missile.obj） ---
     struct ExecutionMissile {
-        std::unique_ptr<Object3d> obj;
-        Vector3 startPos;
-        Vector3 controlPos;
-        Vector3 position;
-        Vector3 velocity;
-        Vector3 rotation;
+        std::unique_ptr<KHEngine::Object3d> obj;
+        KHEngine::Vector3 startPos;
+        KHEngine::Vector3 controlPos;
+        KHEngine::Vector3 position;
+        KHEngine::Vector3 velocity;
+        KHEngine::Vector3 rotation;
         int targetCoreIndex = -1;
-        Vector3 targetPos;
+        KHEngine::Vector3 targetPos;
         float hitTime = 1.0f;
         bool isHit = false;
         float lifeTimer = 0.0f;
         // リボントレイル（軌跡点）
-        std::vector<Vector3> trailPoints;
+        std::vector<KHEngine::Vector3> trailPoints;
     };
     std::vector<ExecutionMissile> missiles_;
 
     // 着弾ヒットストップ＆衝撃波リング
     float hitStopTimer_ = 0.0f;
-    std::vector<std::unique_ptr<Object3d>> shockwaveRings_;
+    std::vector<std::unique_ptr<KHEngine::Object3d>> shockwaveRings_;
     float shockwaveScale_ = 0.1f;
     float shockwaveAlpha_ = 1.0f;
 
     // --- ④ 処刑カメラ＆データ崩壊 ---
     struct CollapseShard {
-        std::unique_ptr<Object3d> obj;
-        Vector3 position;
-        Vector3 velocity;
-        Vector3 rotation;
-        Vector3 rotSpeed;
-        Vector3 scale;
-        Vector4 color;
+        std::unique_ptr<KHEngine::Object3d> obj;
+        KHEngine::Vector3 position;
+        KHEngine::Vector3 velocity;
+        KHEngine::Vector3 rotation;
+        KHEngine::Vector3 rotSpeed;
+        KHEngine::Vector3 scale;
+        KHEngine::Vector4 color;
         float life = 0.0f;
         float maxLife = 2.0f;
         bool isCube = true;
@@ -186,11 +186,11 @@ private:
     std::vector<CollapseShard> collapseShards_;
     std::vector<CollapseShard> wingTrailParticles_;
     float glitchPulseTimer_ = 0.0f;
-    Vector3 cinematicCamStartPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 cinematicCamTargetPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 flybyCamPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 flybyLookStart_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 resolvedFrontCamPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 cinematicCamStartPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 cinematicCamTargetPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 flybyCamPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 flybyLookStart_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 resolvedFrontCamPos_ = { 0.0f, 0.0f, 0.0f };
     bool hasResolvedFrontCam_ = false;
     float chosenCamSide_ = 1.0f;
     bool hasDissolveStarted_ = false;
@@ -198,12 +198,12 @@ private:
     float voxelSpawnAccum_ = 0.0f;
 
     // --- ⑤ 任務完了表示 ---
-    Vector3 playerAscentStartPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 playerAscentPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 playerAscentRot_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 playerAscentStartPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 playerAscentPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 playerAscentRot_ = { 0.0f, 0.0f, 0.0f };
     float playerAscentSpeed_ = 0.0f;
 
     Player* player_ = nullptr;
     ArmoredTrainBoss* boss_ = nullptr;
-    const std::vector<std::unique_ptr<Object3d>>* terrainObjects_ = nullptr;
+    const std::vector<std::unique_ptr<KHEngine::Object3d>>* terrainObjects_ = nullptr;
 };

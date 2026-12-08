@@ -16,6 +16,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 struct BossFinisherSequence::UIDrawContext {
     ImDrawList* drawList = nullptr;
     ImFont* fontMplus = nullptr;

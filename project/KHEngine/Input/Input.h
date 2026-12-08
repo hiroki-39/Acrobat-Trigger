@@ -14,6 +14,9 @@
 #pragma comment(lib,"dxguid.lib")
 #pragma comment(lib,"xinput.lib")
 
+namespace KHEngine {
+
+
 //入力
 class Input
 {
@@ -129,3 +132,5 @@ private:
 	WinApp* winApp_ = nullptr;
 };
 
+
+} // namespace KHEngine

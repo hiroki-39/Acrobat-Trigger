@@ -9,6 +9,8 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+using namespace KHEngine;
+
 void PlayerSettings::Load(Player& player, const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open()) {

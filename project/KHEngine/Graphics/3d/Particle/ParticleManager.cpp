@@ -3,6 +3,9 @@
 #include "KHEngine/Graphics/3d/Primitive/Cylinder.h"
 #include <cassert>
 
+namespace KHEngine {
+
+
 std::unique_ptr<ParticleManager> ParticleManager::sInstance = nullptr;
 
 ParticleManager* ParticleManager::GetInstance()
@@ -121,3 +124,5 @@ void ParticleManager::Update(float dt)
         emitter->Update(dt);
     }
 }
+
+} // namespace KHEngine

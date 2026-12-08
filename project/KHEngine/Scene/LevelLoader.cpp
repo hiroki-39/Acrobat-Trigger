@@ -5,6 +5,9 @@
 #include "externals/nlohmann/json.hpp"
 #include "KHEngine/Core/Utility/Log/Logger.h"
 
+namespace KHEngine {
+
+
 // nlohmann::json のエイリアス
 using json = nlohmann::json;
 
@@ -205,3 +208,5 @@ std::unique_ptr<LevelData> LevelLoader::Load(const std::string& filePath) {
     Logger::Log("LevelLoader: Successfully loaded " + filePath + "\n");
     return levelData;
 }
+
+} // namespace KHEngine

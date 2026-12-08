@@ -6,6 +6,9 @@
 #include <memory>
 #include <string>
 
+namespace KHEngine {
+
+
 
 
 class Skybox
@@ -105,3 +108,5 @@ private:
 	//グラフィックスパイプラインステート
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 };
+
+} // namespace KHEngine

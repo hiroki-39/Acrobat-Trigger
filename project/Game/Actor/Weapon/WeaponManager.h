@@ -9,7 +9,7 @@
 #include <vector>
 
 class Player;
-class Input;
+namespace KHEngine { class Input; }
 
 /// <summary>
 /// 武器パージ（通常弾への復帰）が発生した理由
@@ -36,16 +36,16 @@ struct WeaponPurgeEvent {
 /// </summary>
 class WeaponManager {
 public:
-    void Initialize(Player* owner, Object3dCommon* object3dCommon);
+    void Initialize(Player* owner, KHEngine::Object3dCommon* object3dCommon);
     
-    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, Object3d* parentCamera);
+    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, KHEngine::Object3d* parentCamera);
 
-    void Attack(Input* input,
+    void Attack(KHEngine::Input* input,
                 std::list<std::unique_ptr<PlayerBullet>>& bullets,
                 std::list<std::unique_ptr<PlayerMissile>>& missiles,
                 const std::list<std::unique_ptr<Enemy>>& enemies,
                 ArmoredTrainBoss* boss,
-                Object3d* parentCamera,
+                KHEngine::Object3d* parentCamera,
                 float gameSpeed);
 
     void Draw();
@@ -75,9 +75,9 @@ public:
     MemoryType GetCurrentType() const { return currentType_; }
     IWeapon* GetCurrentWeapon() const { return currentWeapon_; }
 
-    bool HasActiveBombExplosion(Vector3* outPos = nullptr, float* outRadius = nullptr) const;
-    std::vector<Vector3> GetFunnelPositions() const;
-    void GetFunnelTrailStates(std::vector<Vector3>& outPositions, std::vector<uint8_t>& outIsAttacking) const;
+    bool HasActiveBombExplosion(KHEngine::Vector3* outPos = nullptr, float* outRadius = nullptr) const;
+    std::vector<KHEngine::Vector3> GetFunnelPositions() const;
+    void GetFunnelTrailStates(std::vector<KHEngine::Vector3>& outPositions, std::vector<uint8_t>& outIsAttacking) const;
 
     float GetRemainingRatio() const;
     std::string GetAmmoText() const;
@@ -112,8 +112,8 @@ public:
 
 private:
     Player* owner_ = nullptr;
-    Object3dCommon* object3dCommon_ = nullptr;
-    Input* input_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::Input* input_ = nullptr;
 
     MemoryType currentType_ = MemoryType::kNone;
     IWeapon* currentWeapon_ = nullptr;

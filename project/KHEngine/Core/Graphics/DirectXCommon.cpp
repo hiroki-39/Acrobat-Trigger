@@ -4,6 +4,9 @@
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
+namespace KHEngine {
+
+
 using namespace Microsoft::WRL;
 
 void DirectXCommon::Initialize(WinApp* winApp)
@@ -926,3 +929,5 @@ void DirectXCommon::ResizeSwapChain(uint32_t width, uint32_t height)
 	backBufferWidth_ = width;
 	backBufferHeight_ = height;
 }
+
+} // namespace KHEngine

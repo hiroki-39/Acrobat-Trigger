@@ -2,6 +2,9 @@
 #include "KHEngine/Graphics/PostProcess/IPostProcess.h"
 #include "externals/imgui/imgui.h"
 
+namespace KHEngine {
+
+
 class GrayscaleEffect : public IPostProcess {
 public:
     GrayscaleEffect(PostProcessData* data) : IPostProcess("Grayscale"), data_(data) {}
@@ -24,3 +27,5 @@ public:
 private:
     PostProcessData* data_;
 };
+
+} // namespace KHEngine

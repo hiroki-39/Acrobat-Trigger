@@ -5,6 +5,9 @@
 #include "KHEngine/Math/Vector2.h"
 #include "KHEngine/Math/Vector4.h"
 
+namespace KHEngine {
+
+
 class DirectXCommon;
 
 // 画面遷移演出の種類
@@ -62,3 +65,5 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Resource> constBuffer_;
 	ConstBufferData* constMap_ = nullptr;
 };
+
+} // namespace KHEngine

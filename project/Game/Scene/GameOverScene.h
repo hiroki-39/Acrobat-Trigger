@@ -3,7 +3,7 @@
 #include "KHEngine/Graphics/2d/Sprite.h"
 #include "KHEngine/Core/Framework/BaseScene.h"
 
-class GameOverScene : public BaseScene
+class GameOverScene : public KHEngine::BaseScene
 {
 public:
     void Initialize();

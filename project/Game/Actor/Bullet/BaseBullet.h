@@ -15,6 +15,6 @@ public:
     virtual void OnCollision() = 0;
 
     virtual bool IsDead() const = 0;
-    virtual const Vector3& GetPosition() const = 0;
-    virtual const Vector3& GetPreviousPosition() const = 0;
+    virtual const KHEngine::Vector3& GetPosition() const = 0;
+    virtual const KHEngine::Vector3& GetPreviousPosition() const = 0;
 };

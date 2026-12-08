@@ -16,6 +16,9 @@
 #include "KHEngine/Graphics/PostProcess/PostProcess.h"
 #include "KHEngine/Debug/Editor/EditorSystem.h"
 
+namespace KHEngine {
+
+
 class KHFramework
 {
 public:
@@ -111,3 +114,5 @@ private:
     void BeginFrameCommon();
     void EndFrameCommon();
 };
+
+} // namespace KHEngine

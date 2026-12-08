@@ -7,6 +7,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 namespace {
 constexpr int kChargeMaxAmmo = 6;
 constexpr float kMaxChargeFrames = 48.0f; // 約0.8秒でフルチャージ

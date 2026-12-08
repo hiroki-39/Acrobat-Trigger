@@ -10,6 +10,9 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+namespace KHEngine {
+
+
 namespace
 {
 	// スムーズステップ (3t^2 - 2t^3): 加減速が滑らかで映画のような美しいトランジションを実現
@@ -496,3 +499,5 @@ void SceneManager::DrawTransitionSettingsUI()
 	}
 #endif
 }
+
+} // namespace KHEngine

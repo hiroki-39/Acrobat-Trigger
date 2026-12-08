@@ -7,8 +7,8 @@
 #include <memory>
 
 class Player;
-class Camera;
-class SpriteCommon;
+namespace KHEngine { class Camera; }
+namespace KHEngine { class SpriteCommon; }
 class BossFinisherSequence;
 
 /// <summary>
@@ -22,7 +22,7 @@ public:
 	/// <summary>
 	/// HUD用スプライト群の初期化
 	/// </summary>
-	void Initialize(SpriteCommon* spriteCommon, uint32_t whiteTexIndex, uint32_t ringIconTex, uint32_t ringIconOutlineTex);
+	void Initialize(KHEngine::SpriteCommon* spriteCommon, uint32_t whiteTexIndex, uint32_t ringIconTex, uint32_t ringIconOutlineTex);
 
 	/// <summary>
 	/// ゲームプレイ用UIテキスト項目の初期登録
@@ -32,7 +32,7 @@ public:
 	/// <summary>
 	/// 3Dスコア加算ポップアップを追加
 	/// </summary>
-	void AddScorePopup(const Vector3& worldPos, int score, float duration = 0.65f);
+	void AddScorePopup(const KHEngine::Vector3& worldPos, int score, float duration = 0.65f);
 
 	/// <summary>
 	/// ポップアップを全消去
@@ -62,36 +62,36 @@ public:
 	/// <summary>
 	/// オーバーレイUI（レティクル・ロックオンマーカー・3Dスコアポップアップ）の描画
 	/// </summary>
-	void DrawOverlayUI(bool isPlayingPhase, bool isFinisherMovie, Player* player, Camera* activeCamera);
+	void DrawOverlayUI(bool isPlayingPhase, bool isFinisherMovie, Player* player, KHEngine::Camera* activeCamera);
 
 	int GetAcquiredEnhanceRingCount() const { return acquiredEnhanceRingCount_; }
 	void SetAcquiredEnhanceRingCount(int count) { acquiredEnhanceRingCount_ = std::clamp(count, 0, kMaxEnhanceRingIcons); }
 	void IncrementEnhanceRingCount() { acquiredEnhanceRingCount_ = std::min(kMaxEnhanceRingIcons, acquiredEnhanceRingCount_ + 1); }
 
-	const Vector4& GetRingIconColor() const { return ringIconColor_; }
-	void SetRingIconColor(const Vector4& color) { ringIconColor_ = color; }
-	const Vector4& GetRingOutlineColor() const { return ringOutlineColor_; }
-	void SetRingOutlineColor(const Vector4& color) { ringOutlineColor_ = color; }
+	const KHEngine::Vector4& GetRingIconColor() const { return ringIconColor_; }
+	void SetRingIconColor(const KHEngine::Vector4& color) { ringIconColor_ = color; }
+	const KHEngine::Vector4& GetRingOutlineColor() const { return ringOutlineColor_; }
+	void SetRingOutlineColor(const KHEngine::Vector4& color) { ringOutlineColor_ = color; }
 
 private:
 	struct ScorePopup
 	{
-		Vector3 worldPos;
+		KHEngine::Vector3 worldPos;
 		int score;
 		float timer;
 		float duration;
 	};
 
-	std::unique_ptr<Sprite> hpBarBgSprite_;
-	std::unique_ptr<Sprite> hpBarSprite_;
-	std::unique_ptr<Sprite> boostBarBgSprite_;
-	std::unique_ptr<Sprite> boostBarSprite_;
+	std::unique_ptr<KHEngine::Sprite> hpBarBgSprite_;
+	std::unique_ptr<KHEngine::Sprite> hpBarSprite_;
+	std::unique_ptr<KHEngine::Sprite> boostBarBgSprite_;
+	std::unique_ptr<KHEngine::Sprite> boostBarSprite_;
 
-	std::array<std::unique_ptr<Sprite>, kMaxEnhanceRingIcons> ringGetOutlineSprites_;
-	std::array<std::unique_ptr<Sprite>, kMaxEnhanceRingIcons> ringGetIconSprites_;
+	std::array<std::unique_ptr<KHEngine::Sprite>, kMaxEnhanceRingIcons> ringGetOutlineSprites_;
+	std::array<std::unique_ptr<KHEngine::Sprite>, kMaxEnhanceRingIcons> ringGetIconSprites_;
 	int acquiredEnhanceRingCount_ = 0;
-	Vector4 ringIconColor_ = { 1.0f, 0.85f, 0.2f, 1.0f };
-	Vector4 ringOutlineColor_ = { 1.0f, 1.0f, 1.0f, 0.9f };
+	KHEngine::Vector4 ringIconColor_ = { 1.0f, 0.85f, 0.2f, 1.0f };
+	KHEngine::Vector4 ringOutlineColor_ = { 1.0f, 1.0f, 1.0f, 0.9f };
 
 	std::vector<ScorePopup> scorePopups_;
 	float overheatBlinkTimer_ = 0.0f;

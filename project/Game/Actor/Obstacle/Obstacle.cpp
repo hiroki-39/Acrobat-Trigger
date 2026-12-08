@@ -2,6 +2,8 @@
 #include "KHEngine/Graphics/3d/Model/ModelManager.h"
 #include "KHEngine/Graphics/Resource/Texture/TextureManager.h"
 
+using namespace KHEngine;
+
 void Obstacle::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, const Vector3& scale, const Vector3& rot, const std::string& fileName, uint32_t skyboxTexIndex, const LevelCollider& colliderInfo, bool isDestructible) {
     position_ = pos;
     collider_ = colliderInfo;
@@ -415,4 +417,4 @@ bool Obstacle::CheckRaycast(const Ray& ray, float* outDist) const {
 
 void Obstacle::StartShrink() {
     isShrinking_ = true;
-}
+}

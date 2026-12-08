@@ -6,6 +6,8 @@
 #include <cstdlib>
 #include <filesystem>
 
+using namespace KHEngine;
+
 namespace {
 // 翼破損・換装演出の定数群
 constexpr float kWingHitCooldownFrames = 50.0f;

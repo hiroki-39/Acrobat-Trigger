@@ -5,6 +5,9 @@
 #include <string>
 #include <memory>
 
+namespace KHEngine {
+
+
 /**
  * @brief パーティクルの生成・更新・管理を行うクラス
  * 従来の ParticleEmitter と ParticleSystem を統合し、シンプルにしました。
@@ -92,3 +95,5 @@ private:
     float frequencyTimer_ = 0.0f;
     std::mt19937 randomEngine_;
 };
+
+} // namespace KHEngine

@@ -4,6 +4,9 @@
 #include "KHEngine/Math/CollisionMath.h"
 #include <assimp/scene.h>
 
+namespace KHEngine {
+
+
 class DirectXCommon;
 
 class Model
@@ -199,12 +202,15 @@ private: //メンバ変数
 
 };
 
+
+} // namespace KHEngine
+
 namespace std
 {
 	template <>
-	struct hash<Model::VertexData>
+	struct hash<KHEngine::Model::VertexData>
 	{
-		size_t operator()(const Model::VertexData& v) const
+		size_t operator()(const KHEngine::Model::VertexData& v) const
 		{
 			size_t h1 = hash<float>()(v.position.x) ^ hash<float>()(v.position.y) ^ hash<float>()(v.position.z);
 			size_t h2 = hash<float>()(v.texcoord.x) ^ hash<float>()(v.texcoord.y);

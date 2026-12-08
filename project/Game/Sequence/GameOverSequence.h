@@ -8,10 +8,10 @@
 #include <functional>
 
 class Player;
-class Camera;
+namespace KHEngine { class Camera; }
 class RailCameraController;
-class Object3dCommon;
-class ParticleEffect;
+namespace KHEngine { class Object3dCommon; }
+namespace KHEngine { class ParticleEffect; }
 class Obstacle;
 class Enemy;
 class ArmoredTrainBoss;
@@ -19,7 +19,7 @@ class PlayerBullet;
 class PlayerMissile;
 class EnemyBullet;
 class EnhanceRing;
-class SceneManager;
+namespace KHEngine { class SceneManager; }
 class DemoPlayController;
 
 /// <summary>
@@ -28,10 +28,10 @@ class DemoPlayController;
 struct GameOverContext
 {
 	Player* player = nullptr;
-	Camera* activeCamera = nullptr;
+	KHEngine::Camera* activeCamera = nullptr;
 	RailCameraController* railCameraController = nullptr;
-	SceneManager* sceneManager = nullptr;
-	std::vector<std::unique_ptr<Object3d>>* modelInstances = nullptr;
+	KHEngine::SceneManager* sceneManager = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* modelInstances = nullptr;
 	std::list<std::unique_ptr<Obstacle>>* obstacles = nullptr;
 	std::list<std::unique_ptr<Enemy>>* enemies = nullptr;
 	ArmoredTrainBoss* armoredTrainBoss = nullptr;
@@ -39,8 +39,8 @@ struct GameOverContext
 	std::list<std::unique_ptr<PlayerMissile>>* missiles = nullptr;
 	std::list<std::unique_ptr<EnemyBullet>>* enemyBullets = nullptr;
 	std::list<std::unique_ptr<EnhanceRing>>* enhanceRings = nullptr;
-	ParticleEffect* thrusterEffect = nullptr;
-	ParticleEffect* windEffect = nullptr;
+	KHEngine::ParticleEffect* thrusterEffect = nullptr;
+	KHEngine::ParticleEffect* windEffect = nullptr;
 	float* terrainMaterializeProgress = nullptr;
 	float* cameraShakeTimer = nullptr;
 
@@ -90,12 +90,12 @@ public:
 	/// <summary>
 	/// 破片プリズムの3D描画
 	/// </summary>
-	void Draw3D(Camera* activeCamera, Object3dCommon* object3dCommon);
+	void Draw3D(KHEngine::Camera* activeCamera, KHEngine::Object3dCommon* object3dCommon);
 
 	/// <summary>
 	/// ゲームオーバーUI・スキャンラインの描画
 	/// </summary>
-	void DrawUI(bool isGameOverPhase, SceneManager* sceneManager);
+	void DrawUI(bool isGameOverPhase, KHEngine::SceneManager* sceneManager);
 
 	bool IsRetryDematerializing() const { return gameOverStep_ == Step::kRetryDematerialize; }
 	float GetTimer() const { return gameOverTimer_; }
@@ -112,19 +112,19 @@ public:
 	void SetBarThickness(float v) { gameOverBarThickness_ = v; }
 	float GetBarOffsetY() const { return gameOverBarOffsetY_; }
 	void SetBarOffsetY(float v) { gameOverBarOffsetY_ = v; }
-	const Vector4& GetBarColor() const { return gameOverBarColor_; }
-	void SetBarColor(const Vector4& v) { gameOverBarColor_ = v; }
+	const KHEngine::Vector4& GetBarColor() const { return gameOverBarColor_; }
+	void SetBarColor(const KHEngine::Vector4& v) { gameOverBarColor_ = v; }
 
 private:
 	struct GameOverShard
 	{
-		std::unique_ptr<Object3d> object;
-		Vector3 position;
-		Vector3 velocity;
-		Vector3 rotation;
-		Vector3 rotSpeed;
-		Vector3 scale;
-		Vector4 color;
+		std::unique_ptr<KHEngine::Object3d> object;
+		KHEngine::Vector3 position;
+		KHEngine::Vector3 velocity;
+		KHEngine::Vector3 rotation;
+		KHEngine::Vector3 rotSpeed;
+		KHEngine::Vector3 scale;
+		KHEngine::Vector4 color;
 		float life = 0.0f;
 		float maxLife = 0.85f;
 	};
@@ -137,20 +137,20 @@ private:
 	float gameOverBarWidth_ = 320.0f;
 	float gameOverBarThickness_ = 2.5f;
 	float gameOverBarOffsetY_ = 42.0f;
-	Vector4 gameOverBarColor_ = { 0.92f, 0.12f, 0.18f, 0.86f };
+	KHEngine::Vector4 gameOverBarColor_ = { 0.92f, 0.12f, 0.18f, 0.86f };
 
 	// リトライ時シームレス逆マテリアライズ用
 	float retryDematerializeTimer_ = 0.0f;
 	static constexpr float kRetryDematerializeDuration = 1.10f; // 0.90s消滅 + 0.20sボイド間
-	Vector3 retryStartCamPos_ = { 0.0f, 0.0f, 0.0f };
-	Vector3 retryStartCamTarget_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 retryStartCamPos_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 retryStartCamTarget_ = { 0.0f, 0.0f, 0.0f };
 	float retryStartProgress_ = 0.0f;
 	int retryStartRailIndex_ = 0;
-	Vector3 gameOverPlayerStartPos_ = { 0.0f, 0.0f, 0.0f };
-	Vector3 gameOverPlayerStartRot_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 gameOverPlayerStartPos_ = { 0.0f, 0.0f, 0.0f };
+	KHEngine::Vector3 gameOverPlayerStartRot_ = { 0.0f, 0.0f, 0.0f };
 
 	std::vector<GameOverShard> gameOverShards_;
-	std::unique_ptr<Object3d> gameOverShockwaveRing_;
+	std::unique_ptr<KHEngine::Object3d> gameOverShockwaveRing_;
 	float shockwaveScale_ = 0.2f;
 	float shockwaveAlpha_ = 1.0f;
 };

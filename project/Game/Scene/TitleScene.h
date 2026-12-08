@@ -13,7 +13,7 @@
 #include "KHEngine/Math/Vector3.h"
 #include "KHEngine/Math/Vector4.h"
 
-class TitleScene : public BaseScene
+class TitleScene : public KHEngine::BaseScene
 {
 public:
     void Initialize();
@@ -26,33 +26,33 @@ private:
     void UpdateDebugCamera(float dt);
 
     // 3D環境
-    std::unique_ptr<Camera> camera_;
-    std::unique_ptr<Camera> debugCamera_;
+    std::unique_ptr<KHEngine::Camera> camera_;
+    std::unique_ptr<KHEngine::Camera> debugCamera_;
     bool isDebugCamera_ = false;
     float debugCameraMoveSpeed_ = 10.0f;
-    std::unique_ptr<Skybox> skybox_;
-    std::unique_ptr<Object3d> playerObj_;
-    std::vector<std::unique_ptr<Object3d>> playerSubParts_; // 分割パーツ（左右翼・通常武器・左右翼端）
+    std::unique_ptr<KHEngine::Skybox> skybox_;
+    std::unique_ptr<KHEngine::Object3d> playerObj_;
+    std::vector<std::unique_ptr<KHEngine::Object3d>> playerSubParts_; // 分割パーツ（左右翼・通常武器・左右翼端）
 
     // パーティクルエフェクト（スラスターブースト・スピードライン）
     PlayerThrusterVfx playerThrusterVfx_;
-    ParticleEffect windEffect_; // スピードライン（高速で後方に流れる光の筋）
+    KHEngine::ParticleEffect windEffect_; // スピードライン（高速で後方に流れる光の筋）
     std::mt19937 randomEngine_;
 
     // スラスターノズル位置オフセット（モデル原点からのローカル座標。機体後端から手前・カメラ側へ離す）
-    Vector3 nozzleOffset_ = { 0.0f, -0.22f, -3.00f };
+    KHEngine::Vector3 nozzleOffset_ = { 0.0f, -0.22f, -3.00f };
 
     // 自機パラメータ（定位置: (0, 5.5, -3.0)、地面 Graund Y=1.0 の上空を余裕を持って巡航）
-    Vector3 targetPos_ = { 0.0f, 5.5f, -3.0f };
-    Vector3 playerPos_ = { 0.0f, 5.5f, -3.0f };
-    Vector3 playerRot_ = { 0.0f, 0.0f, 0.0f }; // すべて 0
-    Vector3 playerScale_ = { 0.5f, 0.5f, 0.5f };
-    Vector4 playerColor_ = { 0.155f, 0.155f, 0.155f, 1.0f };
+    KHEngine::Vector3 targetPos_ = { 0.0f, 5.5f, -3.0f };
+    KHEngine::Vector3 playerPos_ = { 0.0f, 5.5f, -3.0f };
+    KHEngine::Vector3 playerRot_ = { 0.0f, 0.0f, 0.0f }; // すべて 0
+    KHEngine::Vector3 playerScale_ = { 0.5f, 0.5f, 0.5f };
+    KHEngine::Vector4 playerColor_ = { 0.155f, 0.155f, 0.155f, 1.0f };
     float envCoefficient_ = 0.6f;
 
     // カメラパラメータ（自機後方上空から前方地形・自機を見下ろす構図）
-    Vector3 cameraPos_ = { 0.0f, 6.3f, -9.5f };
-    Vector3 cameraRot_ = { 0.04f, 0.0f, 0.0f };
+    KHEngine::Vector3 cameraPos_ = { 0.0f, 6.3f, -9.5f };
+    KHEngine::Vector3 cameraRot_ = { 0.04f, 0.0f, 0.0f };
 
     // 起動時手前飛び込み登場演出パラメータ（カメラ・地形は前進し続け、機体が手前画面外から追い抜いて定位置へ入る）
     bool isIntro_ = true;
@@ -75,25 +75,25 @@ private:
     bool isDiving_ = false;
     float diveTimer_ = 0.0f;
     float diveDuration_ = 1.45f;
-    Vector3 diveStartPos_ = { 0.0f, 5.5f, -3.0f };
-    Vector3 diveStartRot_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 diveStartCamPos_ = { 0.0f, 6.3f, -9.5f };
-    Vector3 diveStartCamRot_ = { 0.04f, 0.0f, 0.0f };
+    KHEngine::Vector3 diveStartPos_ = { 0.0f, 5.5f, -3.0f };
+    KHEngine::Vector3 diveStartRot_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 diveStartCamPos_ = { 0.0f, 6.3f, -9.5f };
+    KHEngine::Vector3 diveStartCamRot_ = { 0.04f, 0.0f, 0.0f };
     float diveStartProgressZ_ = 0.0f;
 
 // GPUボクセルパーティクルシステム (3Dキューブインスタンシング)
-    std::unique_ptr<GPUParticleSystem> gpuParticleSystem_;
+    std::unique_ptr<KHEngine::GPUParticleSystem> gpuParticleSystem_;
     float dissolveProgress_ = 0.0f;
 
     // 前回のボクセル演出シミュレーション（GPUインスタンシングで高速描画）
     struct VoxelCubeParticle {
-        Vector3 position;
-        Vector3 velocity;
-        Vector3 rotation;
-        Vector3 rotSpeed;
-        Vector3 scale;
+        KHEngine::Vector3 position;
+        KHEngine::Vector3 velocity;
+        KHEngine::Vector3 rotation;
+        KHEngine::Vector3 rotSpeed;
+        KHEngine::Vector3 scale;
         float baseScale = 0.12f;
-        Vector4 color;
+        KHEngine::Vector4 color;
         float delay = 0.0f;
         float life = 0.0f;
         float maxLife = 1.0f;
@@ -104,14 +104,14 @@ private:
     std::vector<VoxelCubeParticle> voxelCubes_;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> voxelBufferResource_;
-    GPUParticleData* mappedVoxelBuffer_ = nullptr;
+    KHEngine::GPUParticleData* mappedVoxelBuffer_ = nullptr;
     uint32_t voxelSrvIndex_ = 0;
 
-    void SpawnShipVoxelCubes(const Vector3& shipPos);
-    void UpdateShipVoxelCubes(float dt, const Vector3& curPos);
+    void SpawnShipVoxelCubes(const KHEngine::Vector3& shipPos);
+    void UpdateShipVoxelCubes(float dt, const KHEngine::Vector3& curPos);
 
     // 案2（左旋回クライムブレイク）リアルタイム調整用パラメータ
-    Vector3 prop2Rot_ = { -0.60f, 0.0f, -1.15f }; // ピッチ(X), ヨー(Y), ロール(Z) [rad]
+    KHEngine::Vector3 prop2Rot_ = { -0.60f, 0.0f, -1.15f }; // ピッチ(X), ヨー(Y), ロール(Z) [rad]
     float prop2MoveX_ = -25.0f;                    // 左方向移動距離 (m)
     float prop2MoveY_ = 28.0f;                     // 上昇高度 (m)
     float prop2MoveZ_ = 18.0f;                     // 前進距離 (m)
@@ -149,11 +149,11 @@ private:
     // タイトルシーン用マップ（title.json から読み込んだ地形・建物ループオブジェクト群）
     // -------------------------------------------------------------
     struct TitleMapObjectNode {
-        std::unique_ptr<Object3d> object;
+        std::unique_ptr<KHEngine::Object3d> object;
         std::string name;
-        Vector3 baseTranslation;
-        Vector3 rotation;
-        Vector3 scale;
+        KHEngine::Vector3 baseTranslation;
+        KHEngine::Vector3 rotation;
+        KHEngine::Vector3 scale;
         float loopPeriod = 4000.0f; // ループ周期 (Graund/Terrainは2000m、建造物は4000m)
         int slotIndex = 0;          // スロット番号 (0, 1, 2)
     };

@@ -32,6 +32,8 @@
 #include "externals/nlohmann/json.hpp"
 #include "Game/System/TerrainCollisionDebugger.h"
 
+using namespace KHEngine;
+
 class GamePlayScene::StartCutscenePhaseState final : public GamePlayScene::PhaseState
 {
 public:

@@ -33,6 +33,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+
+using namespace KHEngine;
 void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed, const GamePlayWorldContext& ctx)
 {
 	if (ctx.player)

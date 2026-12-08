@@ -16,6 +16,9 @@
 #include <fstream>
 #include <algorithm>
 
+namespace KHEngine {
+
+
 void PostProcess::Initialize(DirectXCommon* dxcommon)
 {
 	this->dxCommon_ = dxcommon;
@@ -429,3 +432,5 @@ void PostProcess::LoadFromJson()
 		}
 	}
 }
+
+} // namespace KHEngine

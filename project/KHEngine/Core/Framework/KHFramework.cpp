@@ -15,6 +15,9 @@
 #include "KHEngine/Scene/SceneManager.h"
 #include <chrono>
 
+namespace KHEngine {
+
+
 void KHFramework::Run()
 {
 	
@@ -447,3 +450,5 @@ void KHFramework::EndFrameCommon()
 {
 	
 }
+
+} // namespace KHEngine

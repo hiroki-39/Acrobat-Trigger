@@ -1,6 +1,9 @@
 ﻿#pragma once
 #include <cmath>
 
+namespace KHEngine {
+
+
 class Vector3
 {
 public:
@@ -84,3 +87,5 @@ inline Vector3 operator*(float s, const Vector3& v)
 {
     return v * s;
 }
+
+} // namespace KHEngine

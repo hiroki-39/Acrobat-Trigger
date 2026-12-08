@@ -2,6 +2,9 @@
 #include <cassert>
 #include <random>
 
+namespace KHEngine {
+
+
 namespace {
     // 256バイトアライメント計算
     size_t Align256(size_t size) {
@@ -498,3 +501,5 @@ void GPUParticleSystem::DrawCustomCubes(const Matrix4x4& viewProjectionMatrix, u
     // 36頂点 (立方体) × particleCount インスタンス
     commandList->DrawInstanced(36, particleCount, 0, 0);
 }
+
+} // namespace KHEngine

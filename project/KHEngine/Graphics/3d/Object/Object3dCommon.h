@@ -2,6 +2,9 @@
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 #include "KHEngine/Graphics/3d/Camera/Camera.h"
 
+namespace KHEngine {
+
+
 class Object3dCommon
 {
 public://メンバ関数
@@ -50,3 +53,5 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> wireframePipelineState_; // ワイヤーフレーム用
 };
+
+} // namespace KHEngine

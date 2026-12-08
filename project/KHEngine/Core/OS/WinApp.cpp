@@ -3,6 +3,9 @@
 
 #pragma comment(lib, "winmm.lib")
 
+namespace KHEngine {
+
+
 
 //ウインドウプロシージャ
 LRESULT WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparm)
@@ -174,3 +177,5 @@ void WinApp::ToggleFullscreen()
 		}
 	}
 }
+
+} // namespace KHEngine

@@ -8,6 +8,8 @@
 #include <limits>
 #include <memory>
 
+using namespace KHEngine;
+
 void GameOverScene::Initialize()
 {
     auto services = Services();

@@ -6,6 +6,9 @@
 #include <cmath>
 #include <filesystem>
 
+namespace KHEngine {
+
+
 EnemyStudio* EnemyStudio::GetInstance() {
     static EnemyStudio instance;
     return &instance;
@@ -1006,3 +1009,5 @@ void EnemyStudio::DrawBossControlUI() {
     // 4. 車両ごとのパーツ調整
     previewBoss_->DrawPartsEditorImGui();
 }
+
+} // namespace KHEngine

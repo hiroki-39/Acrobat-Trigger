@@ -9,14 +9,14 @@
 /// </summary>
 class SpreadWeapon : public IAmmoWeapon {
 public:
-    void Initialize(Player* owner, Object3dCommon* object3dCommon) override;
-    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, Object3d* parentCamera) override;
-    void Attack(Input* input,
+    void Initialize(Player* owner, KHEngine::Object3dCommon* object3dCommon) override;
+    void Update(float gameSpeed, const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, KHEngine::Object3d* parentCamera) override;
+    void Attack(KHEngine::Input* input,
                 std::list<std::unique_ptr<PlayerBullet>>& bullets,
                 std::list<std::unique_ptr<PlayerMissile>>& missiles,
                 const std::list<std::unique_ptr<Enemy>>& enemies,
                 ArmoredTrainBoss* boss,
-                Object3d* parentCamera,
+                KHEngine::Object3d* parentCamera,
                 float gameSpeed) override;
     void Draw() override;
     void DrawUI() override;
@@ -32,7 +32,7 @@ public:
 
 private:
     Player* owner_ = nullptr;
-    Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
 
     int ammo_ = 10;
     int maxAmmo_ = 10;

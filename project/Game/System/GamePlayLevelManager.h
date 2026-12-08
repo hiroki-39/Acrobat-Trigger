@@ -3,18 +3,18 @@
 #include <list>
 #include <memory>
 
-struct LevelData;
-class Object3d;
+namespace KHEngine { struct LevelData; }
+namespace KHEngine { class Object3d; }
 class Rail;
 class RailCameraController;
-class Model;
+namespace KHEngine { class Model; }
 class Enemy;
 class Obstacle;
 class EnhanceRing;
 class MemoryItem;
 class ArmoredTrainBoss;
-class Skybox;
-class Camera;
+namespace KHEngine { class Skybox; }
+namespace KHEngine { class Camera; }
 class Player;
 class BossBattleController;
 
@@ -23,14 +23,14 @@ class BossBattleController;
 /// </summary>
 struct LevelLoadContext
 {
-	std::vector<std::unique_ptr<Object3d>>* modelInstances = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* modelInstances = nullptr;
 	std::vector<std::unique_ptr<Rail>>* mainRails = nullptr;
 	std::unique_ptr<Rail>* bossRail = nullptr;
 	std::unique_ptr<RailCameraController>* railCameraController = nullptr;
-	std::vector<std::unique_ptr<Model>>* railModels = nullptr;
-	std::unique_ptr<Model>* enemyRailModel = nullptr;
-	std::vector<std::unique_ptr<Object3d>>* railVisualizers = nullptr;
-	std::vector<std::unique_ptr<Object3d>>* enemyRailVisualizers = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Model>>* railModels = nullptr;
+	std::unique_ptr<KHEngine::Model>* enemyRailModel = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* railVisualizers = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* enemyRailVisualizers = nullptr;
 	std::list<std::unique_ptr<Enemy>>* enemies = nullptr;
 	std::list<std::unique_ptr<Obstacle>>* obstacles = nullptr;
 	std::list<std::unique_ptr<EnhanceRing>>* enhanceRings = nullptr;
@@ -40,9 +40,9 @@ struct LevelLoadContext
 	bool* hasEnemySpawned = nullptr;
 	int* totalEnemiesCount = nullptr;
 	int* killedEnemiesCount = nullptr;
-	Skybox* skybox = nullptr;
-	Camera* activeCamera = nullptr;
-	Object3d* cameraObject = nullptr;
+	KHEngine::Skybox* skybox = nullptr;
+	KHEngine::Camera* activeCamera = nullptr;
+	KHEngine::Object3d* cameraObject = nullptr;
 	Player* player = nullptr;
 	BossBattleController* bossBattle = nullptr;
 	bool isVirtualSpace = true;
@@ -80,8 +80,8 @@ public:
 	/// <summary>
 	/// サイバー仮想空間ビジュアルスタイルを地形モデル・障害物・スカイボックスへ適用する
 	/// </summary>
-	void ApplyVirtualSpaceStyle(const std::vector<std::unique_ptr<Object3d>>& modelInstances, const std::list<std::unique_ptr<Obstacle>>& obstacles, Skybox* skybox, bool isVirtualSpace);
+	void ApplyVirtualSpaceStyle(const std::vector<std::unique_ptr<KHEngine::Object3d>>& modelInstances, const std::list<std::unique_ptr<Obstacle>>& obstacles, KHEngine::Skybox* skybox, bool isVirtualSpace);
 
 private:
-	std::unique_ptr<LevelData> cachedLevelData_;
+	std::unique_ptr<KHEngine::LevelData> cachedLevelData_;
 };

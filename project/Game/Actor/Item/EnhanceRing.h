@@ -14,7 +14,7 @@ enum class RingType {
 
 class EnhanceRing {
 public:
-    void Initialize(Object3dCommon* object3dCommon, const Vector3& pos, const Vector3& scale, const Vector3& rotation, const std::string& fileName, RingType type, uint32_t skyboxTexIndex, const LevelCollider& colliderInfo);
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& pos, const KHEngine::Vector3& scale, const KHEngine::Vector3& rotation, const std::string& fileName, RingType type, uint32_t skyboxTexIndex, const KHEngine::LevelCollider& colliderInfo);
     
     void Update();
     void Draw();
@@ -27,17 +27,17 @@ public:
     bool CheckCollision(Player* player);
 
     RingType GetType() const { return type_; }
-    const Vector3& GetPosition() const { return position_; }
+    const KHEngine::Vector3& GetPosition() const { return position_; }
 
 private:
-    std::unique_ptr<Object3d> object_;      // ring_core（強化=赤 / 回復=緑）
-    std::unique_ptr<Object3d> ring1Object_; // ring_1（共通=白、回転パーツ）
-    std::unique_ptr<Object3d> colliderObject_;
-    Vector3 position_;
-    Vector3 rotation_;
-    Vector3 baseScale_;
+    std::unique_ptr<KHEngine::Object3d> object_;      // ring_core（強化=赤 / 回復=緑）
+    std::unique_ptr<KHEngine::Object3d> ring1Object_; // ring_1（共通=白、回転パーツ）
+    std::unique_ptr<KHEngine::Object3d> colliderObject_;
+    KHEngine::Vector3 position_;
+    KHEngine::Vector3 rotation_;
+    KHEngine::Vector3 baseScale_;
     RingType type_;
-    LevelCollider collider_;
+    KHEngine::LevelCollider collider_;
 
     float animTimer_ = 0.0f;
     float ring1RotZ_ = 0.0f;

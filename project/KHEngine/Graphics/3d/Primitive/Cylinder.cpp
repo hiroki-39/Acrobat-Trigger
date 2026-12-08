@@ -2,6 +2,9 @@
 #include <cmath>
 #include <numbers>
 
+namespace KHEngine {
+
+
 namespace KHPrimitive {
 
 std::vector<CylinderVertex> CreateCylinderVertices(uint32_t division, float topRadius, float bottomRadius, float height) {
@@ -44,3 +47,5 @@ std::vector<CylinderVertex> CreateCylinderVertices(uint32_t division, float topR
 }
 
 } // namespace KHPrimitive
+
+} // namespace KHEngine

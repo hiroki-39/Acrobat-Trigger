@@ -7,6 +7,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 namespace {
 constexpr int kSpreadMaxAmmo = 10;
 constexpr float kSpreadAttackInterval = 10.0f; // 小気味よい連射テンポ（秒間6射）

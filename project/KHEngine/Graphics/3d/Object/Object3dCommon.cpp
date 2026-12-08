@@ -2,6 +2,9 @@
 #include <Windows.h> // OutputDebugStringA
 #include <cstdio>
 
+namespace KHEngine {
+
+
 void Object3dCommon::Initialize(DirectXCommon* dxCommon)
 {
 	dxCommon_ = dxCommon;
@@ -280,3 +283,5 @@ void Object3dCommon::CreateGraphicsPipeline()
 	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&wireframeDesc, IID_PPV_ARGS(&wireframePipelineState_));
 	assert(SUCCEEDED(hr));
 }
+
+} // namespace KHEngine

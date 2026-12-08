@@ -9,6 +9,9 @@
 #include <fstream>
 #include <DirectXTex.h> 
 
+namespace KHEngine {
+
+
 TextureManager* TextureManager::GetInstance()
 {
 	static TextureManager instance;
@@ -356,3 +359,5 @@ uint32_t TextureManager::GetSrvIndex(const std::string& filePath)
 
 	return defaultTextureIndex_;
 }
+
+} // namespace KHEngine

@@ -8,6 +8,9 @@
 #include "KHEngine/UI/UITextManager.h"
 #include "KHEngine/Core/Services/EngineServices.h"
 
+namespace KHEngine {
+
+
 EditorSystem* EditorSystem::GetInstance() {
     static EditorSystem instance;
     return &instance;
@@ -407,3 +410,5 @@ void EditorSystem::DrawPerformance() {
 #endif
 }
 
+
+} // namespace KHEngine

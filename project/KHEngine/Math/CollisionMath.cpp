@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <cmath>
 
+namespace KHEngine {
+
+
 namespace CollisionMath {
 
     // 球 vs 球 の交差判定（中心間距離の2乗と半径和の2乗を比較し、平方根計算を省略）
@@ -489,3 +492,5 @@ bool Frustum::ContainsSphere(const Vector3& center, float radius) const
     }
     return true;
 }
+
+} // namespace KHEngine

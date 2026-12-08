@@ -2,6 +2,9 @@
 #include <numbers>
 #include <cmath> 
 
+namespace KHEngine {
+
+
 static constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
 static constexpr float kRadToDeg = 180.0f / 3.14159265358979323846f;
 
@@ -788,3 +791,5 @@ bool Object3d::GetBoundingSphere(Vector3& outCenter, float& outRadius) const
 	outRadius = localRadius * maxScale;
 	return true;
 }
+
+} // namespace KHEngine

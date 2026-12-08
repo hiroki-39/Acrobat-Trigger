@@ -11,7 +11,7 @@ class TerrainCollisionDebugger {
 public:
     static TerrainCollisionDebugger* GetInstance();
 
-    void Initialize(DirectXCommon* dxCommon, Object3dCommon* object3dCommon);
+    void Initialize(KHEngine::DirectXCommon* dxCommon, KHEngine::Object3dCommon* object3dCommon);
     
     // 毎フレームの判定前に呼び出し
     void BeginFrame();
@@ -19,16 +19,16 @@ public:
     // 地形オブジェクトごとの判定結果を記録
     void RecordCollisionCheck(
         int modelTotalTriangles,
-        const std::vector<Triangle>& testedTriangles,
-        const std::vector<Triangle>& hitTriangles,
-        const CollisionResult* result
+        const std::vector<KHEngine::Triangle>& testedTriangles,
+        const std::vector<KHEngine::Triangle>& hitTriangles,
+        const KHEngine::CollisionResult* result
     );
 
     // 毎フレームの判定終了後に呼び出し
     void EndFrame();
 
     // 3Dデバッグ描画（黄色/赤色の三角形、接触点マーカー、押し戻し法線ベクトル）
-    void Draw(Camera* camera);
+    void Draw(KHEngine::Camera* camera);
 
     // ImGuiリアルタイムモニター表示
     void DrawImGui();
@@ -43,7 +43,7 @@ public:
     void SetShowImGuiMonitor(bool show) { showImGuiMonitor_ = show; }
     void ToggleImGuiMonitor() { showImGuiMonitor_ = !showImGuiMonitor_; }
 
-    const CollisionResult& GetLastHitResult() const { return lastHitResult_; }
+    const KHEngine::CollisionResult& GetLastHitResult() const { return lastHitResult_; }
 
 private:
     TerrainCollisionDebugger() = default;
@@ -51,34 +51,34 @@ private:
     TerrainCollisionDebugger(const TerrainCollisionDebugger&) = delete;
     TerrainCollisionDebugger& operator=(const TerrainCollisionDebugger&) = delete;
 
-    DirectXCommon* dxCommon_ = nullptr;
-    Object3dCommon* object3dCommon_ = nullptr;
+    KHEngine::DirectXCommon* dxCommon_ = nullptr;
+    KHEngine::Object3dCommon* object3dCommon_ = nullptr;
 
     // 頂点構造体
     struct VertexData {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector3 normal;
+        KHEngine::Vector4 position;
+        KHEngine::Vector2 texcoord;
+        KHEngine::Vector3 normal;
     };
 
     // TransformationMatrix定数バッファ
     struct TransformationMatrix {
-        Matrix4x4 WVP;
-        Matrix4x4 World;
-        Matrix4x4 WorldInverseTranspose;
+        KHEngine::Matrix4x4 WVP;
+        KHEngine::Matrix4x4 World;
+        KHEngine::Matrix4x4 WorldInverseTranspose;
     };
 
     // Material定数バッファ
     struct MaterialData {
-        Vector4 color;
+        KHEngine::Vector4 color;
         int32_t enableLighting;
         float padding0[3];
-        Matrix4x4 uvTransform;
+        KHEngine::Matrix4x4 uvTransform;
         int32_t selectLightings;
         float shininess;
         float environmentCoefficient;
         float fresnelF0;
-        Vector3 specularColor;
+        KHEngine::Vector3 specularColor;
     };
 
     static const size_t kMaxDebugTriangles = 3000;
@@ -95,18 +95,18 @@ private:
     MaterialData* mappedMaterial_ = nullptr;
 
     // 接触点マーカーおよび法線ベクトル用3Dオブジェクト
-    std::unique_ptr<Object3d> hitMarkerSphere_;
-    std::unique_ptr<Object3d> normalVectorCylinder_;
+    std::unique_ptr<KHEngine::Object3d> hitMarkerSphere_;
+    std::unique_ptr<KHEngine::Object3d> normalVectorCylinder_;
 
     // フレーム毎の集計データ
     int totalStageTriangles_ = 0;
     int totalTestedTriangles_ = 0;
     int totalHitTriangles_ = 0;
     bool isHitThisFrame_ = false;
-    CollisionResult lastHitResult_{};
+    KHEngine::CollisionResult lastHitResult_{};
 
-    std::vector<Triangle> testedTriangles_;
-    std::vector<Triangle> hitTriangles_;
+    std::vector<KHEngine::Triangle> testedTriangles_;
+    std::vector<KHEngine::Triangle> hitTriangles_;
 
     // 表示トグルフラグ
     bool isDebugEnabled_ = true;             // デバッグ可視化全体ON/OFF

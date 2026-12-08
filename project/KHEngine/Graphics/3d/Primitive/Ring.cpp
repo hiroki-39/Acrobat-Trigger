@@ -2,6 +2,9 @@
 #include <cmath>
 #include <numbers>
 
+namespace KHEngine {
+
+
 namespace KHPrimitive {
 
 std::vector<RingVertex> CreateRingVertices(uint32_t division, float innerRadius, float outerRadius) {
@@ -47,3 +50,5 @@ std::vector<RingVertex> CreateRingVertices(uint32_t division, float innerRadius,
 }
 
 } // namespace KHPrimitive
+
+} // namespace KHEngine

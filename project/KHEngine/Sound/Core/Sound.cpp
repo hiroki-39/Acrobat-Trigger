@@ -1,6 +1,9 @@
 #include "Sound.h"
 #include <cstring>
 
+namespace KHEngine {
+
+
 void Sound::SoundPlayWave(IXAudio2* xAudio2, const SoundManager::SoundData& soundData)
 {
 	HRESULT result;
@@ -38,3 +41,5 @@ void Sound::Stop()
 	sourceVoice_ = nullptr;
 	loaded_ = false;
 }
+
+} // namespace KHEngine

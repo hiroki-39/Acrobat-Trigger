@@ -16,6 +16,9 @@
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 #include "KHEngine/Math/Vector4.h"
 
+namespace KHEngine {
+
+
 class SrvManager;
 
 class DirectXCommon
@@ -292,3 +295,5 @@ private://メンバ変数
 	// アップロード用コマンドリスト
 	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> uploadCommandList_;
 };
+
+} // namespace KHEngine

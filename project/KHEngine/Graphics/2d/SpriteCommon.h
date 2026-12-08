@@ -1,6 +1,9 @@
 ﻿#pragma once
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 
+namespace KHEngine {
+
+
 // スプライト共有部
 class SpriteCommon
 {
@@ -43,3 +46,5 @@ private://メンバ変数
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 };
 
+
+} // namespace KHEngine

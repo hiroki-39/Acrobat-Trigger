@@ -10,6 +10,8 @@
 #include <filesystem>
 #include <fstream>
 
+using namespace KHEngine;
+
 namespace {
 float Rand01() {
 	return static_cast<float>(std::rand() % 1000) * 0.001f;

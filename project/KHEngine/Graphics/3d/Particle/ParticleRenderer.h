@@ -7,6 +7,9 @@
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 #include "Particle.h"
 
+namespace KHEngine {
+
+
 class ParticleRenderer
 {
 public:
@@ -81,3 +84,5 @@ private:
 
 	uint32_t maxInstances_ = 0;
 };
+
+} // namespace KHEngine

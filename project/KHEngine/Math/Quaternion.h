@@ -4,6 +4,9 @@
 #include <cmath>
 #include <algorithm>
 
+namespace KHEngine {
+
+
 /// <summary>
 /// クォータニオン（四元数）クラス
 /// 左手座標系・行ベクトル規約（Matrix4x4::RotateX/Y/Z と完全互換）
@@ -219,3 +222,5 @@ public:
 		return m;
 	}
 };
+
+} // namespace KHEngine

@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <cassert>
 
+namespace KHEngine {
+
+
 const uint32_t SrvManager::kMaxSRVCount = 512;
 
 // シングルトン取得（Meyers singleton）
@@ -187,3 +190,5 @@ void SrvManager::SetComputeRootDescriptorTable(UINT rootParameterIndex, uint32_t
 {
 	directXCommon_->GetCommandList()->SetComputeRootDescriptorTable(rootParameterIndex, GetSRVGPUDescriptorHandle(srvIndex));
 }
+
+} // namespace KHEngine

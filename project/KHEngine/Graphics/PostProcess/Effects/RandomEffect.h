@@ -2,6 +2,9 @@
 #include "KHEngine/Graphics/PostProcess/IPostProcess.h"
 #include "externals/imgui/imgui.h"
 
+namespace KHEngine {
+
+
 class RandomEffect : public IPostProcess {
 public:
     RandomEffect(PostProcessData* data) : IPostProcess("Random(Glitch)"), data_(data) {}
@@ -35,3 +38,5 @@ public:
 private:
     PostProcessData* data_;
 };
+
+} // namespace KHEngine

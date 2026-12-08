@@ -1,5 +1,8 @@
 #include "SpriteCommon.h"
 
+namespace KHEngine {
+
+
 
 void SpriteCommon::Initialize(DirectXCommon* dxcommon)
 {
@@ -283,3 +286,5 @@ void SpriteCommon::CreateGraphicsPipeline()
 	//生成失敗チェック
 	assert(SUCCEEDED(hr));
 }
+
+} // namespace KHEngine

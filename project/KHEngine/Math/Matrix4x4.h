@@ -2,6 +2,9 @@
 #include "Vector3.h"
 #include <cmath>
 
+namespace KHEngine {
+
+
 class Matrix4x4
 {
 public:
@@ -196,3 +199,5 @@ inline Matrix4x4 operator*(float s, const Matrix4x4& m)
 {
 	return m * s;
 }
+
+} // namespace KHEngine

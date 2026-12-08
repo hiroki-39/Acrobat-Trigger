@@ -14,6 +14,9 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 
+namespace KHEngine {
+
+
 
 // シングルトンインスタンスの取得
 SoundManager* SoundManager::GetInstance()
@@ -615,3 +618,5 @@ void SoundManager::DrawImGuiAudioControls()
 		SetSEVolume(seVol);
 	}
 }
+
+} // namespace KHEngine

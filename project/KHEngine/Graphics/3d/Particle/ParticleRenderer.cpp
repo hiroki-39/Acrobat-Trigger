@@ -6,6 +6,9 @@
 #include <cstring>
 #include <utility>
 
+namespace KHEngine {
+
+
 using Microsoft::WRL::ComPtr;
 
 static D3D12_BLEND_DESC MakeBlendDescForMode(BlendMode mode)
@@ -367,3 +370,5 @@ void ParticleRenderer::Draw(uint32_t numInstances, uint32_t textureSrvIndex, Ble
 	// 描画コール (四角形なので 6 頂点 × インスタンス数)
 	commandList->DrawInstanced(vertexCount_, numInstances, 0, 0);
 }
+
+} // namespace KHEngine

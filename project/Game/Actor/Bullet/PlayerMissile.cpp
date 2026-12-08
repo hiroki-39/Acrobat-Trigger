@@ -4,6 +4,8 @@
 #include "KHEngine/Graphics/3d/Model/ModelManager.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 void PlayerMissile::Initialize(Object3dCommon* object3dCommon, const Vector3& position, const Vector3& rotation, const Vector3& velocity, Object3d* parent, Enemy* targetEnemy, ArmoredTrainBoss* targetBoss, int targetCarriageIndex) {
     spawnPosition_ = position;
     position_ = position;

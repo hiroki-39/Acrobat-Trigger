@@ -7,6 +7,9 @@
 #include <d3d12.h>
 #include <cstdint>
 
+namespace KHEngine {
+
+
 class SpriteCommon;
 
 
@@ -190,3 +193,5 @@ private://メンバ変数
 	WinApp* winApp_ = nullptr;
 };
 
+
+} // namespace KHEngine

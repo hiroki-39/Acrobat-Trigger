@@ -10,7 +10,7 @@ public:
     /// <summary>
     /// 初期化
     /// </summary>
-    void Initialize(Object3dCommon* object3dCommon, const Vector3& position, const Vector3& velocity, Object3d* parent, Enemy* targetEnemy = nullptr);
+    void Initialize(KHEngine::Object3dCommon* object3dCommon, const KHEngine::Vector3& position, const KHEngine::Vector3& velocity, KHEngine::Object3d* parent, Enemy* targetEnemy = nullptr);
 
     /// <summary>
     /// 更新
@@ -32,9 +32,9 @@ public:
     // デッドフラグ
     bool IsDead() const override { return isDead_; }
 
-    const Vector3& GetPosition() const override { return logicalPosition_; }
-    const Vector3& GetPreviousPosition() const override { return previousPosition_; }
-    const Vector3& GetVelocity() const { return velocity_; }
+    const KHEngine::Vector3& GetPosition() const override { return logicalPosition_; }
+    const KHEngine::Vector3& GetPreviousPosition() const override { return previousPosition_; }
+    const KHEngine::Vector3& GetVelocity() const { return velocity_; }
 
     void OnCollision() override {
         if (isPenetrating_) {
@@ -60,14 +60,14 @@ public:
         penetrationCount_ = maxPenetrations;
     }
 
-    void SetBulletScale(const Vector3& scale) {
+    void SetBulletScale(const KHEngine::Vector3& scale) {
         targetScale_ = scale;
         targetTrailScale_ = { scale.x * 0.8f, scale.y * 0.8f, scale.z * 1.3f };
         if (colliderObject_) colliderObject_->SetScale({ scale.x * 2.8f, scale.y * 2.8f, scale.z * 0.8f });
         UpdateVisualTransform();
     }
 
-    void SetBulletColor(const Vector4& color) {
+    void SetBulletColor(const KHEngine::Vector4& color) {
         if (object_) object_->SetColor(color);
         if (trailObject_) trailObject_->SetColor({ color.x, color.y, color.z, color.w * 0.5f });
     }
@@ -79,15 +79,15 @@ private:
     /// </summary>
     void UpdateVisualTransform();
 
-    std::unique_ptr<Object3d> object_ = nullptr; // 高エネルギーレーザービーム本体
-    std::unique_ptr<Object3d> trailObject_ = nullptr; // 光の尾（ビームトレイル）
-    std::unique_ptr<Object3d> colliderObject_ = nullptr;
-    Vector3 logicalPosition_ = { 0.0f, 0.0f, 0.0f }; // 当たり判定・弾道計算用の基準位置（弾先端）
-    Vector3 velocity_ = { 0.0f, 0.0f, 1.5f }; // 速度ベクトル
-    Vector3 rotation_ = { 0.0f, 0.0f, 0.0f }; // 進行方向への向き
-    Vector3 previousPosition_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 targetScale_ = { 2.0f, 2.0f, 10.0f };      // メインビームの目標スケール
-    Vector3 targetTrailScale_ = { 1.4f, 1.4f, 14.0f }; // トレイルの目標スケール
+    std::unique_ptr<KHEngine::Object3d> object_ = nullptr; // 高エネルギーレーザービーム本体
+    std::unique_ptr<KHEngine::Object3d> trailObject_ = nullptr; // 光の尾（ビームトレイル）
+    std::unique_ptr<KHEngine::Object3d> colliderObject_ = nullptr;
+    KHEngine::Vector3 logicalPosition_ = { 0.0f, 0.0f, 0.0f }; // 当たり判定・弾道計算用の基準位置（弾先端）
+    KHEngine::Vector3 velocity_ = { 0.0f, 0.0f, 1.5f }; // 速度ベクトル
+    KHEngine::Vector3 rotation_ = { 0.0f, 0.0f, 0.0f }; // 進行方向への向き
+    KHEngine::Vector3 previousPosition_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 targetScale_ = { 2.0f, 2.0f, 10.0f };      // メインビームの目標スケール
+    KHEngine::Vector3 targetTrailScale_ = { 1.4f, 1.4f, 14.0f }; // トレイルの目標スケール
     bool isDead_ = false;
     float deathTimer_ = 180.0f; // 寿命（フレーム）
     float traveledDistance_ = 0.0f; // 累積飛行距離

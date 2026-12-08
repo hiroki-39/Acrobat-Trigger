@@ -6,6 +6,9 @@
 #include <filesystem>
 #include <algorithm>
 
+namespace KHEngine {
+
+
 using json = nlohmann::json;
 
 void ParticleEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
@@ -383,3 +386,5 @@ void ParticleEffect::LoadFromJson(const std::string& filename) {
         nodes_.push_back(std::move(node));
     }
 }
+
+} // namespace KHEngine

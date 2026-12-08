@@ -11,6 +11,9 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 #endif // USE_IMGUI
 
+namespace KHEngine {
+
+
 
 class WinApp
 {
@@ -68,3 +71,5 @@ private:
 	WINDOWPLACEMENT windowPlacement_ = { sizeof(windowPlacement_) };
 };
 
+
+} // namespace KHEngine

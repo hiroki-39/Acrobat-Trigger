@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <cstdlib>
 
+using namespace KHEngine;
+
 namespace {
     constexpr const char* kBombFrameModel = "resources/3dModels/bom/bom_1/bom_1.obj";
     constexpr const char* kBombCoreModel  = "resources/3dModels/bom/bom_core/bom_core.obj";

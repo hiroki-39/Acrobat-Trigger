@@ -27,6 +27,8 @@
 #include <filesystem>
 #include <fstream>
 
+using namespace KHEngine;
+
 void GamePlayEditor::Draw(GamePlayScene& scene)
 {
 	auto services = EngineServices::GetInstance();

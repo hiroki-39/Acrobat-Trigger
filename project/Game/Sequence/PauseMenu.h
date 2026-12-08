@@ -1,6 +1,6 @@
 #pragma once
 
-class SceneManager;
+namespace KHEngine { class SceneManager; }
 
 /// <summary>
 /// ゲーム中のポーズメニューの入力・状態管理・UI描画を担当するクラス
@@ -23,7 +23,7 @@ public:
 	/// <summary>
 	/// ポーズメニューの入力更新
 	/// </summary>
-	void Update(SceneManager* sceneManager);
+	void Update(KHEngine::SceneManager* sceneManager);
 
 	/// <summary>
 	/// ポーズメニューUIの描画

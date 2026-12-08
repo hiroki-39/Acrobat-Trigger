@@ -8,6 +8,9 @@
 #include <memory>
 #include <string>
 
+namespace KHEngine {
+
+
 /**
  * @brief 複数のパーティクル（Plane, Ring, Cylinder）を組み合わせて
  * 1つの複雑なエフェクトを作るためのクラス
@@ -95,3 +98,5 @@ private:
     uint32_t maxInstances_ = 1000;
     const Matrix4x4* parentMatrix_ = nullptr;
 };
+
+} // namespace KHEngine

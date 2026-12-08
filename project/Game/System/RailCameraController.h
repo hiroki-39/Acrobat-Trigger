@@ -16,14 +16,14 @@ public:
     /// <param name="rails">追従する複数のレール</param>
     /// <param name="camera">描画用カメラ</param>
     /// <param name="parentObject">プレイヤー等の親となるオブジェクト</param>
-    void Initialize(const std::vector<Rail*>& rails, Camera* camera, Object3d* parentObject);
+    void Initialize(const std::vector<Rail*>& rails, KHEngine::Camera* camera, KHEngine::Object3d* parentObject);
 
     /// <summary>
     /// 更新処理
     /// </summary>
     /// <param name="gameSpeed">ゲームスピードの倍率</param>
     /// <param name="playerLocalPos">プレイヤーのローカルオフセット（パンやパララックス用）</param>
-    void Update(float gameSpeed = 1.0f, const Vector3& playerLocalPos = {0.0f, 0.0f, 0.0f});
+    void Update(float gameSpeed = 1.0f, const KHEngine::Vector3& playerLocalPos = {0.0f, 0.0f, 0.0f});
 
     /// <summary>
     /// レールの先頭にリセットする
@@ -66,8 +66,8 @@ public:
     /// <summary>
     /// カメラのローカルオフセット設定
     /// </summary>
-    void SetCameraOffset(const Vector3& offset) { cameraOffset_ = offset; }
-    const Vector3& GetCameraOffset() const { return cameraOffset_; }
+    void SetCameraOffset(const KHEngine::Vector3& offset) { cameraOffset_ = offset; }
+    const KHEngine::Vector3& GetCameraOffset() const { return cameraOffset_; }
 
     /// <summary>
     /// カメラの自機追従率設定 (スターフォックス仕様では微小または0)
@@ -81,15 +81,15 @@ public:
     /// <param name="localPos">レールアンカーローカルでのカメラ位置</param>
     /// <param name="localLookAtTarget">レールアンカーローカルでの注視点（例: 自機のローカル位置）</param>
     /// <param name="blendWeight">0.0f(通常カメラ) 〜 1.0f(シネマティックカメラ)</param>
-    void SetCinematicCamera(bool active, const Vector3& localPos, const Vector3& localLookAtTarget, float blendWeight = 1.0f) {
+    void SetCinematicCamera(bool active, const KHEngine::Vector3& localPos, const KHEngine::Vector3& localLookAtTarget, float blendWeight = 1.0f) {
         isCinematicActive_ = active;
         cinematicLocalPos_ = localPos;
         cinematicLookAt_ = localLookAtTarget;
         cinematicBlend_ = blendWeight;
     }
     bool IsCinematicActive() const { return isCinematicActive_; }
-    const Vector3& GetCinematicLocalPos() const { return cinematicLocalPos_; }
-    const Vector3& GetCinematicLookAt() const { return cinematicLookAt_; }
+    const KHEngine::Vector3& GetCinematicLocalPos() const { return cinematicLocalPos_; }
+    const KHEngine::Vector3& GetCinematicLookAt() const { return cinematicLookAt_; }
 
     /// <summary>
     /// ImGuiデバッグUI
@@ -98,25 +98,25 @@ public:
     void DrawImGuiContent();
 
 private:
-    void ApplyTransform(const Vector3& playerLocalPos);
+    void ApplyTransform(const KHEngine::Vector3& playerLocalPos);
 
 private:
     std::vector<Rail*> rails_;
     int currentRailIndex_ = 0;
-    Camera* camera_ = nullptr;
-    Object3d* parentObject_ = nullptr;
+    KHEngine::Camera* camera_ = nullptr;
+    KHEngine::Object3d* parentObject_ = nullptr;
 
     float progress_ = 0.0f;
     float baseSpeed_ = 50.0f;          // レール進行速度（秒速50m）
     float speedMultiplier_ = 1.0f;     // ブースト等による速度倍率
-    Vector3 cameraOffset_ = { 0.0f, 2.5f, -8.0f }; // カメラオフセット
-    Vector3 currentCameraLocalPos_ = { 0.0f, 2.5f, -8.0f }; // スムーズ補間用カメラローカル位置
+    KHEngine::Vector3 cameraOffset_ = { 0.0f, 2.5f, -8.0f }; // カメラオフセット
+    KHEngine::Vector3 currentCameraLocalPos_ = { 0.0f, 2.5f, -8.0f }; // スムーズ補間用カメラローカル位置
     float cameraFollowRateX_ = 0.70f;  // 自機の移動に伴うカメラ横追従（自機を画面内に収めつつ大きくスライド）
     float cameraFollowRateY_ = 0.68f;  // 自機の移動に伴うカメラ縦追従（上限引き上げ時の見切れを防止）
 
     // シネマティック演出用
     bool isCinematicActive_ = false;
-    Vector3 cinematicLocalPos_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 cinematicLookAt_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 cinematicLocalPos_ = { 0.0f, 0.0f, 0.0f };
+    KHEngine::Vector3 cinematicLookAt_ = { 0.0f, 0.0f, 0.0f };
     float cinematicBlend_ = 0.0f;
 };
