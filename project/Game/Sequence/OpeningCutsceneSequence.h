@@ -7,10 +7,10 @@
 #include <memory>
 
 class Player;
-class Camera;
+namespace KHEngine { class Camera; }
 class RailCameraController;
-class Object3dCommon;
-class ParticleEffect;
+namespace KHEngine { class Object3dCommon; }
+namespace KHEngine { class ParticleEffect; }
 class Obstacle;
 class BossFinisherSequence;
 
@@ -20,12 +20,12 @@ class BossFinisherSequence;
 struct OpeningCutsceneContext
 {
 	Player* player = nullptr;
-	Camera* activeCamera = nullptr;
+	KHEngine::Camera* activeCamera = nullptr;
 	RailCameraController* railCameraController = nullptr;
-	std::vector<std::unique_ptr<Object3d>>* modelInstances = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* modelInstances = nullptr;
 	std::list<std::unique_ptr<Obstacle>>* obstacles = nullptr;
-	ParticleEffect* thrusterEffect = nullptr;
-	ParticleEffect* windEffect = nullptr;
+	KHEngine::ParticleEffect* thrusterEffect = nullptr;
+	KHEngine::ParticleEffect* windEffect = nullptr;
 	BossFinisherSequence* bossFinisherSequence = nullptr;
 	float* terrainMaterializeProgress = nullptr;
 	float* cameraShakeTimer = nullptr;
@@ -52,7 +52,7 @@ public:
 	/// <summary>
 	/// 自機復元ポリゴン破片の3D描画
 	/// </summary>
-	void Draw3D(Camera* activeCamera, Object3dCommon* object3dCommon);
+	void Draw3D(KHEngine::Camera* activeCamera, KHEngine::Object3dCommon* object3dCommon);
 
 	/// <summary>
 	/// カットシーン用UI（シネマティック黒帯・システム起動テキスト等）の描画
@@ -74,21 +74,40 @@ public:
 	/// </summary>
 	void ForceComplete(float& terrainMaterializeProgress);
 
+	/// <summary>
+	/// タイマーを取得する。
+	/// </summary>
+	/// <returns>取得したタイマー。</returns>
 	float GetTimer() const { return cutsceneTimer_; }
+
+	/// <summary>
+	/// 継続時間を取得する。
+	/// </summary>
+	/// <returns>取得した継続時間。</returns>
 	float GetDuration() const { return kCutsceneDuration; }
+
+	/// <summary>
+	/// プレイヤーReconstruct透明度を取得する。
+	/// </summary>
+	/// <returns>取得したプレイヤーReconstruct透明度。</returns>
 	float GetPlayerReconstructAlpha() const { return playerReconstructAlpha_; }
+
+	/// <summary>
+	/// スラスターReadyかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsThrusterReady() const { return cutsceneTimer_ >= 3.05f; }
 
 private:
 	struct ReconstructShard
 	{
-		std::unique_ptr<Object3d> object = nullptr;
-		Vector3 startPos = { 0.0f, 0.0f, 0.0f };
-		Vector3 targetPos = { 0.0f, 0.0f, 0.0f };
-		Vector3 rotation = { 0.0f, 0.0f, 0.0f };
-		Vector3 rotSpeed = { 0.0f, 0.0f, 0.0f };
-		Vector3 scale = { 0.20f, 0.20f, 0.20f };
-		Vector4 color = { 0.3f, 1.0f, 0.9f, 1.0f };
+		std::unique_ptr<KHEngine::Object3d> object = nullptr;
+		KHEngine::Vector3 startPos = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 targetPos = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 rotation = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 rotSpeed = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 scale = { 0.20f, 0.20f, 0.20f };
+		KHEngine::Vector4 color = { 0.3f, 1.0f, 0.9f, 1.0f };
 	};
 
 	std::vector<ReconstructShard> reconstructShards_;

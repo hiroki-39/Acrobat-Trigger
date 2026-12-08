@@ -32,6 +32,8 @@
 #include "externals/nlohmann/json.hpp"
 #include "Game/System/TerrainCollisionDebugger.h"
 
+using namespace KHEngine;
+
 class GamePlayScene::StartCutscenePhaseState final : public GamePlayScene::PhaseState
 {
 public:
@@ -41,7 +43,7 @@ public:
 		unscaledGameSpeed = scene.baseGameSpeed_;
 		if (scene.railCameraController_) { scene.railCameraController_->SetSpeedMultiplier(1.0f); }
 	}
-	GamePhase GetPhase() const override { return GamePhase::START_CUTSCENE; }
+	GamePhase GetPhase() const override { return GamePhase::kStartCutscene; }
 };
 
 class GamePlayScene::PlayingPhaseState final : public GamePlayScene::PhaseState
@@ -60,7 +62,7 @@ public:
 			scene.stageElapsedTime_ += dt;
 		}
 	}
-	GamePhase GetPhase() const override { return GamePhase::PLAYING; }
+	GamePhase GetPhase() const override { return GamePhase::kPlaying; }
 };
 
 class GamePlayScene::GameOverPhaseState final : public GamePlayScene::PhaseState
@@ -72,7 +74,7 @@ public:
 		unscaledGameSpeed = 0.0f;
 		if (scene.railCameraController_) { scene.railCameraController_->SetSpeedMultiplier(0.0f); }
 	}
-	GamePhase GetPhase() const override { return GamePhase::GAMEOVER; }
+	GamePhase GetPhase() const override { return GamePhase::kGameOver; }
 };
 
 class GamePlayScene::ClearPhaseState final : public GamePlayScene::PhaseState
@@ -84,7 +86,7 @@ public:
 		unscaledGameSpeed = 0.0f;
 		if (scene.railCameraController_) { scene.railCameraController_->SetSpeedMultiplier(0.0f); }
 	}
-	GamePhase GetPhase() const override { return GamePhase::CLEAR; }
+	GamePhase GetPhase() const override { return GamePhase::kClear; }
 };
 
 GamePlayScene::GamePlayScene()
@@ -103,15 +105,16 @@ void GamePlayScene::SetGamePhase(GamePhase phase)
 {
 	switch (phase)
 	{
-	case GamePhase::START_CUTSCENE: ChangePhaseState(std::make_unique<StartCutscenePhaseState>()); break;
-	case GamePhase::PLAYING:        ChangePhaseState(std::make_unique<PlayingPhaseState>()); break;
-	case GamePhase::GAMEOVER:       ChangePhaseState(std::make_unique<GameOverPhaseState>()); break;
-	case GamePhase::CLEAR:          ChangePhaseState(std::make_unique<ClearPhaseState>()); break;
+	case GamePhase::kStartCutscene: ChangePhaseState(std::make_unique<StartCutscenePhaseState>()); break;
+	case GamePhase::kPlaying:        ChangePhaseState(std::make_unique<PlayingPhaseState>()); break;
+	case GamePhase::kGameOver:       ChangePhaseState(std::make_unique<GameOverPhaseState>()); break;
+	case GamePhase::kClear:          ChangePhaseState(std::make_unique<ClearPhaseState>()); break;
 	}
 }
 
 void GamePlayScene::Initialize()
 {
+	// ロード時間計測開始およびエンジン各サブシステムの取得
 	auto initStartTime = std::chrono::high_resolution_clock::now();
 	auto services = EngineServices::GetInstance();
 	auto object3dCommon = services->GetObject3dCommon();
@@ -119,12 +122,15 @@ void GamePlayScene::Initialize()
 	auto srvManager = services->GetSrvManager();
 	auto spriteCommon = services->GetSpriteCommon();
 
+	// デモ制御と当たり判定マネージャを初期化
 	demoController_.ResetAll();
 	collisionManager_ = std::make_unique<CollisionManager>();
 
+	// カメラ群およびスカイボックスを初期化
 	float skyboxMs = 0.0f;
-	world_.InitializeCamerasAndSkybox(camera, debugCamera_, activeCamera_, skybox_, skyboxMs);
+	world_.InitializeCamerasAndSkybox(camera_, debugCamera_, activeCamera_, skybox_, skyboxMs);
 
+	// ステージ共通アセットを先行読み込みし、UI用テクスチャインデックスを取得
 	levelManager_.PreloadResources();
 	auto texManager = TextureManager::GetInstance();
 	uint32_t whiteTex = texManager->GetTextureIndexByFilePath("sprites/white.png");
@@ -133,17 +139,21 @@ void GamePlayScene::Initialize()
 	ringIconOutlineTex_ = texManager->GetTextureIndexByFilePath("sprites/UI/ringGet_icon_outline.png");
 	ringIconTex_ = texManager->GetTextureIndexByFilePath("sprites/UI/ringGet_icon.png");
 
+	// HUDおよびボス戦進行コントローラを初期化
 	hud_.Initialize(spriteCommon, whiteTexIndex_, ringIconTex_, ringIconOutlineTex_);
 	bossBattle_.Initialize(object3dCommon, spriteCommon, whiteTexIndex_);
 
+	// レベルJSONから地形・レール・敵・障害物を構築
 	auto tLevel0 = std::chrono::high_resolution_clock::now();
 	ReloadLevel();
 	auto tLevel1 = std::chrono::high_resolution_clock::now();
 	float levelMs = std::chrono::duration<float, std::milli>(tLevel1 - tLevel0).count();
 
-	world_.InitializeActors(cameraObject_, player_, railCameraController_, armoredTrainBoss_, isBossSpawned_, activeCamera_, skybox_.get(), mainRails_, modelInstances);
+	// プレイヤー・レールカメラ・ボスおよびVFXマネージャを初期化
+	world_.InitializeActors(cameraObject_, player_, railCameraController_, armoredTrainBoss_, isBossSpawned_, activeCamera_, skybox_.get(), mainRails_, modelInstances_);
 	vfx_.Initialize(dxCommon, srvManager);
 
+	// 遅延バッチされていたテクスチャをまとめてGPUへアップロードし、中間バッファを解放
 	auto tUp0 = std::chrono::high_resolution_clock::now();
 	texManager->ExecuteUploadCommands();
 	texManager->ClearIntermediateResources();
@@ -151,12 +161,14 @@ void GamePlayScene::Initialize()
 	float uploadMs = std::chrono::duration<float, std::milli>(tUp1 - tUp0).count();
 	lastLoadTimeMs_ = std::chrono::duration<float, std::milli>(std::chrono::high_resolution_clock::now() - initStartTime).count();
 
+	// ロード内訳をデバッグ出力へ記録
 	char logBuf[512];
 	snprintf(logBuf, sizeof(logBuf),
 		"\n========================================\n[Load Profiler Breakdown]\n  - Skybox Load:         %8.2f ms\n  - ReloadLevel (Map):   %8.2f ms\n  - GPU Texture Upload:  %8.2f ms\n  - TOTAL Initialize:    %8.2f ms (%.3f s)\n========================================\n\n",
 		skyboxMs, levelMs, uploadMs, lastLoadTimeMs_, lastLoadTimeMs_ / 1000.0f);
 	OutputDebugStringA(logBuf);
 
+	// シーケンス・VFX・ポストプロセス・自機表示を初期状態へリセット
 	gameOverSequence_.Reset(false);
 	demoController_.ResetCycle();
 	vfx_.ClearAll();
@@ -166,16 +178,18 @@ void GamePlayScene::Initialize()
 		player_->SetVisible(true);
 	}
 
+	// オープニングカットシーンとBGMを開始し、既定UIテキストを登録
 	StartOpeningCutscene();
 	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
 	hud_.RegisterDefaultTexts();
 
+	// ボス撃破フィニッシャー演出シーケンスと各種VFX連携コールバックを構築
 	bossFinisherSequence_ = std::make_unique<BossFinisherSequence>();
 	if (bossFinisherSequence_)
 	{
 		uint32_t skyTex = skybox_ ? skybox_->GetCubemapSrvIndex() : 0;
-		bossFinisherSequence_->Initialize(object3dCommon, camera.get(), railCameraController_.get(), skyTex);
-		bossFinisherSequence_->SetTerrainObjects(&modelInstances);
+		bossFinisherSequence_->Initialize(object3dCommon, camera_.get(), railCameraController_.get(), skyTex);
+		bossFinisherSequence_->SetTerrainObjects(&modelInstances_);
 		bossFinisherSequence_->SetOnVoxelHit([this](const Vector3& pos, int count, float minSz, float maxSz) {
 			vfx_.SpawnVoxelHitParticles(pos, activeCamera_, count, minSz, maxSz);
 		});
@@ -196,7 +210,7 @@ void GamePlayScene::Initialize()
 LevelLoadContext GamePlayScene::BuildLevelContext()
 {
 	LevelLoadContext ctx;
-	ctx.modelInstances = &modelInstances;
+	ctx.modelInstances = &modelInstances_;
 	ctx.mainRails = &mainRails_;
 	ctx.bossRail = &bossRail_;
 	ctx.railCameraController = &railCameraController_;
@@ -235,7 +249,7 @@ void GamePlayScene::ReloadLevel()
 
 void GamePlayScene::ApplyVirtualSpaceStyle()
 {
-	levelManager_.ApplyVirtualSpaceStyle(modelInstances, obstacles_, skybox_.get(), isVirtualSpace_);
+	levelManager_.ApplyVirtualSpaceStyle(modelInstances_, obstacles_, skybox_.get(), isVirtualSpace_);
 }
 
 void GamePlayScene::ReloadEnemiesOnly()
@@ -245,6 +259,7 @@ void GamePlayScene::ReloadEnemiesOnly()
 
 void GamePlayScene::SeamlessResetForRetry()
 {
+	// 弾・VFX・演出タイマー類をすべてクリアして初期状態へ戻す
 	bullets_.clear();
 	missiles_.clear();
 	enemyBullets_.clear();
@@ -266,6 +281,7 @@ void GamePlayScene::SeamlessResetForRetry()
 		player_->ClearVisualEffects();
 	}
 
+	// 動的アクター群を破棄し、ロード済みキャッシュから高速に再配置（ファイルI/Oを回避）
 	enemies_.clear();
 	obstacles_.clear();
 	enhanceRings_.clear();
@@ -274,6 +290,7 @@ void GamePlayScene::SeamlessResetForRetry()
 
 	levelManager_.RespawnActorsFromCache(BuildLevelContext());
 
+	// ボス戦状態・レールカメラ・プレイヤー位置およびスコアをリトライ用に初期化
 	bossBattle_.Reset();
 	world_.ResetActorsForRetry(armoredTrainBoss_.get(), isBossSpawned_, railCameraController_.get(), bossRail_.get(), mainRails_, player_.get());
 
@@ -281,6 +298,7 @@ void GamePlayScene::SeamlessResetForRetry()
 	gameOverSequence_.Reset(false);
 	demoController_.ResetCycle();
 
+	// オープニング演出とBGMを再開
 	StartOpeningCutscene();
 	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
 }
@@ -297,7 +315,7 @@ void GamePlayScene::Finalize()
 	}
 
 	ClearSprites();
-	modelInstances.clear();
+	modelInstances_.clear();
 
 	vfx_.ResetPostProcess(EngineServices::GetInstance()->GetPostProcess());
 }
@@ -318,7 +336,7 @@ void GamePlayScene::Update()
 
 	if (isPlaying_)
 	{
-		activeCamera_ = camera.get();
+		activeCamera_ = camera_.get();
 	}
 	else
 	{
@@ -379,11 +397,12 @@ void GamePlayScene::Update()
 			Vector3 forward = { std::sinf(yaw), 0.0f, std::cosf(yaw) };
 			Vector3 right = { std::cosf(yaw), 0.0f, -std::sinf(yaw) };
 
-			auto normalize = [](Vector3 v)
+			auto normalize = [](const Vector3& v)
 				{
-					float len = std::sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-					if (len > 1e-6f) { v.x /= len; v.y /= len; v.z /= len; }
-					return v;
+					Vector3 res = v;
+					float len = std::sqrtf(res.x * res.x + res.y * res.y + res.z * res.z);
+					if (len > 1e-6f) { res.x /= len; res.y /= len; res.z /= len; }
+					return res;
 				};
 
 			forward = normalize(forward);
@@ -425,7 +444,7 @@ void GamePlayScene::Update()
 		}
 
 		// ポーズメニューの開閉判定（プレイ中、かつゲームオーバーやクリア中でない場合）
-		if (isPlaying_ && GetGamePhase() != GamePhase::GAMEOVER && GetGamePhase() != GamePhase::CLEAR)
+		if (isPlaying_ && GetGamePhase() != GamePhase::kGameOver && GetGamePhase() != GamePhase::kClear)
 		{
 			if (input)
 			{
@@ -460,7 +479,7 @@ void GamePlayScene::Update()
 		}
 	}
 
-	hud_.UpdateHudTexts(player_.get(), bossFinisherSequence_.get(), score_, GetGamePhase() == GamePhase::START_CUTSCENE, GetGamePhase() == GamePhase::GAMEOVER, GetGamePhase() == GamePhase::CLEAR, openingSequence_.GetTimer());
+	hud_.UpdateHudTexts(player_.get(), bossFinisherSequence_.get(), score_, GetGamePhase() == GamePhase::kStartCutscene, GetGamePhase() == GamePhase::kGameOver, GetGamePhase() == GamePhase::kClear, openingSequence_.GetTimer());
 
 #ifdef ENABLE_EDITOR
 	editor_.Draw(*this);
@@ -505,7 +524,7 @@ void GamePlayScene::HandleGlobalHotkeys(EngineServices* services, Input* input)
 
 void GamePlayScene::UpdateDemoPlay(EngineServices* services, float dt)
 {
-	demoController_.Update(services, dt, GetGamePhase() == GamePhase::PLAYING, player_.get(), bossFinisherSequence_.get(), &bossBattle_, armoredTrainBoss_.get(), bullets_, [this]() { StartBossWarningSequence(); });
+	demoController_.Update(services, dt, GetGamePhase() == GamePhase::kPlaying, player_.get(), bossFinisherSequence_.get(), &bossBattle_, armoredTrainBoss_.get(), bullets_, [this]() { StartBossWarningSequence(); });
 }
 
 void GamePlayScene::UpdateRailAndCamera(EngineServices* services, float dt, float& unscaledGameSpeed)
@@ -541,7 +560,7 @@ void GamePlayScene::UpdateRailAndCamera(EngineServices* services, float dt, floa
 
 	world_.UpdateCameraFovAndRail(BuildWorldContext(), clearSequence_.GetStartPlayerPos());
 
-	if (GetGamePhase() == GamePhase::PLAYING && bossBattle_.GetStep() == BossBattleController::Step::NOT_ACTIVE && railCameraController_)
+	if (GetGamePhase() == GamePhase::kPlaying && bossBattle_.GetStep() == BossBattleController::Step::kNotActive && railCameraController_)
 	{
 		if (railCameraController_->GetProgress() >= bossBattle_.GetSpawnProgressThreshold())
 		{
@@ -557,7 +576,7 @@ GamePlayWorldContext GamePlayScene::BuildWorldContext()
 	GamePlayWorldContext ctx;
 	ctx.activeCamera = activeCamera_;
 	ctx.cameraObject = cameraObject_.get();
-	ctx.modelInstances = &modelInstances;
+	ctx.modelInstances = &modelInstances_;
 	ctx.mainRails = &mainRails_;
 	ctx.railCameraController = railCameraController_.get();
 	ctx.railVisualizers = &railVisualizers_;
@@ -595,10 +614,10 @@ GamePlayWorldContext GamePlayScene::BuildWorldContext()
 	ctx.score = &score_;
 	ctx.killedEnemiesCount = &killedEnemiesCount_;
 	ctx.terrainMaterializeProgress = terrainMaterializeProgress_;
-	ctx.isStartCutscenePhase = (GetGamePhase() == GamePhase::START_CUTSCENE);
-	ctx.isPlayingPhase = (GetGamePhase() == GamePhase::PLAYING);
-	ctx.isGameOverPhase = (GetGamePhase() == GamePhase::GAMEOVER);
-	ctx.isClearPhase = (GetGamePhase() == GamePhase::CLEAR);
+	ctx.isStartCutscenePhase = (GetGamePhase() == GamePhase::kStartCutscene);
+	ctx.isPlayingPhase = (GetGamePhase() == GamePhase::kPlaying);
+	ctx.isGameOverPhase = (GetGamePhase() == GamePhase::kGameOver);
+	ctx.isClearPhase = (GetGamePhase() == GamePhase::kClear);
 	return ctx;
 }
 
@@ -614,7 +633,7 @@ void GamePlayScene::UpdateCameraShakeAndVfx(float dt)
 		hud_.UpdateScorePopups((1.0f / 60.0f) * gameSpeed_);
 	}
 	world_.UpdateCameraAndEnvironment(BuildWorldContext());
-	vfx_.UpdatePlayerVfx(dt, player_.get(), activeCamera_, isPlaying_, pauseMenu_.IsPaused(), GetGamePhase() == GamePhase::START_CUTSCENE, GetGamePhase() == GamePhase::PLAYING, GetGamePhase() == GamePhase::GAMEOVER, GetGamePhase() == GamePhase::CLEAR, openingSequence_.GetTimer(), openingSequence_.IsThrusterReady(), gameSpeed_, randomEngine);
+	vfx_.UpdatePlayerVfx(dt, player_.get(), activeCamera_, isPlaying_, pauseMenu_.IsPaused(), GetGamePhase() == GamePhase::kStartCutscene, GetGamePhase() == GamePhase::kPlaying, GetGamePhase() == GamePhase::kGameOver, GetGamePhase() == GamePhase::kClear, openingSequence_.GetTimer(), openingSequence_.IsThrusterReady(), gameSpeed_, randomEngine_);
 }
 
 void GamePlayScene::CheckGameEndConditions()
@@ -626,16 +645,16 @@ void GamePlayScene::CheckGameEndConditions()
 
 	if (player_->GetHp() <= 0)
 	{
-		if (GetGamePhase() == GamePhase::PLAYING)
+		if (GetGamePhase() == GamePhase::kPlaying)
 		{
 			StartGameOverSequence();
 		}
 	}
 
 	// 全通常敵撃破後のクリア判定（ボス戦が控えている・戦闘中の場合はボス撃破までクリアにしない）
-	if (hasEnemySpawned_ && enemies_.empty() && GetGamePhase() == GamePhase::PLAYING)
+	if (hasEnemySpawned_ && enemies_.empty() && GetGamePhase() == GamePhase::kPlaying)
 	{
-		if (bossBattle_.GetStep() == BossBattleController::Step::FINISHED || (bossBattle_.GetStep() == BossBattleController::Step::NOT_ACTIVE && !armoredTrainBoss_))
+		if (bossBattle_.GetStep() == BossBattleController::Step::kFinished || (bossBattle_.GetStep() == BossBattleController::Step::kNotActive && !armoredTrainBoss_))
 		{
 			StartClearSequence();
 		}
@@ -657,7 +676,7 @@ void GamePlayScene::DrawUI()
 
 	// 通常プレイ時のみHPバー、ブーストバー、強化リングアイコンを描画（スタート演出中・ゲームオーバー・クリア時・処刑ムービー中は非表示）
 	bool isFinisherMovie = (bossFinisherSequence_ && bossFinisherSequence_->IsMoviePhase());
-	if (GetGamePhase() == GamePhase::PLAYING && !isFinisherMovie)
+	if (GetGamePhase() == GamePhase::kPlaying && !isFinisherMovie)
 	{
 		hud_.DrawSprites();
 		if (IsDisplaySprite()) { for (auto& sprite : GetSprites()) if (sprite) { sprite->Update(); sprite->Draw(); } }
@@ -667,19 +686,19 @@ void GamePlayScene::DrawUI()
 	}
 
 	// 通常プレイ中のレティクル・ロックオンマーカー・スコアポップアップ描画
-	hud_.DrawOverlayUI(GetGamePhase() == GamePhase::PLAYING, (bossFinisherSequence_ && bossFinisherSequence_->IsMoviePhase()), player_.get(), activeCamera_);
+	hud_.DrawOverlayUI(GetGamePhase() == GamePhase::kPlaying, (bossFinisherSequence_ && bossFinisherSequence_->IsMoviePhase()), player_.get(), activeCamera_);
 
 	// スタート演出用UIテキストの描画
-	openingSequence_.DrawUI(GetGamePhase() == GamePhase::START_CUTSCENE, GetGamePhase() == GamePhase::PLAYING);
+	openingSequence_.DrawUI(GetGamePhase() == GamePhase::kStartCutscene, GetGamePhase() == GamePhase::kPlaying);
 
 	// ボス戦用UI（WARNING警告・詳細ボスHPバー・各車両インジケーター）の描画
-	bossBattle_.DrawUI(GetGamePhase() == GamePhase::START_CUTSCENE, GetGamePhase() == GamePhase::GAMEOVER, GetGamePhase() == GamePhase::CLEAR, BuildBossBattleContext());
+	bossBattle_.DrawUI(GetGamePhase() == GamePhase::kStartCutscene, GetGamePhase() == GamePhase::kGameOver, GetGamePhase() == GamePhase::kClear, BuildBossBattleContext());
 
 	// ゲームオーバー演出用UIテキストの描画
-	gameOverSequence_.DrawUI(GetGamePhase() == GamePhase::GAMEOVER, GetSceneManager());
+	gameOverSequence_.DrawUI(GetGamePhase() == GamePhase::kGameOver, GetSceneManager());
 
 	// ゲームクリア演出用UIテキストの描画
-	clearSequence_.DrawUI(GetGamePhase() == GamePhase::CLEAR, BuildClearContext());
+	clearSequence_.DrawUI(GetGamePhase() == GamePhase::kClear, BuildClearContext());
 
 	// ポーズメニューUIの描画
 	pauseMenu_.DrawUI();
@@ -697,7 +716,7 @@ OpeningCutsceneContext GamePlayScene::BuildOpeningContext()
 	ctx.player = player_.get();
 	ctx.activeCamera = activeCamera_;
 	ctx.railCameraController = railCameraController_.get();
-	ctx.modelInstances = &modelInstances;
+	ctx.modelInstances = &modelInstances_;
 	ctx.obstacles = &obstacles_;
 	ctx.thrusterEffect = vfx_.GetThrusterEffect();
 	ctx.windEffect = vfx_.GetWindEffect();
@@ -728,7 +747,7 @@ GameOverContext GamePlayScene::BuildGameOverContext()
 	ctx.activeCamera = activeCamera_;
 	ctx.railCameraController = railCameraController_.get();
 	ctx.sceneManager = GetSceneManager();
-	ctx.modelInstances = &modelInstances;
+	ctx.modelInstances = &modelInstances_;
 	ctx.obstacles = &obstacles_;
 	ctx.enemies = &enemies_;
 	ctx.armoredTrainBoss = armoredTrainBoss_.get();
@@ -775,7 +794,7 @@ GameClearContext GamePlayScene::BuildClearContext()
 
 void GamePlayScene::StartClearSequence()
 {
-	if (GetGamePhase() != GamePhase::PLAYING) return;
+	if (GetGamePhase() != GamePhase::kPlaying) return;
 	ChangePhaseState(std::make_unique<ClearPhaseState>());
 	clearSequence_.Start(BuildClearContext());
 }
@@ -801,7 +820,7 @@ BossBattleContext GamePlayScene::BuildBossBattleContext()
 	ctx.bossFinisherSequence = bossFinisherSequence_.get();
 	ctx.cameraShakeTimer = &cameraShakeTimer_;
 	ctx.bossElapsedTime = &bossElapsedTime_;
-	ctx.onGameOver = [this]() { if (GetGamePhase() == GamePhase::PLAYING) StartGameOverSequence(); };
+	ctx.onGameOver = [this]() { if (GetGamePhase() == GamePhase::kPlaying) StartGameOverSequence(); };
 	ctx.onClear = [this]() { StartClearSequence(); };
 	ctx.onFinisherStart = [this]() {
 		enemyBullets_.clear();

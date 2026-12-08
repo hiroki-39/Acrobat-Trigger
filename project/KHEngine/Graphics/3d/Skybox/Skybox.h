@@ -6,6 +6,9 @@
 #include <memory>
 #include <string>
 
+namespace KHEngine {
+
+
 
 
 class Skybox
@@ -47,11 +50,28 @@ public:
 	void Draw();
 
 
+	/// <summary>
+	/// カメラを設定する。
+	/// </summary>
+	/// <param name="camera">使用するカメラ</param>
 	void SetCamera(Camera* camera) { this->camera_ = camera; }
 
+	/// <summary>
+	/// CubemapSRVインデックスを取得する。
+	/// </summary>
+	/// <returns>取得したCubemapSRVインデックス。</returns>
 	uint32_t GetCubemapSrvIndex() const { return cubemapSrvIndex_; }
 
+	/// <summary>
+	/// VirtualSpaceを設定する。
+	/// </summary>
+	/// <param name="enable">有効化フラグ</param>
 	void SetVirtualSpace(bool enable) { isVirtualSpace_ = enable; }
+
+	/// <summary>
+	/// VirtualSpaceかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsVirtualSpace() const { return isVirtualSpace_; }
 
 private:
@@ -78,7 +98,7 @@ private:
 
 private:
 
-	DirectXCommon* dxCommon = nullptr;
+	DirectXCommon* dxCommon_ = nullptr;
 
 	Camera* camera_ = nullptr;
 
@@ -88,20 +108,22 @@ private:
 	// 頂点バッファリソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
 	// 頂点バッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
+	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
 
 	// インデックスバッファリソース
 	Microsoft::WRL::ComPtr<ID3D12Resource> indexResource_;
 	// インデックスバッファビュー
-	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+	D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> transformationResource_;
 
 	TransformationMatrix* transformationMatrixData_ = nullptr;
 
 	//ルートシグネチャ
-	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
+	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 
 	//グラフィックスパイプラインステート
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 };
+
+} // namespace KHEngine

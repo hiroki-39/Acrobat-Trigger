@@ -2,18 +2,21 @@
 #include <numbers>
 #include <cmath> 
 
+namespace KHEngine {
+
+
 static constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
 static constexpr float kRadToDeg = 180.0f / 3.14159265358979323846f;
 
 void Object3d::Initialize(Object3dCommon* object3dCommon)
 {
 	// 引数で受け取ってメンバ変数に記録
-	assert(object3dCommon != nullptr);
-	this->object3dCommon = object3dCommon;
+	assert(object3dCommon_ != nullptr);
+	this->object3dCommon_ = object3dCommon;
 
 	// DirectXCommonを取得して保存
-	this->dxCommon = object3dCommon->GetDirectXCommon();
-	assert(this->dxCommon != nullptr);
+	this->dxCommon_ = object3dCommon->GetDirectXCommon();
+	assert(this->dxCommon_ != nullptr);
 
 	// 座標変換行列データの作成
 	CreateTransformationMatrixResource();
@@ -28,28 +31,28 @@ void Object3d::Initialize(Object3dCommon* object3dCommon)
 	CreateSpotLight();
 
 
-	this->camera = object3dCommon->GetDefaultCamera();
+	this->camera_ = object3dCommon->GetDefaultCamera();
 
 
-	transform.translate = { 0.0f,0.0f,0.0f };
-	transform.rotation = { 0.0f,0.0f,0.0f };
-	transform.scale = { 1.0f,1.0f,1.0f };
+	transform_.translate = { 0.0f,0.0f,0.0f };
+	transform_.rotation = { 0.0f,0.0f,0.0f };
+	transform_.scale = { 1.0f,1.0f,1.0f };
 
-	cameraTransform.translate = { 0.0f,0.0f,-15.0f };
-	cameraTransform.rotation = { 0.0f,0.0f,0.0f };
-	cameraTransform.scale = { 1.0f,1.0f,1.0f };
+	cameraTransform_.translate = { 0.0f,0.0f,-15.0f };
+	cameraTransform_.rotation = { 0.0f,0.0f,0.0f };
+	cameraTransform_.scale = { 1.0f,1.0f,1.0f };
 }
 
 void Object3d::Update()
 {
-	Matrix4x4 worldMatrix = transform.GetWorldMatrix();
+	Matrix4x4 worldMatrix = transform_.GetWorldMatrix();
 	if (parent_) {
 		worldMatrix = Matrix4x4::Multiply(worldMatrix, parent_->GetmatWorld());
 	}
 	
-	Camera* currentCamera = camera;
-	if (object3dCommon && object3dCommon->GetDefaultCamera()) {
-		currentCamera = object3dCommon->GetDefaultCamera();
+	Camera* currentCamera = camera_;
+	if (object3dCommon_ && object3dCommon_->GetDefaultCamera()) {
+		currentCamera = object3dCommon_->GetDefaultCamera();
 	}
 
 	Matrix4x4 worldViewProjectionMatrix;
@@ -83,49 +86,49 @@ void Object3d::Update()
 void Object3d::Draw()
 {
 	//wvp用のCBufferの場所を設定
-	dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
+	dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(1, transformationMatrixResource_->GetGPUVirtualAddress());
 
 	//平行光源用のCBufferの場所を設定
-	dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(3, directionalLightResouerce_->GetGPUVirtualAddress());
+	dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(3, directionalLightResouerce_->GetGPUVirtualAddress());
 
 	// カメラ用のCBufferの場所を設定
 	if (cameraResource_)
 	{
-		dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
+		dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(4, cameraResource_->GetGPUVirtualAddress());
 	}
 
 	//ポイントライト用のCBufferの場所を設定
 	if (pointLightResource_)
 	{
-		dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(5, pointLightResource_->GetGPUVirtualAddress());
+		dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(5, pointLightResource_->GetGPUVirtualAddress());
 	}
 
 	// スポットライト用のCBufferの場所を設定
 	if (spotLightResource_)
 	{
-		dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(6, spotLightResource_->GetGPUVirtualAddress());
+		dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(6, spotLightResource_->GetGPUVirtualAddress());
 	}
 
 	// 環境マップのDescriptorTableを設定
-	SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(7, environmentTextureIndex);
+	SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(7, environmentTextureIndex_);
 
 	//モデルの描画
-	if (model)
+	if (model_)
 	{
 		D3D12_GPU_VIRTUAL_ADDRESS matAddr = (hasCustomMaterial_ && materialResource_) ? materialResource_->GetGPUVirtualAddress() : 0;
-		model->Draw(matAddr);
+		model_->Draw(matAddr);
 	}
 }
 
 void Object3d::SetColor(const Vector4& color)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
-		materialResource_ = dxCommon->CreateBufferResource(sizeof(Model::Material));
+		materialResource_ = dxCommon_->CreateBufferResource(sizeof(Model::Material));
 		materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
-		if (model && model->GetMaterialData())
+		if (model_ && model_->GetMaterialData())
 		{
-			*materialData_ = *model->GetMaterialData();
+			*materialData_ = *model_->GetMaterialData();
 		}
 		else
 		{
@@ -148,7 +151,7 @@ void Object3d::SetColor(const Vector4& color)
 
 void Object3d::SetEnvironmentCoefficient(float coefficient)
 {
-	if (model) model->SetEnvironmentCoefficient(coefficient);
+	if (model_) model_->SetEnvironmentCoefficient(coefficient);
 	if (materialData_)
 	{
 		materialData_->environmentCoefficient = coefficient;
@@ -157,7 +160,7 @@ void Object3d::SetEnvironmentCoefficient(float coefficient)
 
 void Object3d::SetEnableLighting(bool enable)
 {
-	if (model) model->SetEnableLighting(enable);
+	if (model_) model_->SetEnableLighting(enable);
 	if (materialData_)
 	{
 		materialData_->enableLighting = enable ? 1 : 0;
@@ -166,7 +169,7 @@ void Object3d::SetEnableLighting(bool enable)
 
 void Object3d::SetSelectLightings(int32_t v)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -175,15 +178,15 @@ void Object3d::SetSelectLightings(int32_t v)
 		materialData_->selectLightings = v;
 		hasCustomMaterial_ = true;
 	}
-	else if (model)
+	else if (model_)
 	{
-		model->SetSelectLightings(v);
+		model_->SetSelectLightings(v);
 	}
 }
 
 void Object3d::SetGlitchParams(float time, float intensity)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -197,7 +200,7 @@ void Object3d::SetGlitchParams(float time, float intensity)
 
 void Object3d::SetShininess(float shininess)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -210,7 +213,7 @@ void Object3d::SetShininess(float shininess)
 
 void Object3d::SetFresnelF0(float fresnelF0)
 {
-	if (!materialResource_ && dxCommon)
+	if (!materialResource_ && dxCommon_)
 	{
 		SetColor(GetColor());
 	}
@@ -227,7 +230,7 @@ int32_t Object3d::GetSelectLightings() const
 	{
 		return materialData_->selectLightings;
 	}
-	return model ? model->GetSelectLightings() : 0;
+	return model_ ? model_->GetSelectLightings() : 0;
 }
 
 Vector4 Object3d::GetColor() const
@@ -236,9 +239,9 @@ Vector4 Object3d::GetColor() const
 	{
 		return materialData_->color;
 	}
-	if (model && model->GetMaterialData())
+	if (model_ && model_->GetMaterialData())
 	{
-		return model->GetMaterialData()->color;
+		return model_->GetMaterialData()->color;
 	}
 	return { 1.0f, 1.0f, 1.0f, 1.0f };
 }
@@ -252,19 +255,19 @@ void Object3d::SetModel(const std::string& filePath)
 	}
 
 	// モデルポインタを取得
-	model = ModelManager::GetInstance()->FindModel(filePath);
+	model_ = ModelManager::GetInstance()->FindModel(filePath);
 
 	// デバッグ用にアサート（実運用ならログ出力に変更してもよい）
-	assert(model != nullptr);
+	assert(model_ != nullptr);
 
 	// 既にカスタムマテリアルが設定されている場合、モデルのマテリアル設定（ライティング等）をベースに同期
-	if (hasCustomMaterial_ && materialData_ && model && model->GetMaterialData())
+	if (hasCustomMaterial_ && materialData_ && model_ && model_->GetMaterialData())
 	{
 		Vector4 curColor = materialData_->color;
 		int32_t curSelect = materialData_->selectLightings;
 		float curFresnelF0 = materialData_->fresnelF0;
 		float curShininess = materialData_->shininess;
-		*materialData_ = *model->GetMaterialData();
+		*materialData_ = *model_->GetMaterialData();
 		materialData_->color = curColor; // 設定したカラーを保持
 		materialData_->selectLightings = curSelect;
 		materialData_->fresnelF0 = curFresnelF0;
@@ -275,7 +278,7 @@ void Object3d::SetModel(const std::string& filePath)
 void Object3d::CreateTransformationMatrixResource()
 {
 	//WVP用のリソースを作る
-	transformationMatrixResource_ = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
+	transformationMatrixResource_ = dxCommon_->CreateBufferResource(sizeof(TransformationMatrix));
 
 	//書き込むためのアドレス取得
 	transformationMatrixResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_));
@@ -286,7 +289,7 @@ void Object3d::CreateTransformationMatrixResource()
 	transformationMatrixData_->WorldInverseTranspose = Matrix4x4::Identity();
 
 	// カメラ用CBufferを作成 
-	cameraResource_ = dxCommon->CreateBufferResource(sizeof(CameraForGPU));
+	cameraResource_ = dxCommon_->CreateBufferResource(sizeof(CameraForGPU));
 	cameraResource_->Map(0, nullptr, reinterpret_cast<void**>(&cameraData_));
 
 	if (cameraData_)
@@ -299,7 +302,7 @@ void Object3d::CreateTransformationMatrixResource()
 void Object3d::CreateDirectionalLight()
 {
 	//平行光源用のリソースを作成
-	directionalLightResouerce_ = dxCommon->CreateBufferResource(sizeof(DirectionlLight));
+	directionalLightResouerce_ = dxCommon_->CreateBufferResource(sizeof(DirectionlLight));
 
 	//書き込むためのアドレス取得
 	directionalLightResouerce_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
@@ -315,7 +318,7 @@ void Object3d::CreateDirectionalLight()
 void Object3d::CreatePointLight()
 {
 	//ポイントライト用のリソースを作成
-	pointLightResource_ = dxCommon->CreateBufferResource(sizeof(PointLight));
+	pointLightResource_ = dxCommon_->CreateBufferResource(sizeof(PointLight));
 	//書き込むためのアドレス取得
 	pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
 	//ライトの色
@@ -333,7 +336,7 @@ void Object3d::CreatePointLight()
 void Object3d::CreateSpotLight()
 {
 	//スポットライト用のリソースを作成
-	spotLightResource_ = dxCommon->CreateBufferResource(sizeof(SpotLight));
+	spotLightResource_ = dxCommon_->CreateBufferResource(sizeof(SpotLight));
 	//書き込むためのアドレス取得
 	spotLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&spotLightData_));
 
@@ -551,139 +554,37 @@ void Object3d::EnsureTriangles() const {
 	if (isTrianglesInitialized_) return;
 	isTrianglesInitialized_ = true;
 
-	if (model) {
-		Matrix4x4 wMat = transform.GetWorldMatrix();
+	if (model_) {
+		Matrix4x4 wMat = transform_.GetWorldMatrix();
 		if (parent_) {
 			wMat = Matrix4x4::Multiply(wMat, parent_->GetmatWorld());
 		}
-		triangles_ = model->GetWorldTriangles(wMat);
+		triangles_ = model_->GetWorldTriangles(wMat);
 
 		if (!triangles_.empty()) {
 			hasMeshCollider_ = true;
-			BuildMeshBvh();
-		}
-	}
-}
-
-void Object3d::BuildMeshBvh() const {
-	bvhNodes_.clear();
-	triAABBs_.clear();
-	const uint32_t totalTris = static_cast<uint32_t>(triangles_.size());
-	if (totalTris == 0) return;
-
-	auto calcTriAABB = [](const Triangle& tri) -> AABB {
-		AABB b;
-		b.min.x = (std::min)({ tri.p0.x, tri.p1.x, tri.p2.x });
-		b.min.y = (std::min)({ tri.p0.y, tri.p1.y, tri.p2.y });
-		b.min.z = (std::min)({ tri.p0.z, tri.p1.z, tri.p2.z });
-		b.max.x = (std::max)({ tri.p0.x, tri.p1.x, tri.p2.x });
-		b.max.y = (std::max)({ tri.p0.y, tri.p1.y, tri.p2.y });
-		b.max.z = (std::max)({ tri.p0.z, tri.p1.z, tri.p2.z });
-		return b;
-	};
-
-	bvhNodes_.reserve(totalTris * 2);
-
-	// ルートノードを作成
-	MeshBvhNode root{};
-	root.leftFirst = 0;
-	root.triCount = totalTris;
-	bvhNodes_.push_back(root);
-
-	auto updateNodeBounds = [&](uint32_t nodeIdx) {
-		auto& node = bvhNodes_[nodeIdx];
-		node.bounds.min = { 1e9f, 1e9f, 1e9f };
-		node.bounds.max = { -1e9f, -1e9f, -1e9f };
-		for (uint32_t i = 0; i < node.triCount; ++i) {
-			const Triangle& tri = triangles_[node.leftFirst + i];
-			for (const Vector3& p : { tri.p0, tri.p1, tri.p2 }) {
-				node.bounds.min.x = (std::min)(node.bounds.min.x, p.x);
-				node.bounds.min.y = (std::min)(node.bounds.min.y, p.y);
-				node.bounds.min.z = (std::min)(node.bounds.min.z, p.z);
-				node.bounds.max.x = (std::max)(node.bounds.max.x, p.x);
-				node.bounds.max.y = (std::max)(node.bounds.max.y, p.y);
-				node.bounds.max.z = (std::max)(node.bounds.max.z, p.z);
+			broadAABB_.min = { 1e9f, 1e9f, 1e9f };
+			broadAABB_.max = { -1e9f, -1e9f, -1e9f };
+			for (const auto& tri : triangles_) {
+				for (const auto& p : { tri.p0, tri.p1, tri.p2 }) {
+					broadAABB_.min.x = (std::min)(broadAABB_.min.x, p.x);
+					broadAABB_.min.y = (std::min)(broadAABB_.min.y, p.y);
+					broadAABB_.min.z = (std::min)(broadAABB_.min.z, p.z);
+					broadAABB_.max.x = (std::max)(broadAABB_.max.x, p.x);
+					broadAABB_.max.y = (std::max)(broadAABB_.max.y, p.y);
+					broadAABB_.max.z = (std::max)(broadAABB_.max.z, p.z);
+				}
 			}
 		}
-	};
-
-	updateNodeBounds(0);
-	broadAABB_ = bvhNodes_[0].bounds;
-
-	// 反復スタックでBVHを構築（深さ上限でスタックオーバーフローを完全防止）
-	struct BuildTask { uint32_t nodeIdx; uint32_t depth; };
-	std::vector<BuildTask> buildStack;
-	buildStack.reserve(64);
-	buildStack.push_back({ 0, 0 });
-
-	constexpr uint32_t kLeafMaxTris = 8;
-	constexpr uint32_t kMaxDepth = 24;
-
-	while (!buildStack.empty()) {
-		BuildTask task = buildStack.back();
-		buildStack.pop_back();
-
-		const uint32_t first = bvhNodes_[task.nodeIdx].leftFirst;
-		const uint32_t count = bvhNodes_[task.nodeIdx].triCount;
-		if (count <= kLeafMaxTris || task.depth >= kMaxDepth) {
-			continue;
-		}
-
-		// 最も長い軸の中点で分割
-		const AABB& b = bvhNodes_[task.nodeIdx].bounds;
-		float ex = b.max.x - b.min.x;
-		float ey = b.max.y - b.min.y;
-		float ez = b.max.z - b.min.z;
-		int axis = 0;
-		if (ey > ex && ey >= ez) axis = 1;
-		else if (ez > ex && ez > ey) axis = 2;
-
-		float splitPos = (axis == 0) ? (b.min.x + ex * 0.5f)
-			: (axis == 1) ? (b.min.y + ey * 0.5f)
-			: (b.min.z + ez * 0.5f);
-
-		auto beginIt = triangles_.begin() + first;
-		auto endIt = beginIt + count;
-		auto midIt = std::partition(beginIt, endIt, [&](const Triangle& tri) {
-			float c = (axis == 0) ? ((tri.p0.x + tri.p1.x + tri.p2.x) * (1.0f / 3.0f))
-				: (axis == 1) ? ((tri.p0.y + tri.p1.y + tri.p2.y) * (1.0f / 3.0f))
-				: ((tri.p0.z + tri.p1.z + tri.p2.z) * (1.0f / 3.0f));
-			return c < splitPos;
-		});
-
-		uint32_t leftCount = static_cast<uint32_t>(midIt - beginIt);
-		if (leftCount == 0 || leftCount == count) {
-			// 偏りすぎた場合は単純二分割でフォールバック
-			leftCount = count / 2;
-		}
-
-		uint32_t leftChildIdx = static_cast<uint32_t>(bvhNodes_.size());
-		bvhNodes_.push_back(MeshBvhNode{ {}, first, leftCount });
-		bvhNodes_.push_back(MeshBvhNode{ {}, first + leftCount, count - leftCount });
-
-		bvhNodes_[task.nodeIdx].leftFirst = leftChildIdx;
-		bvhNodes_[task.nodeIdx].triCount = 0;
-
-		updateNodeBounds(leftChildIdx);
-		updateNodeBounds(leftChildIdx + 1);
-
-		buildStack.push_back({ leftChildIdx + 1, task.depth + 1 });
-		buildStack.push_back({ leftChildIdx, task.depth + 1 });
-	}
-
-	// 並べ替え完了後の三角形AABBを事前計算してキャッシュ
-	triAABBs_.resize(totalTris);
-	for (uint32_t i = 0; i < totalTris; ++i) {
-		triAABBs_[i] = calcTriAABB(triangles_[i]);
 	}
 }
 
-// 球体 vs メッシュの衝突判定（Broad-Phase → BVH空間分割 → Narrow-Phase）
-// anyHit=true の場合は弾丸判定向けに最初の1ヒットで即座に終了する
-bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult, bool anyHit) const {
+// 球体 vs メッシュの衝突判定（Broad-Phase → Mid-Phase → Narrow-Phase の3段階カリング）
+// 最も深くめり込んでいる三角形の衝突結果（bestResult）を採用することで、安定した押し戻しを行う
+bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();
-	if (!hasMeshCollider_ || bvhNodes_.empty()) return false;
+	if (!hasMeshCollider_) return false;
 
 	// 【第1段階: Broad-Phase】オブジェクト全体を包むAABBで瞬時に除外
 	if (!CollisionMath::IsCollision(sphere, broadAABB_)) {
@@ -698,48 +599,29 @@ bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* o
 	const float sMinZ = sphere.center.z - r;
 	const float sMaxZ = sphere.center.z + r;
 
-	auto overlapSphereAABB = [&](const AABB& aabb) -> bool {
-		return !(aabb.max.x < sMinX || aabb.min.x > sMaxX ||
-			aabb.max.y < sMinY || aabb.min.y > sMaxY ||
-			aabb.max.z < sMinZ || aabb.min.z > sMaxZ);
-	};
-
 	bool hitAny = false;
 	CollisionResult bestResult;
 	bestResult.penetrationDepth = -1.0f;
 
-	// 固定長スタックでBVHを走査（O(log N) で該当箇所のみ判定）
-	uint32_t stack[64];
-	int stackPtr = 0;
-	stack[stackPtr++] = 0;
+	for (const auto& tri : triangles_) {
+		// 三角形のAABBと球のAABBを事前判定（高速距離カリング）
+		float tMinX = (std::min)({ tri.p0.x, tri.p1.x, tri.p2.x });
+		float tMaxX = (std::max)({ tri.p0.x, tri.p1.x, tri.p2.x });
+		if (tMaxX < sMinX || tMinX > sMaxX) continue;
 
-	while (stackPtr > 0) {
-		const MeshBvhNode& node = bvhNodes_[stack[--stackPtr]];
-		if (!overlapSphereAABB(node.bounds)) {
-			continue;
-		}
+		float tMinY = (std::min)({ tri.p0.y, tri.p1.y, tri.p2.y });
+		float tMaxY = (std::max)({ tri.p0.y, tri.p1.y, tri.p2.y });
+		if (tMaxY < sMinY || tMinY > sMaxY) continue;
 
-		if (node.triCount > 0) {
-			const uint32_t end = node.leftFirst + node.triCount;
-			for (uint32_t i = node.leftFirst; i < end; ++i) {
-				if (!overlapSphereAABB(triAABBs_[i])) continue;
+		float tMinZ = (std::min)({ tri.p0.z, tri.p1.z, tri.p2.z });
+		float tMaxZ = (std::max)({ tri.p0.z, tri.p1.z, tri.p2.z });
+		if (tMaxZ < sMinZ || tMinZ > sMaxZ) continue;
 
-				CollisionResult res;
-				if (CollisionMath::IsCollision(sphere, triangles_[i], &res)) {
-					if (anyHit) {
-						if (outResult) *outResult = res;
-						return true;
-					}
-					hitAny = true;
-					if (res.penetrationDepth > bestResult.penetrationDepth) {
-						bestResult = res;
-					}
-				}
-			}
-		} else {
-			if (stackPtr + 2 <= 64) {
-				stack[stackPtr++] = node.leftFirst;
-				stack[stackPtr++] = node.leftFirst + 1;
+		CollisionResult res;
+		if (CollisionMath::IsCollision(sphere, tri, &res)) {
+			hitAny = true;
+			if (res.penetrationDepth > bestResult.penetrationDepth) {
+				bestResult = res;
 			}
 		}
 	}
@@ -837,17 +719,17 @@ bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Ve
 	float highestY = -1e9f;
 	Vector3 hitNormal = { 0.0f, 1.0f, 0.0f };
 	bool hit = false;
-	constexpr float EPS = 0.001f;
+	constexpr float kEpsilon = 0.001f;
 
 	for (const auto& tri : triangles_) {
 		// 三角形のXZ境界チェック
 		float minX = (std::min)({ tri.p0.x, tri.p1.x, tri.p2.x });
 		float maxX = (std::max)({ tri.p0.x, tri.p1.x, tri.p2.x });
-		if (x < minX - EPS || x > maxX + EPS) continue;
+		if (x < minX - kEpsilon || x > maxX + kEpsilon) continue;
 
 		float minZ = (std::min)({ tri.p0.z, tri.p1.z, tri.p2.z });
 		float maxZ = (std::max)({ tri.p0.z, tri.p1.z, tri.p2.z });
-		if (z < minZ - EPS || z > maxZ + EPS) continue;
+		if (z < minZ - kEpsilon || z > maxZ + kEpsilon) continue;
 
 		// XZ 平面上での 2D 三角形内外判定 (外積の符号チェック)
 		float v0x = tri.p1.x - tri.p0.x, v0z = tri.p1.z - tri.p0.z;
@@ -858,7 +740,7 @@ bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Ve
 		float c1 = (x - tri.p1.x) * v1z - (z - tri.p1.z) * v1x;
 		float c2 = (x - tri.p2.x) * v2z - (z - tri.p2.z) * v2x;
 
-		if ((c0 >= -EPS && c1 >= -EPS && c2 >= -EPS) || (c0 <= EPS && c1 <= EPS && c2 <= EPS)) {
+		if ((c0 >= -kEpsilon && c1 >= -kEpsilon && c2 >= -kEpsilon) || (c0 <= kEpsilon && c1 <= kEpsilon && c2 <= kEpsilon)) {
 			// 平面方程式から Y を算出
 			Vector3 n = tri.normal;
 			if (std::abs(n.y) < 0.1f) {
@@ -885,15 +767,15 @@ bool Object3d::RaycastDown(float x, float z, float startY, float* outGroundY, Ve
 
 bool Object3d::GetBoundingSphere(Vector3& outCenter, float& outRadius) const
 {
-	if (!model)
+	if (!model_)
 	{
 		outCenter = { worldMatrix_.m[3][0], worldMatrix_.m[3][1], worldMatrix_.m[3][2] };
 		outRadius = 1.0f;
 		return false;
 	}
 
-	Vector3 localCenter = model->GetBoundingCenter();
-	float localRadius = model->GetBoundingRadius();
+	Vector3 localCenter = model_->GetBoundingCenter();
+	float localRadius = model_->GetBoundingRadius();
 
 	// ワールド座標へ変換 (行ベクトル v * M)
 	outCenter.x = localCenter.x * worldMatrix_.m[0][0] + localCenter.y * worldMatrix_.m[1][0] + localCenter.z * worldMatrix_.m[2][0] + worldMatrix_.m[3][0];
@@ -909,3 +791,5 @@ bool Object3d::GetBoundingSphere(Vector3& outCenter, float& outRadius) const
 	outRadius = localRadius * maxScale;
 	return true;
 }
+
+} // namespace KHEngine

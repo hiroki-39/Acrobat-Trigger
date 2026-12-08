@@ -10,6 +10,8 @@
 #include <filesystem>
 #include <fstream>
 
+using namespace KHEngine;
+
 namespace {
 float Rand01() {
 	return static_cast<float>(std::rand() % 1000) * 0.001f;
@@ -356,7 +358,7 @@ void WeaponPurgeVfx::Spawn(const SpawnRequest& request, Object3dCommon* object3d
 		part.object->Initialize(object3dCommon);
 		part.object->SetModel(snap.modelName);
 		part.object->SetEnableLighting(true);
-		part.object->SetSelectLightings(11); // メモリ武装と同等の発光シェーダー
+		part.object->SetSelectLightings(Object3d::LightingMode::kWeaponMissileCyber); // メモリ武装と同等の発光シェーダー
 		part.object->SetEnvironmentCoefficient(0.0f);
 
 		DecomposeWorldMatrix(snap.worldMatrix, part.position, part.rotation, part.baseScale);
@@ -373,19 +375,19 @@ void WeaponPurgeVfx::Spawn(const SpawnRequest& request, Object3dCommon* object3d
 		Vector3 ejectVel = { 0.0f, 0.0f, 0.0f };
 		Vector3 spinAxis = { 1.0f, 0.2f, 0.1f };
 		switch (snap.slot) {
-		case PartSlot::LeftTip:
+		case PartSlot::kLeftTip:
 			ejectVel = request.rightAxis * (-params.outwardSpeed * (0.9f + Rand01() * 0.25f))
 				+ worldUp * (params.wingUpSpeed + RandSigned() * 0.6f)
 				+ part.forwardAxis * (-params.backwardSpeed * (0.9f + Rand01() * 0.2f));
 			spinAxis = { 0.35f + RandSigned() * 0.3f, 0.25f + RandSigned() * 0.3f, 1.0f };
 			break;
-		case PartSlot::RightTip:
+		case PartSlot::kRightTip:
 			ejectVel = request.rightAxis * (params.outwardSpeed * (0.9f + Rand01() * 0.25f))
 				+ worldUp * (params.wingUpSpeed + RandSigned() * 0.6f)
 				+ part.forwardAxis * (-params.backwardSpeed * (0.9f + Rand01() * 0.2f));
 			spinAxis = { 0.35f + RandSigned() * 0.3f, -0.25f + RandSigned() * 0.3f, -1.0f };
 			break;
-		case PartSlot::BodyWeapon:
+		case PartSlot::kBodyWeapon:
 		default:
 			ejectVel = request.rightAxis * (RandSigned() * 2.0f)
 				+ worldUp * (params.bodyUpSpeed * (0.9f + Rand01() * 0.25f))
@@ -721,9 +723,9 @@ void WeaponPurgeVfx::Draw(Object3dCommon* object3dCommon)
 	if (!texMgr) return;
 
 	if (sparkCount_ > 0) {
-		sparkRenderer_.Draw(sparkCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::Additive);
+		sparkRenderer_.Draw(sparkCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::kAdditive);
 	}
 	if (prismCount_ > 0) {
-		prismRenderer_.Draw(prismCount_, texMgr->GetSrvIndex("sprites/white.png"), BlendMode::Additive);
+		prismRenderer_.Draw(prismCount_, texMgr->GetSrvIndex("sprites/white.png"), BlendMode::kAdditive);
 	}
 }

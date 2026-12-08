@@ -7,6 +7,9 @@
 #include <d3d12.h>
 #include <cstdint>
 
+namespace KHEngine {
+
+
 class SpriteCommon;
 
 
@@ -71,26 +74,106 @@ public://メンバ関数
 	void SetTexture(uint32_t textureIndex);
 
 	// --- Getter ---
-	Vector2 GetPosition() const { return position; }
-	float GetRotation() const { return rotation; }
-	const Vector2& GetSize() const { return size; }
+	Vector2 GetPosition() const { return position_; }
+
+	/// <summary>
+	/// 回転を取得する。
+	/// </summary>
+	/// <returns>取得した回転。</returns>
+	float GetRotation() const { return rotation_; }
+
+	/// <summary>
+	/// サイズを取得する。
+	/// </summary>
+	/// <returns>取得したサイズ。</returns>
+	const Vector2& GetSize() const { return size_; }
+
+	/// <summary>
+	/// 色を取得する。
+	/// </summary>
+	/// <returns>取得した色。</returns>
 	const Vector4& GetColor() const { return materialData_->color; }
-	const Vector2& GetAnchorPoint() const { return anchorPoint; }
+
+	/// <summary>
+	/// AnchorPointを取得する。
+	/// </summary>
+	/// <returns>取得したAnchorPoint。</returns>
+	const Vector2& GetAnchorPoint() const { return anchorPoint_; }
+
+	/// <summary>
+	/// FlipXかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsFlipX() const { return isFlipX_; }
+
+	/// <summary>
+	/// FlipYかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsFlipY() const { return isFlipY_; }
-	Vector2 GetTextureLeftTop() const { return textureLeftTop; }
-	Vector2 GetTextureSize() const { return textureSize; }
+
+	/// <summary>
+	/// テクスチャ左上を取得する。
+	/// </summary>
+	/// <returns>取得したテクスチャ左上。</returns>
+	Vector2 GetTextureLeftTop() const { return textureLeftTop_; }
+
+	/// <summary>
+	/// テクスチャサイズを取得する。
+	/// </summary>
+	/// <returns>取得したテクスチャサイズ。</returns>
+	Vector2 GetTextureSize() const { return textureSize_; }
 
 	// --- Setter ---
-	void SetPosition(const Vector2& position) { this->position = position; }
-	void SetRotation(float rotation) { this->rotation = rotation; }
-	void SetSize(const Vector2& size) { this->size = size; }
+	void SetPosition(const Vector2& position) { this->position_ = position; }
+
+	/// <summary>
+	/// 回転を設定する。
+	/// </summary>
+	/// <param name="rotation">回転角</param>
+	void SetRotation(float rotation) { this->rotation_ = rotation; }
+
+	/// <summary>
+	/// サイズを設定する。
+	/// </summary>
+	/// <param name="size">サイズ</param>
+	void SetSize(const Vector2& size) { this->size_ = size; }
+
+	/// <summary>
+	/// 色を設定する。
+	/// </summary>
+	/// <param name="color">色（RGBA）</param>
 	void SetColor(const Vector4& color) { materialData_->color = color; }
-	void SetAnchorPoint(const Vector2& anchorPoint) { this->anchorPoint = anchorPoint; }
+
+	/// <summary>
+	/// AnchorPointを設定する。
+	/// </summary>
+	/// <param name="anchorPoint">anchorPoint</param>
+	void SetAnchorPoint(const Vector2& anchorPoint) { this->anchorPoint_ = anchorPoint; }
+
+	/// <summary>
+	/// FlipXを設定する。
+	/// </summary>
+	/// <param name="isFlipX">isFlipX</param>
 	void SetFlipX(bool isFlipX) { this->isFlipX_ = isFlipX; }
+
+	/// <summary>
+	/// FlipYを設定する。
+	/// </summary>
+	/// <param name="isFlipY">isFlipY</param>
 	void SetFlipY(bool isFlipY) { this->isFlipY_ = isFlipY; }
-	void SetTextureLeftTop(const Vector2& textureLeftTop) { this->textureLeftTop = textureLeftTop; }
-	void SetTextureSize(const Vector2& textureSize) { this->textureSize = textureSize; }
+
+	/// <summary>
+	/// テクスチャ左上を設定する。
+	/// </summary>
+	/// <param name="textureLeftTop">texture左上</param>
+	void SetTextureLeftTop(const Vector2& textureLeftTop) { this->textureLeftTop_ = textureLeftTop; }
+
+	/// <summary>
+	/// テクスチャサイズを設定する。
+	/// </summary>
+	/// <param name="textureSize">textureサイズ</param>
+	void SetTextureSize(const Vector2& textureSize) { this->textureSize_ = textureSize; }
 
 private://メンバ関数
 
@@ -119,16 +202,16 @@ private://メンバ変数
 	// ---- スプライト情報 ----
 
 	// スプライトの位置
-	Vector2 position = { 0.0f,0.0f };
+	Vector2 position_ = { 0.0f,0.0f };
 
 	// スプライトの回転角
-	float rotation = 0.0f;
+	float rotation_ = 0.0f;
 
 	// サイズ
-	Vector2 size = { 64.0f,64.0f };
+	Vector2 size_ = { 64.0f,64.0f };
 
 	// アンカーポイント
-	Vector2 anchorPoint = { 0.0f,0.0f };
+	Vector2 anchorPoint_ = { 0.0f,0.0f };
 
 	// 左右フリップ
 	bool isFlipX_ = false;
@@ -137,10 +220,10 @@ private://メンバ変数
 	bool isFlipY_ = false;
 
 	// テクスチャ左上座標
-	Vector2 textureLeftTop = { 0.0f,0.0f };
+	Vector2 textureLeftTop_ = { 0.0f,0.0f };
 
 	// テクスチャ切り出しサイズ
-	Vector2 textureSize = { 100.0f,100.0f };
+	Vector2 textureSize_ = { 100.0f,100.0f };
 
 	// ---- バッファリソース ----
 
@@ -157,9 +240,9 @@ private://メンバ変数
 
 
 	// 頂点バッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
+	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
 	// インデックスバッファビュー
-	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+	D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 
 
 	// マテリアルリソース
@@ -182,11 +265,13 @@ private://メンバ変数
 	D3D12_GPU_DESCRIPTOR_HANDLE textureHandle_{};
 
 	// テクスチャ番号
-	uint32_t textureIndex = 0;
+	uint32_t textureIndex_ = 0;
 
 	// DirectXCommon取得
-	DirectXCommon* dxCommon = nullptr;
+	DirectXCommon* dxCommon_ = nullptr;
 
 	WinApp* winApp_ = nullptr;
 };
 
+
+} // namespace KHEngine

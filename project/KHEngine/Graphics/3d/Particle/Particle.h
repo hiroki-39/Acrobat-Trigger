@@ -3,17 +3,20 @@
 #include <cstdint>
 #include <string>
 
+namespace KHEngine {
+
+
 /**
  * @brief ブレンドモード定義
  */
 enum class BlendMode
 {
-    None = 0,
-    Alpha,
-    Additive,
-    Multiply,
-    PreMultiplied,
-    Count
+    kNone = 0,
+    kAlpha,
+    kAdditive,
+    kMultiply,
+    kPreMultiplied,
+    kCount
 };
 
 /**
@@ -102,9 +105,16 @@ struct AccelerationField
         Vector3 max;
     } area;
 
+    /// <summary>
+    /// InAreaかどうかを判定する。
+    /// </summary>
+    /// <param name="point">point</param>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsInArea(const Vector3& point) const {
         return (point.x >= area.min.x && point.x <= area.max.x &&
                 point.y >= area.min.y && point.y <= area.max.y &&
                 point.z >= area.min.z && point.z <= area.max.z);
     }
 };
+
+} // namespace KHEngine

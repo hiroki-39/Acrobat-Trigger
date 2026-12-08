@@ -10,9 +10,9 @@
 #include <string>
 #include <vector>
 
-class DirectXCommon;
-class SrvManager;
-class Object3dCommon;
+namespace KHEngine { class DirectXCommon; }
+namespace KHEngine { class SrvManager; }
+namespace KHEngine { class Object3dCommon; }
 
 /// <summary>
 /// プレイヤー武器パージ（手動破棄）・弾切れ復帰時の3Dパーツ分離＆パーティクル演出専用クラス
@@ -24,26 +24,26 @@ class WeaponPurgeVfx
 public:
 	enum class PartSlot
 	{
-		BodyWeapon = 0,
-		LeftTip,
-		RightTip
+		kBodyWeapon = 0,
+		kLeftTip,
+		kRightTip
 	};
 
 	struct PartSnapshot
 	{
-		PartSlot slot = PartSlot::BodyWeapon;
+		PartSlot slot = PartSlot::kBodyWeapon;
 		std::string modelName;
-		Matrix4x4 worldMatrix = Matrix4x4::Identity();
-		Vector3 visualCenterPos = { 0.0f, 0.0f, 0.0f }; // パーティクル発生用の見た目中心座標
+		KHEngine::Matrix4x4 worldMatrix = KHEngine::Matrix4x4::Identity();
+		KHEngine::Vector3 visualCenterPos = { 0.0f, 0.0f, 0.0f }; // パーティクル発生用の見た目中心座標
 	};
 
 	struct SpawnRequest
 	{
 		std::vector<PartSnapshot> parts;
-		Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
-		Vector3 upAxis = { 0.0f, 1.0f, 0.0f };
-		Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
-		Vector4 weaponColor = { 0.2f, 0.9f, 1.0f, 1.0f };
+		KHEngine::Vector3 rightAxis = { 1.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 upAxis = { 0.0f, 1.0f, 0.0f };
+		KHEngine::Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+		KHEngine::Vector4 weaponColor = { 0.2f, 0.9f, 1.0f, 1.0f };
 		bool isDepleted = false; // false: 手動パージ / true: 弾切れ復帰
 	};
 
@@ -77,7 +77,7 @@ public:
 		float prismLifeMax = 0.42f;       // プリズム破片最大寿命（秒）
 		float sparkLength = 1.25f;        // スパーク長さ倍率
 		float sparkLife = 0.20f;          // スパーク寿命（秒）
-		Vector4 accentColor = { 1.45f, 1.45f, 1.55f, 1.0f }; // 閃光・枯渇スパーク用アクセント色
+		KHEngine::Vector4 accentColor = { 1.45f, 1.45f, 1.55f, 1.0f }; // 閃光・枯渇スパーク用アクセント色
 	};
 
 	struct Config
@@ -86,31 +86,71 @@ public:
 		ModeParams depleted;
 	};
 
-	void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager);
+	/// <summary>
+	/// 初期化処理を行う。
+	/// </summary>
+	/// <param name="dxCommon">DirectXCommonインスタンス</param>
+	/// <param name="srvManager">SrvManagerインスタンス</param>
+	void Initialize(KHEngine::DirectXCommon* dxCommon, KHEngine::SrvManager* srvManager);
+
+	/// <summary>
+	/// 保持データをすべてクリアする。
+	/// </summary>
 	void Clear();
+
+	/// <summary>
+	/// 設定の読み込みを行う。
+	/// </summary>
+	/// <param name="filepath">filepath</param>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool LoadConfig(const std::string& filepath = "resources/json/effects/weapon_purge_vfx.json");
+
+	/// <summary>
+	/// 設定の保存を行う。
+	/// </summary>
+	/// <param name="filepath">filepath</param>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool SaveConfig(const std::string& filepath = "resources/json/effects/weapon_purge_vfx.json") const;
 
-	void Spawn(const SpawnRequest& request, Object3dCommon* object3dCommon);
-	void Update(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta = { 0.0f, 0.0f, 0.0f });
-	void Draw(Object3dCommon* object3dCommon);
+	/// <summary>
+	/// 生成処理を行う。
+	/// </summary>
+	/// <param name="request">request</param>
+	/// <param name="object3dCommon">Object3dCommonインスタンス</param>
+	void Spawn(const SpawnRequest& request, KHEngine::Object3dCommon* object3dCommon);
+
+	/// <summary>
+	/// 毎フレームの更新処理を行う。
+	/// </summary>
+	/// <param name="dt">フレーム経過時間（秒）</param>
+	/// <param name="viewMatrix">view行列</param>
+	/// <param name="projectionMatrix">projection行列</param>
+	/// <param name="billboardMatrix">billboard行列</param>
+	/// <param name="playerMoveDelta">player移動Delta</param>
+	void Update(float dt, const KHEngine::Matrix4x4& viewMatrix, const KHEngine::Matrix4x4& projectionMatrix, const KHEngine::Matrix4x4& billboardMatrix, const KHEngine::Vector3& playerMoveDelta = { 0.0f, 0.0f, 0.0f });
+
+	/// <summary>
+	/// 描画処理を行う。
+	/// </summary>
+	/// <param name="object3dCommon">Object3dCommonインスタンス</param>
+	void Draw(KHEngine::Object3dCommon* object3dCommon);
 
 	bool HasActiveEffects() const { return !purgedParts_.empty() || prismCount_ > 0 || sparkCount_ > 0; }
 
 private:
 	struct PurgedPart
 	{
-		std::unique_ptr<Object3d> object;
-		Vector3 position = { 0.0f, 0.0f, 0.0f };
-		Vector3 initialPosition = { 0.0f, 0.0f, 0.0f };
-		Vector3 initialVisualCenter = { 0.0f, 0.0f, 0.0f };
-		Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
-		Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-		Quaternion rotation = Quaternion::Identity();
-		Vector3 spinAxis = { 1.0f, 0.0f, 0.0f };
+		std::unique_ptr<KHEngine::Object3d> object;
+		KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 initialPosition = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 initialVisualCenter = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 forwardAxis = { 0.0f, 0.0f, 1.0f };
+		KHEngine::Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Quaternion rotation = KHEngine::Quaternion::Identity();
+		KHEngine::Vector3 spinAxis = { 1.0f, 0.0f, 0.0f };
 		float spinSpeed = 8.0f;
-		Vector3 baseScale = { 1.0f, 1.0f, 1.0f };
-		Vector4 weaponColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+		KHEngine::Vector3 baseScale = { 1.0f, 1.0f, 1.0f };
+		KHEngine::Vector4 weaponColor = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float life = 0.0f;
 		float maxLife = 0.75f;
 		float trailAccum = 0.0f;
@@ -120,37 +160,65 @@ private:
 
 	struct PrismParticle
 	{
-		Vector3 position = { 0.0f, 0.0f, 0.0f };
-		Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-		Vector3 rotation = { 0.0f, 0.0f, 0.0f };
-		Vector3 rotSpeed = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 rotation = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 rotSpeed = { 0.0f, 0.0f, 0.0f };
 		float scale = 0.12f;
 		float life = 0.0f;
 		float maxLife = 0.30f;
 		float drag = 2.6f;
 		float playerFollowRate = 0.78f;
-		Vector4 startColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-		Vector4 endColor = { 1.0f, 1.0f, 1.0f, 0.0f };
+		KHEngine::Vector4 startColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+		KHEngine::Vector4 endColor = { 1.0f, 1.0f, 1.0f, 0.0f };
 	};
 
 	struct SparkParticle
 	{
-		Vector3 position = { 0.0f, 0.0f, 0.0f };
-		Vector3 velocity = { 0.0f, 0.0f, 0.0f };
-		Vector3 startScale = { 1.0f, 0.08f, 1.0f };
-		Vector3 endScale = { 2.0f, 0.02f, 1.0f };
+		KHEngine::Vector3 position = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 velocity = { 0.0f, 0.0f, 0.0f };
+		KHEngine::Vector3 startScale = { 1.0f, 0.08f, 1.0f };
+		KHEngine::Vector3 endScale = { 2.0f, 0.02f, 1.0f };
 		float zRotation = 0.0f;
 		float life = 0.0f;
 		float maxLife = 0.20f;
 		float playerFollowRate = 0.78f;
-		Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		KHEngine::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	};
 
+	/// <summary>
+	/// Defaultsの初期化を行う。
+	/// </summary>
 	void InitDefaults();
-	void EmitBurstParticles(const Vector3& center, const Vector3& ejectDir, const Vector4& weaponColor, const ModeParams& params, bool isDepleted);
-	void EmitTrailParticles(const Vector3& center, const Vector3& partVel, const Vector4& weaponColor, const ModeParams& params, bool isDepleted);
 
-	static void DecomposeWorldMatrix(const Matrix4x4& mat, Vector3& outPos, Quaternion& outRot, Vector3& outScale);
+	/// <summary>
+	/// BurstParticlesの発生を行う。
+	/// </summary>
+	/// <param name="center">center</param>
+	/// <param name="ejectDir">eject方向</param>
+	/// <param name="weaponColor">weapon色</param>
+	/// <param name="params">params</param>
+	/// <param name="isDepleted">isDepleted</param>
+	void EmitBurstParticles(const KHEngine::Vector3& center, const KHEngine::Vector3& ejectDir, const KHEngine::Vector4& weaponColor, const ModeParams& params, bool isDepleted);
+
+	/// <summary>
+	/// TrailParticlesの発生を行う。
+	/// </summary>
+	/// <param name="center">center</param>
+	/// <param name="partVel">part速度</param>
+	/// <param name="weaponColor">weapon色</param>
+	/// <param name="params">params</param>
+	/// <param name="isDepleted">isDepleted</param>
+	void EmitTrailParticles(const KHEngine::Vector3& center, const KHEngine::Vector3& partVel, const KHEngine::Vector4& weaponColor, const ModeParams& params, bool isDepleted);
+
+	/// <summary>
+	/// Decomposeワールド行列処理を行う。
+	/// </summary>
+	/// <param name="mat">mat</param>
+	/// <param name="outPos">out位置</param>
+	/// <param name="outRot">out回転</param>
+	/// <param name="outScale">outスケール</param>
+	static void DecomposeWorldMatrix(const KHEngine::Matrix4x4& mat, KHEngine::Vector3& outPos, KHEngine::Quaternion& outRot, KHEngine::Vector3& outScale);
 
 private:
 	static constexpr uint32_t kMaxPrisms = 256;
@@ -158,8 +226,8 @@ private:
 	static constexpr size_t kMaxPurgedParts = 24;
 
 	Config config_{};
-	ParticleRenderer prismRenderer_;
-	ParticleRenderer sparkRenderer_;
+	KHEngine::ParticleRenderer prismRenderer_;
+	KHEngine::ParticleRenderer sparkRenderer_;
 	std::vector<PurgedPart> purgedParts_;
 	std::vector<PrismParticle> prisms_;
 	std::vector<SparkParticle> sparks_;

@@ -7,13 +7,35 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
+namespace {
+constexpr int kChargeMaxAmmo = 6;
+constexpr float kMaxChargeFrames = 48.0f; // 約0.8秒でフルチャージ
+constexpr float kMinFireChargeRatio = 0.3f;
+constexpr float kFullChargeRatio = 0.9f;
+constexpr float kMuzzleForwardOffset = 2.8f;
+constexpr float kBaseBulletSpeed = 7.5f;
+constexpr float kBonusBulletSpeed = 2.5f;
+constexpr float kFullChargeDamage = 18.0f;
+constexpr int kFullChargePenetration = 10;
+constexpr Vector3 kFullChargeScale = { 3.4f, 3.4f, 26.0f };
+constexpr Vector4 kFullChargeColor = { 1.0f, 0.95f, 0.30f, 1.0f };
+constexpr float kHalfChargeDamage = 6.0f;
+constexpr int kHalfChargePenetration = 2;
+constexpr Vector3 kHalfChargeScale = { 2.0f, 2.0f, 16.0f };
+constexpr Vector4 kHalfChargeColor = { 1.0f, 0.65f, 0.15f, 1.0f };
+constexpr float kFullChargeSeVolume = 1.0f;
+constexpr float kHalfChargeSeVolume = 0.9f;
+} // namespace
+
 void ChargeShotWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     owner_ = owner;
     object3dCommon_ = object3dCommon;
-    ammo_ = 6;
-    maxAmmo_ = 6;
+    ammo_ = kChargeMaxAmmo;
+    maxAmmo_ = kChargeMaxAmmo;
     chargeTimer_ = 0.0f;
-    maxChargeTime_ = 48.0f; // 約0.8秒で心地よくフルチャージ
+    maxChargeTime_ = kMaxChargeFrames;
     isCharging_ = false;
     hasPlayedMaxChargeSE_ = false;
     coreAnimTimer_ = 0.0f;
@@ -25,7 +47,7 @@ void ChargeShotWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon)
     chargeCoreObject_->Initialize(object3dCommon);
     chargeCoreObject_->SetModel("collider_sphere_player.obj");
     chargeCoreObject_->SetEnableLighting(false);
-    chargeCoreObject_->SetSelectLightings(0);
+    chargeCoreObject_->SetSelectLightings(Object3d::LightingMode::kNone);
     chargeCoreObject_->SetColor({ 1.0f, 0.95f, 0.25f, 1.0f });
     chargeCoreObject_->SetScale({ 0.001f, 0.001f, 0.001f });
 
@@ -34,7 +56,7 @@ void ChargeShotWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon)
     chargeAuraObject_->Initialize(object3dCommon);
     chargeAuraObject_->SetModel("collider_sphere_player.obj");
     chargeAuraObject_->SetEnableLighting(false);
-    chargeAuraObject_->SetSelectLightings(0);
+    chargeAuraObject_->SetSelectLightings(Object3d::LightingMode::kNone);
     chargeAuraObject_->SetColor({ 1.0f, 0.65f, 0.15f, 0.5f });
     chargeAuraObject_->SetScale({ 0.001f, 0.001f, 0.001f });
 }
@@ -126,8 +148,8 @@ void ChargeShotWeapon::Attack(Input* input,
         if (isCharging_) {
             float chargeRatio = std::clamp(chargeTimer_ / maxChargeTime_, 0.0f, 1.0f);
 
-            // 0.3以上のチャージがあれば発射
-            if (chargeRatio >= 0.3f) {
+            // 一定以上のチャージがあれば発射
+            if (chargeRatio >= kMinFireChargeRatio) {
                 Object3d* playerObj = owner_->GetObject3d();
                 if (playerObj) {
                     const Matrix4x4& mat = playerObj->GetmatWorld();
@@ -137,33 +159,32 @@ void ChargeShotWeapon::Attack(Input* input,
                     if (fLen > 0.0001f) { forwardVec.x /= fLen; forwardVec.y /= fLen; forwardVec.z /= fLen; }
 
                     Vector3 targetPos = owner_->GetReticleWorldPosition();
-                    Vector3 muzzlePos = { playerPos.x + forwardVec.x * 2.8f, playerPos.y + forwardVec.y * 2.8f, playerPos.z + forwardVec.z * 2.8f };
+                    Vector3 muzzlePos = { playerPos.x + forwardVec.x * kMuzzleForwardOffset, playerPos.y + forwardVec.y * kMuzzleForwardOffset, playerPos.z + forwardVec.z * kMuzzleForwardOffset };
 
                     Vector3 dir = { targetPos.x - muzzlePos.x, targetPos.y - muzzlePos.y, targetPos.z - muzzlePos.z };
                     float len = std::sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
                     if (len > 0.0001f) { dir.x /= len; dir.y /= len; dir.z /= len; }
                     else { dir = forwardVec; }
 
-                    float bSpeed = 7.5f + 2.5f * chargeRatio;
+                    float bSpeed = kBaseBulletSpeed + kBonusBulletSpeed * chargeRatio;
                     Vector3 vel = { dir.x * bSpeed, dir.y * bSpeed, dir.z * bSpeed };
 
                     auto bullet = std::make_unique<PlayerBullet>();
                     bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, owner_->GetReticleHoverEnemy());
 
-                    // フルチャージ（0.9以上）は特大貫通スナイパー弾！
-                    if (chargeRatio >= 0.9f) {
-                        bullet->SetDamage(18.0f);
-                        bullet->SetPenetrating(true, 10);
-                        // 超特大の長大貫通レーザービーム（直径3.4m、長さ26m！）
-                        bullet->SetBulletScale({ 3.4f, 3.4f, 26.0f });
-                        bullet->SetBulletColor({ 1.0f, 0.95f, 0.30f, 1.0f }); // 眩いホワイトゴールド
-                        SoundManager::GetInstance()->PlaySE("launcher.mp3", 1.0f);
+                    // フルチャージ時は特大貫通スナイパー弾
+                    if (chargeRatio >= kFullChargeRatio) {
+                        bullet->SetDamage(kFullChargeDamage);
+                        bullet->SetPenetrating(true, kFullChargePenetration);
+                        bullet->SetBulletScale(kFullChargeScale);
+                        bullet->SetBulletColor(kFullChargeColor);
+                        SoundManager::GetInstance()->PlaySE("launcher.mp3", kFullChargeSeVolume);
                     } else {
-                        bullet->SetDamage(6.0f);
-                        bullet->SetPenetrating(true, 2);
-                        bullet->SetBulletScale({ 2.0f, 2.0f, 16.0f });
-                        bullet->SetBulletColor({ 1.0f, 0.65f, 0.15f, 1.0f }); // ネオンオレンジ
-                        SoundManager::GetInstance()->PlaySE("shot.mp3", 0.9f);
+                        bullet->SetDamage(kHalfChargeDamage);
+                        bullet->SetPenetrating(true, kHalfChargePenetration);
+                        bullet->SetBulletScale(kHalfChargeScale);
+                        bullet->SetBulletColor(kHalfChargeColor);
+                        SoundManager::GetInstance()->PlaySE("shot.mp3", kHalfChargeSeVolume);
                     }
 
                     bullets.push_back(std::move(bullet));

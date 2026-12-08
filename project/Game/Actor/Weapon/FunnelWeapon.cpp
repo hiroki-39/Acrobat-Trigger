@@ -10,6 +10,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     owner_ = owner;
     object3dCommon_ = object3dCommon;
@@ -34,7 +36,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
 
     for (size_t i = 0; i < funnels_.size(); ++i) {
         auto& f = funnels_[i];
-        f.state = BitState::IDLE_HOVER;
+        f.state = BitState::kIdleHover;
         f.shotsFired = 0;
         f.maxShots = 3;
         f.shotTimer = 0.0f;
@@ -53,7 +55,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.bodyObject->Initialize(object3dCommon_);
         f.bodyObject->SetModel("resources/3dModels/funnel/funnel_body/funnel_body.obj");
         f.bodyObject->SetEnableLighting(false);
-        f.bodyObject->SetSelectLightings(12);
+        f.bodyObject->SetSelectLightings(Object3d::LightingMode::kHologramFrame);
         f.bodyObject->SetColor({ 0.20f, 0.75f, 1.0f, 0.92f }); // サイバーブルーエッジ＋暗金属
         f.bodyObject->SetScale({ 0.32f, 0.32f, 0.32f });
 
@@ -62,7 +64,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.coreObject->Initialize(object3dCommon_);
         f.coreObject->SetModel("resources/3dModels/funnel/funnel_core/funnel_core.obj");
         f.coreObject->SetEnableLighting(false);
-        f.coreObject->SetSelectLightings(13);
+        f.coreObject->SetSelectLightings(Object3d::LightingMode::kHologramCore);
         f.coreObject->SetColor({ 0.72f, 0.16f, 1.0f, 0.85f }); // サイバーバイオレットコア
         f.coreObject->SetScale({ 1.0f, 1.0f, 1.0f });
         f.coreObject->SetParent(f.bodyObject.get());
@@ -72,7 +74,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.ring1Object->Initialize(object3dCommon_);
         f.ring1Object->SetModel("resources/3dModels/funnel/funnel_ring1/funnel_ring1.obj");
         f.ring1Object->SetEnableLighting(false);
-        f.ring1Object->SetSelectLightings(10);
+        f.ring1Object->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         f.ring1Object->SetColor({ 0.95f, 0.20f, 0.92f, 1.0f }); // ネオンマゼンタ
         f.ring1Object->SetScale({ 1.0f, 1.0f, 1.0f });
         f.ring1Object->SetParent(f.bodyObject.get());
@@ -82,7 +84,7 @@ void FunnelWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         f.ring2Object->Initialize(object3dCommon_);
         f.ring2Object->SetModel("resources/3dModels/funnel/funnel_ring2/funnel_ring2.obj");
         f.ring2Object->SetEnableLighting(false);
-        f.ring2Object->SetSelectLightings(10);
+        f.ring2Object->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         f.ring2Object->SetColor({ 0.15f, 0.88f, 1.0f, 1.0f }); // ネオンサイバーシアン
         f.ring2Object->SetScale({ 1.0f, 1.0f, 1.0f });
         f.ring2Object->SetParent(f.bodyObject.get());
@@ -105,7 +107,7 @@ void FunnelWeapon::Reset() {
         const Matrix4x4& mat = owner_->GetObject3d()->GetmatWorld();
         Vector3 playerPos = { mat.m[3][0], mat.m[3][1], mat.m[3][2] };
         for (auto& f : funnels_) {
-            f.state = BitState::IDLE_HOVER;
+            f.state = BitState::kIdleHover;
             f.position = playerPos;
             f.shotsFired = 0;
             f.shotTimer = 0.0f;
@@ -220,8 +222,8 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
             lockedBossCarriage_ = -1;
             // ターゲット死亡時、攻撃中・接近中だった端末は帰還へ
             for (auto& f : funnels_) {
-                if (f.state == BitState::APPROACH || f.state == BitState::ATTACKING) {
-                    f.state = BitState::RETURNING;
+                if (f.state == BitState::kApproach || f.state == BitState::kAttacking) {
+                    f.state = BitState::kReturning;
                 }
             }
         }
@@ -230,7 +232,7 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
     // 全端末が自機周囲に待機しているかチェックし、新しいターゲットを索敵
     bool allAtHome = true;
     for (const auto& f : funnels_) {
-        if (f.state != BitState::IDLE_HOVER) {
+        if (f.state != BitState::kIdleHover) {
             allAtHome = false;
             break;
         }
@@ -248,7 +250,7 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
 
             // 4基一斉に出撃！
             for (size_t i = 0; i < funnels_.size(); ++i) {
-                funnels_[i].state = BitState::APPROACH;
+                funnels_[i].state = BitState::kApproach;
                 funnels_[i].shotsFired = 0;
                 funnels_[i].shotTimer = 8.0f + static_cast<float>(i) * 6.0f; // 到着後に順繰りに射撃開始
             }
@@ -278,14 +280,14 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
         };
 
         switch (f.state) {
-        case BitState::IDLE_HOVER: {
+        case BitState::kIdleHover: {
             destPos = homeStationPos;
             lookDir = pForward;
             moveRate = 0.20f;
             break;
         }
 
-        case BitState::APPROACH: {
+        case BitState::kApproach: {
             // 敵の包囲位置へ高速飛翔
             destPos = {
                 lockedTargetPos_.x + kSurroundOffsets[i].x,
@@ -304,12 +306,12 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
 
             // 包囲位置に接近したら攻撃ステートへ
             if (dist < 2.5f) {
-                f.state = BitState::ATTACKING;
+                f.state = BitState::kAttacking;
             }
             break;
         }
 
-        case BitState::ATTACKING: {
+        case BitState::kAttacking: {
             // 敵の周囲で少し旋回しながら位置キープ
             float orbit = hoverAnimTimer_ * 1.5f + static_cast<float>(i) * 1.57f;
             destPos = {
@@ -344,13 +346,13 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
 
                 // 所定回数（3発）撃ち終わったら帰還へ
                 if (f.shotsFired >= f.maxShots) {
-                    f.state = BitState::RETURNING;
+                    f.state = BitState::kReturning;
                 }
             }
             break;
         }
 
-        case BitState::RETURNING: {
+        case BitState::kReturning: {
             // 自機待機位置へ高速帰還
             destPos = homeStationPos;
             Vector3 toHome = { destPos.x - f.position.x, destPos.y - f.position.y, destPos.z - f.position.z };
@@ -363,7 +365,7 @@ void FunnelWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<Enemy
 
             // 緩めの判定で待機位置へスムーズに合流
             if (hDist < 3.2f) {
-                f.state = BitState::IDLE_HOVER;
+                f.state = BitState::kIdleHover;
                 f.shotsFired = 0;
             }
             break;
@@ -513,7 +515,7 @@ void FunnelWeapon::GetFunnelTrailStates(std::vector<Vector3>& outPositions, std:
     outIsAttacking.reserve(funnels_.size());
     for (const auto& f : funnels_) {
         outPositions.push_back(f.position);
-        bool isAttackFlight = (f.state == BitState::APPROACH || f.state == BitState::ATTACKING);
+        bool isAttackFlight = (f.state == BitState::kApproach || f.state == BitState::kAttacking);
         outIsAttacking.push_back(isAttackFlight ? 1 : 0);
     }
 }

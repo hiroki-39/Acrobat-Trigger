@@ -10,6 +10,9 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+namespace KHEngine {
+
+
 namespace
 {
 	// スムーズステップ (3t^2 - 2t^3): 加減速が滑らかで映画のような美しいトランジションを実現
@@ -24,7 +27,7 @@ class SceneManager::NoneTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::None); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kNone); }
 	bool IsTransitioning() const override { return false; }
 };
 
@@ -32,14 +35,14 @@ class SceneManager::FadeOutTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeOut); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeOut); }
 };
 
 class SceneManager::FadeOutHoldTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeOutHold); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeOutHold); }
 	bool ShouldHoldFullBlack() const override { return true; }
 };
 
@@ -47,7 +50,7 @@ class SceneManager::LoadingTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::Loading); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kLoading); }
 	bool ShouldHoldFullBlack() const override { return true; }
 };
 
@@ -55,7 +58,7 @@ class SceneManager::FadeInWaitTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeInWait); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeInWait); }
 	bool IsOpening() const override { return true; }
 };
 
@@ -63,7 +66,7 @@ class SceneManager::FadeInTransitionState final : public ITransitionState
 {
 public:
 	void Update(SceneManager& mgr, float dt) override;
-	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::FadeIn); }
+	int GetStateIndex() const override { return static_cast<int>(SceneManager::TransitionState::kFadeIn); }
 	bool IsOpening() const override { return true; }
 };
 
@@ -108,6 +111,7 @@ void SceneManager::LoadingTransitionState::Update(SceneManager& mgr, float /*dt*
 
 void SceneManager::FadeInWaitTransitionState::Update(SceneManager& mgr, float /*dt*/)
 {
+	// ロード直後の初回フレームのスパイクを避けるため、2フレーム待機してからフェードインを開始
 	mgr.transitionProgress_ = 0.0f;
 	mgr.UpdateCurrentScene();
 
@@ -122,12 +126,14 @@ void SceneManager::FadeInWaitTransitionState::Update(SceneManager& mgr, float /*
 
 void SceneManager::FadeInTransitionState::Update(SceneManager& mgr, float dt)
 {
+	// 新シーンを稼働させつつ、SmoothStep補間でフェードインを進行
 	mgr.UpdateCurrentScene();
 
 	mgr.fadeTimer_ += dt;
 	float t = std::clamp(mgr.fadeTimer_ / mgr.fadeDuration_, 0.0f, 1.0f);
 	mgr.transitionProgress_ = SmoothStep(t);
 
+	// 遷移完了後にパラメータを初期化して通常状態へ戻す
 	if (mgr.fadeTimer_ >= mgr.fadeDuration_)
 	{
 		mgr.ResetTransitionParamsAfterComplete();
@@ -191,12 +197,14 @@ void SceneManager::UpdateCurrentScene()
 
 void SceneManager::PerformSceneLoad()
 {
+	// 旧シーンの終了処理を実行してリソースを確実に解放
 	if (scene_)
 	{
 		scene_->Finalize();
 		scene_.reset();
 	}
 
+	// ファクトリ経由で次シーンを生成し、マネージャー参照を設定
 	assert(sceneFactory_);
 	scene_ = sceneFactory_->CreateScene(nextSceneName_);
 	if (scene_)
@@ -212,6 +220,7 @@ void SceneManager::PerformSceneLoad()
 		}
 #endif
 
+		// 新シーンの初期化とUIテキスト管理の対象シーン切替を実施
 		scene_->Initialize();
 		UITextManager::GetInstance()->SetCurrentScene(currentSceneName_);
 	}
@@ -344,12 +353,12 @@ void SceneManager::ChangeScene(const std::string& sceneName, float fadeDuration,
 	nextSceneName_ = sceneName;
 	fadeDuration_ = fadeDuration;
 	transitionType_ = type;
-	if (transitionType_ == TransitionType::Hexagon)
+	if (transitionType_ == TransitionType::kHexagon)
 	{
 		fadeColor_ = hexFadeColor_;
 		edgeColor_ = hexGlowColor_;
 	}
-	else if (transitionType_ == TransitionType::CRT_Off)
+	else if (transitionType_ == TransitionType::kCrtOff)
 	{
 		fadeColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };
 		edgeColor_ = { 0.35f, 0.90f, 1.0f, 1.0f };
@@ -417,7 +426,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::Text("方式切り替え:");
 	if (ImGui::RadioButton("ヘキサゴン (Hexagon)", &currentType, 1))
 	{
-		transitionType_ = TransitionType::Hexagon;
+		transitionType_ = TransitionType::kHexagon;
 		fadeDuration_ = 0.9f;
 		fadeColor_ = hexFadeColor_;
 		edgeColor_ = hexGlowColor_;
@@ -425,7 +434,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::SameLine();
 	if (ImGui::RadioButton("四角形グリッド (Square Grid)", &currentType, 0))
 	{
-		transitionType_ = TransitionType::SquareGrid;
+		transitionType_ = TransitionType::kSquareGrid;
 		fadeDuration_ = 0.5f;
 		fadeColor_ = squareFadeColor_;
 		edgeColor_ = squareEdgeColor_;
@@ -433,7 +442,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::SameLine();
 	if (ImGui::RadioButton("CRT 電源オフ (CRT TV Off)", &currentType, 2))
 	{
-		transitionType_ = TransitionType::CRT_Off;
+		transitionType_ = TransitionType::kCrtOff;
 		fadeDuration_ = 0.5f;
 		fadeColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };
 		edgeColor_ = { 0.35f, 0.90f, 1.0f, 1.0f };
@@ -442,7 +451,7 @@ void SceneManager::DrawTransitionSettingsUI()
 	ImGui::Separator();
 	ImGui::SliderFloat("遷移時間 (秒)", &fadeDuration_, 0.2f, 3.0f, "%.2f s");
 
-	if (transitionType_ == TransitionType::Hexagon)
+	if (transitionType_ == TransitionType::kHexagon)
 	{
 		ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.5f, 1.0f), "【ヘキサゴン・トランジション パラメータ】");
 		
@@ -496,3 +505,5 @@ void SceneManager::DrawTransitionSettingsUI()
 	}
 #endif
 }
+
+} // namespace KHEngine

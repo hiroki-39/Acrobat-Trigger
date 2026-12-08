@@ -1,6 +1,9 @@
 ﻿#pragma once
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 
+namespace KHEngine {
+
+
 // スプライト共有部
 class SpriteCommon
 {
@@ -37,9 +40,11 @@ private://メンバ変数
 	DirectXCommon* dxCommon_;
 
 	//ルートシグネチャ
-	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
+	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 
 	//グラフィックスパイプラインステート
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 };
 
+
+} // namespace KHEngine

@@ -1,6 +1,9 @@
 #pragma once
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 
+namespace KHEngine {
+
+
 class ModelCommon
 {
 public://　メンバ関数
@@ -20,3 +23,5 @@ private://　メンバ変数
 
 };
 
+
+} // namespace KHEngine

@@ -4,10 +4,13 @@
 #include <Windows.h> 
 #include <cstdio>
 
+namespace KHEngine {
+
+
 
 void Skybox::Initialize(DirectXCommon* dxCommon, const std::string& cubemapTexturePath)
 {
-	this->dxCommon = dxCommon;
+	this->dxCommon_ = dxCommon;
 
 	// テクスチャを読み込む
 	TextureManager::GetInstance()->LoadTexture(cubemapTexturePath);
@@ -44,26 +47,26 @@ void Skybox::Update()
 void Skybox::Draw()
 {
 	// ルートシグネチャとパイプラインステートをセット
-	dxCommon->GetCommandList()->SetGraphicsRootSignature(rootSignature.Get());
-	dxCommon->GetCommandList()->SetPipelineState(graphicsPipelineState.Get());
+	dxCommon_->GetCommandList()->SetGraphicsRootSignature(rootSignature_.Get());
+	dxCommon_->GetCommandList()->SetPipelineState(graphicsPipelineState_.Get());
 
 	// トポロジー（形状）を設定 (これを忘れると三角形が描画されません)
-	dxCommon->GetCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	dxCommon_->GetCommandList()->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 	//VBVの設定
-	dxCommon->GetCommandList()->IASetVertexBuffers(0, 1, &vertexBufferView);
+	dxCommon_->GetCommandList()->IASetVertexBuffers(0, 1, &vertexBufferView_);
 
 	//IBVの設定
-	dxCommon->GetCommandList()->IASetIndexBuffer(&indexBufferView);
+	dxCommon_->GetCommandList()->IASetIndexBuffer(&indexBufferView_);
 
 	//CBVの設定
-	dxCommon->GetCommandList()->SetGraphicsRootConstantBufferView(0, transformationResource_->GetGPUVirtualAddress());
+	dxCommon_->GetCommandList()->SetGraphicsRootConstantBufferView(0, transformationResource_->GetGPUVirtualAddress());
 
 	//SRVのDescriptorTableの先頭を設定
 	SrvManager::GetInstance()->SetGraphicsRootDescriptorTable(1, cubemapSrvIndex_);
 
 	//描画！
-	dxCommon->GetCommandList()->DrawIndexedInstanced(36, 1, 0, 0, 0);
+	dxCommon_->GetCommandList()->DrawIndexedInstanced(36, 1, 0, 0, 0);
 }
 void Skybox::CreateBufferResource()
 {
@@ -107,14 +110,14 @@ void Skybox::CreateBufferResource()
 	}
 
 	//頂点リソースを作る
-	vertexResource_ = dxCommon->CreateBufferResource(sizeof(verteies));
+	vertexResource_ = dxCommon_->CreateBufferResource(sizeof(verteies));
 
 	//リソースの先頭からアドレスから使う
-	vertexBufferView.BufferLocation = vertexResource_->GetGPUVirtualAddress();
+	vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
 	//使用するリソースのサイズは頂点サイズ
-	vertexBufferView.SizeInBytes = UINT(sizeof(verteies));
+	vertexBufferView_.SizeInBytes = UINT(sizeof(verteies));
 	//1頂点あたりのサイズ
-	vertexBufferView.StrideInBytes = sizeof(SkyboxVertexData);
+	vertexBufferView_.StrideInBytes = sizeof(SkyboxVertexData);
 
 	SkyboxVertexData* verteiesData = nullptr;
 
@@ -135,13 +138,13 @@ void Skybox::CreateBufferResource()
 
 	size_t sizeinBytes = sizeof(indices);
 
-	indexResource_ = dxCommon->CreateBufferResource(sizeinBytes);
+	indexResource_ = dxCommon_->CreateBufferResource(sizeinBytes);
 
-	indexBufferView.BufferLocation = indexResource_->GetGPUVirtualAddress();
+	indexBufferView_.BufferLocation = indexResource_->GetGPUVirtualAddress();
 
-	indexBufferView.SizeInBytes = UINT(sizeinBytes);
+	indexBufferView_.SizeInBytes = UINT(sizeinBytes);
 
-	indexBufferView.Format = DXGI_FORMAT_R32_UINT;
+	indexBufferView_.Format = DXGI_FORMAT_R32_UINT;
 
 	uint32_t* indexData_ = nullptr;
 
@@ -153,7 +156,7 @@ void Skybox::CreateBufferResource()
 void Skybox::CreateTransformationResource()
 {
 	//WVP用のリソースを作る
-	transformationResource_ = dxCommon->CreateBufferResource(sizeof(TransformationMatrix));
+	transformationResource_ = dxCommon_->CreateBufferResource(sizeof(TransformationMatrix));
 
 	//書き込むためのアドレス取得
 	transformationResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformationMatrixData_));
@@ -230,9 +233,9 @@ void Skybox::CreateRootSignature()
 
 
 	//バイナリを元に生成
-	hr = dxCommon->GetDevice()->CreateRootSignature(0,
+	hr = dxCommon_->GetDevice()->CreateRootSignature(0,
 		signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
-		IID_PPV_ARGS(&rootSignature));
+		IID_PPV_ARGS(&rootSignature_));
 }
 
 void Skybox::CreateGraphicsPipeline()
@@ -284,15 +287,15 @@ void Skybox::CreateGraphicsPipeline()
 	rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
 
 	//shaderをコンパイルする
-	Microsoft::WRL::ComPtr <IDxcBlob> vertexShaderBlob = dxCommon->compileshader(L"resources/shaders/Skybox.VS.hlsl", L"vs_6_0");
+	Microsoft::WRL::ComPtr <IDxcBlob> vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Skybox.VS.hlsl", L"vs_6_0");
 
-	Microsoft::WRL::ComPtr <IDxcBlob> pixelShaderBlob = dxCommon->compileshader(L"resources/shaders/Skybox.PS.hlsl", L"ps_6_0");
+	Microsoft::WRL::ComPtr <IDxcBlob> pixelShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Skybox.PS.hlsl", L"ps_6_0");
 
 	//PSOを生成
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc{};
 
 	//RootSignature
-	graphicsPipelineStateDesc.pRootSignature = rootSignature.Get();
+	graphicsPipelineStateDesc.pRootSignature = rootSignature_.Get();
 
 	//InputLayout
 	graphicsPipelineStateDesc.InputLayout = inputLayoutDesc;
@@ -336,6 +339,8 @@ void Skybox::CreateGraphicsPipeline()
 	graphicsPipelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
 	//実際に作成
-	hr = dxCommon->GetDevice()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&graphicsPipelineState));
+	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&graphicsPipelineState_));
 }
 
+
+} // namespace KHEngine

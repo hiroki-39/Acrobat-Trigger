@@ -26,46 +26,48 @@
 #include <fstream>
 #include <cstdio>
 
+using namespace KHEngine;
+
 class BossBattleController::NotActiveState final : public BossBattleController::State
 {
 public:
 	void Update(BossBattleController& /*ctrl*/, float /*dt*/, const BossBattleContext& /*ctx*/) override {}
-	BossBattleController::Step GetStep() const override { return BossBattleController::Step::NOT_ACTIVE; }
+	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kNotActive; }
 };
 
 class BossBattleController::FinishedState final : public BossBattleController::State
 {
 public:
 	void Update(BossBattleController& /*ctrl*/, float /*dt*/, const BossBattleContext& /*ctx*/) override {}
-	BossBattleController::Step GetStep() const override { return BossBattleController::Step::FINISHED; }
+	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kFinished; }
 };
 
 class BossBattleController::DefeatedSequenceState final : public BossBattleController::State
 {
 public:
 	void Update(BossBattleController& ctrl, float dt, const BossBattleContext& ctx) override;
-	BossBattleController::Step GetStep() const override { return BossBattleController::Step::DEFEATED_SEQUENCE; }
+	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kDefeatedSequence; }
 };
 
 class BossBattleController::TimeOverAttackState final : public BossBattleController::State
 {
 public:
 	void Update(BossBattleController& ctrl, float dt, const BossBattleContext& ctx) override;
-	BossBattleController::Step GetStep() const override { return BossBattleController::Step::TIME_OVER_ATTACK; }
+	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kTimeOverAttack; }
 };
 
 class BossBattleController::BattleState final : public BossBattleController::State
 {
 public:
 	void Update(BossBattleController& ctrl, float dt, const BossBattleContext& ctx) override;
-	BossBattleController::Step GetStep() const override { return BossBattleController::Step::BATTLE; }
+	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kBattle; }
 };
 
 class BossBattleController::WarningAlertState final : public BossBattleController::State
 {
 public:
 	void Update(BossBattleController& ctrl, float dt, const BossBattleContext& ctx) override;
-	BossBattleController::Step GetStep() const override { return BossBattleController::Step::WARNING_ALERT; }
+	BossBattleController::Step GetStep() const override { return BossBattleController::Step::kWarningAlert; }
 };
 
 BossBattleController::BossBattleController()
@@ -122,7 +124,7 @@ void BossBattleController::Initialize(Object3dCommon* object3dCommon, SpriteComm
 	bossTimeOverBeam_ = std::make_unique<Object3d>();
 	bossTimeOverBeam_->Initialize(object3dCommon);
 	bossTimeOverBeam_->SetModel("beam_enemy.obj");
-	bossTimeOverBeam_->SetSelectLightings(6);
+	bossTimeOverBeam_->SetSelectLightings(Object3d::LightingMode::kBeamPlasma);
 	bossTimeOverBeam_->SetEnableLighting(false);
 	bossTimeOverBeam_->SetColor({ 1.0f, 0.95f, 0.35f, 1.0f });
 
@@ -216,7 +218,7 @@ void BossBattleController::Reset()
 
 void BossBattleController::Draw3D()
 {
-	if (GetStep() == Step::TIME_OVER_ATTACK)
+	if (GetStep() == Step::kTimeOverAttack)
 	{
 		if (bossTimeOverChargeSphere_) bossTimeOverChargeSphere_->Draw();
 		if (bossTimeOverBeam_) bossTimeOverBeam_->Draw();
@@ -226,7 +228,7 @@ void BossBattleController::Draw3D()
 void BossBattleController::DrawHpSprites(float hpRate)
 {
 	Step step = GetStep();
-	if (step == Step::BATTLE || step == Step::DEFEATED_SEQUENCE)
+	if (step == Step::kBattle || step == Step::kDefeatedSequence)
 	{
 		float barW = 600.0f;
 		if (bossHpBarBgSprite_) { bossHpBarBgSprite_->Update(); bossHpBarBgSprite_->Draw(); }
@@ -286,7 +288,7 @@ void BossBattleController::TriggerTimeOverCannonSequence(bool nonLethal, const B
 
 void BossBattleController::StartWarningSequence(const BossBattleContext& ctx)
 {
-	if (GetStep() != Step::NOT_ACTIVE) return;
+	if (GetStep() != Step::kNotActive) return;
 
 	ChangeState(std::make_unique<WarningAlertState>());
 	bossWarningTimer_ = 0.0f;
@@ -329,7 +331,7 @@ void BossBattleController::Update(float dt, const BossBattleContext& ctx)
 	if (ctx.bossFinisherSequence && ctx.bossFinisherSequence->IsActive())
 	{
 		(*ctx.isBossSpawned) = true;
-		if (GetStep() == Step::NOT_ACTIVE)
+		if (GetStep() == Step::kNotActive)
 		{
 			ChangeState(std::make_unique<BattleState>());
 		}
@@ -713,11 +715,11 @@ void BossBattleController::DrawUI(bool isStartCutscene, bool isGameOver, bool is
 
 	auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
 	auto textMgr = UITextManager::GetInstance();
-	ImFont* fontMplus = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::Japanese_MPLUS) : ImGui::GetFont();
+	ImFont* fontMplus = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : ImGui::GetFont();
 	if (!fontMplus) fontMplus = ImGui::GetFont();
 
 	// 1. WARNING警告演出（赤フラッシュ、警告ストライプ、点滅テキスト）
-	if (GetStep() == Step::WARNING_ALERT)
+	if (GetStep() == Step::kWarningAlert)
 	{
 		float warnT = bossWarningTimer_;
 		float pulse = 0.5f + 0.5f * std::sin(warnT * 12.0f); // 高速明滅パルス
@@ -834,7 +836,7 @@ void BossBattleController::DrawUI(bool isStartCutscene, bool isGameOver, bool is
 	}
 
 	// 2. ボスHPゲージUI（戦闘中・撃破演出中）
-	if ((GetStep() == Step::BATTLE || GetStep() == Step::TIME_OVER_ATTACK || GetStep() == Step::DEFEATED_SEQUENCE) && ctx.armoredTrainBoss)
+	if ((GetStep() == Step::kBattle || GetStep() == Step::kTimeOverAttack || GetStep() == Step::kDefeatedSequence) && ctx.armoredTrainBoss)
 	{
 		float barW = 600.0f * scale;
 		float barH = 18.0f * scale;
@@ -956,7 +958,7 @@ void BossBattleController::DrawUI(bool isStartCutscene, bool isGameOver, bool is
 		}
 
 		// 4. ボス戦制限時間タイマー表示（戦闘中・タイムオーバー時：JSON設定連動 ＆ 超大型ハイビジビリティ表示！）
-		if (GetStep() == Step::BATTLE || GetStep() == Step::TIME_OVER_ATTACK)
+		if (GetStep() == Step::kBattle || GetStep() == Step::kTimeOverAttack)
 		{
 			const UITextItem* timerItem = textMgr ? textMgr->GetTextItem("BossTimer", "GAMEPLAY") : nullptr;
 
@@ -972,7 +974,7 @@ void BossBattleController::DrawUI(bool isStartCutscene, bool isGameOver, bool is
 
 			// フォントサイズは設定ファイルから取得（デフォルト 28px で大きく見やすい！）
 			float tFontSize = (timerItem ? timerItem->fontSize : 28.0f) * scale;
-			ImFont* timerFont = (timerItem && imguiManager) ? imguiManager->GetFont(timerItem->fontType) : (imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::English_FiraMono) : fontMplus);
+			ImFont* timerFont = (timerItem && imguiManager) ? imguiManager->GetFont(timerItem->fontType) : (imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : fontMplus);
 			if (!timerFont) timerFont = fontMplus;
 
 			ImVec2 tSize = timerFont->CalcTextSizeA(tFontSize, FLT_MAX, -1.0f, fullTimerStr.c_str());
@@ -1025,7 +1027,7 @@ void BossBattleController::DrawUI(bool isStartCutscene, bool isGameOver, bool is
 		}
 
 		// 6. 撃破演出中の「TARGET DESTROYED」テキスト表示（JSON設定連動）
-		if (GetStep() == Step::DEFEATED_SEQUENCE)
+		if (GetStep() == Step::kDefeatedSequence)
 		{
 			const UITextItem* defItem = textMgr ? textMgr->GetTextItem("BossDefeatedTitle", "GAMEPLAY") : nullptr;
 			const char* clearText = (defItem && !defItem->text.empty()) ? defItem->text.c_str() : "TARGET DESTROYED";

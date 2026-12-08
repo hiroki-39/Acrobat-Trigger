@@ -3,6 +3,9 @@
 #include <xaudio2.h>
 #include <cassert>
 
+namespace KHEngine {
+
+
 class Sound
 {
 public:
@@ -23,3 +26,5 @@ private:
 
 	bool loaded_ = false;
 };
+
+} // namespace KHEngine

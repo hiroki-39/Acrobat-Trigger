@@ -1,4 +1,7 @@
 ﻿#pragma once
+
+namespace KHEngine {
+
 class D3DResourceLeakChecker
 {
 public:
@@ -9,3 +12,5 @@ public:
 	~D3DResourceLeakChecker();
 };
 
+
+} // namespace KHEngine

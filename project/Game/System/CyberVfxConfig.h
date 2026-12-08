@@ -12,10 +12,10 @@ public:
 	/// 共通3段階カラーパレット（resources/json/effects/cyber_palette.json）
 	/// </summary>
 	struct PaletteConfig {
-		Vector4 pureWhite      = { 1.30f, 1.40f, 1.60f, 1.00f };
-		Vector4 cyberBlue      = { 0.08f, 0.48f, 1.65f, 0.98f };
-		Vector4 neonMagenta    = { 1.45f, 0.00f, 0.88f, 0.88f };
-		Vector4 neonMagentaEnd = { 1.30f, 0.00f, 0.80f, 0.00f };
+		KHEngine::Vector4 pureWhite      = { 1.30f, 1.40f, 1.60f, 1.00f };
+		KHEngine::Vector4 cyberBlue      = { 0.08f, 0.48f, 1.65f, 0.98f };
+		KHEngine::Vector4 neonMagenta    = { 1.45f, 0.00f, 0.88f, 0.88f };
+		KHEngine::Vector4 neonMagentaEnd = { 1.30f, 0.00f, 0.80f, 0.00f };
 
 		float whiteEnd   = 0.08f; // 純白を維持する割合 (0.0 ~ whiteEnd)
 		float blueEnd    = 0.45f; // シアンブルーへ遷移完了する割合
@@ -32,15 +32,15 @@ public:
 			float flashHeight = 0.75f;
 			float flashVHeight = 2.2f;
 			float flashLife = 0.11f;
-			Vector4 flashStartColor = { 1.80f, 2.00f, 2.20f, 1.00f };
-			Vector4 flashEndColor   = { 0.10f, 0.55f, 1.65f, 0.00f };
+			KHEngine::Vector4 flashStartColor = { 1.80f, 2.00f, 2.20f, 1.00f };
+			KHEngine::Vector4 flashEndColor   = { 0.10f, 0.55f, 1.65f, 0.00f };
 
 			float ringStartScale = 0.45f;
 			float ringEndScale   = 1.65f;
 			float ringLife       = 0.16f;
 			float ringRotSpeed   = 7.0f;
-			Vector4 ringStartColor = { 0.08f, 0.52f, 1.65f, 0.95f };
-			Vector4 ringEndColor   = { 1.45f, 0.02f, 0.90f, 0.00f };
+			KHEngine::Vector4 ringStartColor = { 0.08f, 0.52f, 1.65f, 0.95f };
+			KHEngine::Vector4 ringEndColor   = { 1.45f, 0.02f, 0.90f, 0.00f };
 
 			int voxelCount = 2;
 			float voxelSize = 0.18f;
@@ -60,8 +60,8 @@ public:
 			float ringLife       = 0.18f;
 			float ringTiltX      = 0.35f;
 			float ringRotSpeed   = -6.0f;
-			Vector4 ringStartColor = { 0.08f, 0.52f, 1.70f, 0.90f };
-			Vector4 ringEndColor   = { 1.50f, 0.02f, 0.90f, 0.00f };
+			KHEngine::Vector4 ringStartColor = { 0.08f, 0.52f, 1.70f, 0.90f };
+			KHEngine::Vector4 ringEndColor   = { 1.50f, 0.02f, 0.90f, 0.00f };
 
 			int glitchCount = 2;
 			float glitchLength = 1.8f;
@@ -79,14 +79,14 @@ public:
 		struct BombExplosion {
 			float coreStartScale = 12.0f;
 			float coreLife       = 0.16f;
-			Vector4 coreStartColor = { 2.20f, 2.30f, 2.50f, 1.00f };
-			Vector4 coreEndColor   = { 0.10f, 0.55f, 1.65f, 0.00f };
+			KHEngine::Vector4 coreStartColor = { 2.20f, 2.30f, 2.50f, 1.00f };
+			KHEngine::Vector4 coreEndColor   = { 0.10f, 0.55f, 1.65f, 0.00f };
 
 			float flareHLength    = 18.0f;
 			float flareVLength    = 15.0f;
 			float flareThickness  = 2.8f;
 			float flareLife       = 0.16f;
-			Vector4 flareStartColor = { 2.00f, 2.20f, 2.40f, 1.00f };
+			KHEngine::Vector4 flareStartColor = { 2.00f, 2.20f, 2.40f, 1.00f };
 
 			float ringStartBase = 1.6f;
 			float ringStartStep = 0.6f;
@@ -94,8 +94,8 @@ public:
 			float ringEndStep   = 2.2f;
 			float ringLifeBase  = 0.45f;
 			float ringLifeStep  = 0.04f;
-			Vector4 ringStartColor = { 0.08f, 0.52f, 1.75f, 1.00f };
-			Vector4 ringEndColor   = { 1.55f, 0.02f, 0.95f, 0.00f };
+			KHEngine::Vector4 ringStartColor = { 0.08f, 0.52f, 1.75f, 1.00f };
+			KHEngine::Vector4 ringEndColor   = { 1.55f, 0.02f, 0.95f, 0.00f };
 
 			int burstVoxelCount = 96;
 			float burstVoxelSpeedMin   = 16.0f;
@@ -113,9 +113,9 @@ public:
 			float coreWidth    = 0.18f;
 			float glowWidth    = 0.42f;
 			float magentaWidth = 0.72f;
-			Vector4 coreColor    = { 1.20f, 1.25f, 1.35f, 0.95f };
-			Vector4 glowColor    = { 0.14f, 0.78f, 1.65f, 0.85f };
-			Vector4 magentaColor = { 1.50f, 0.05f, 0.95f, 0.65f };
+			KHEngine::Vector4 coreColor    = { 1.20f, 1.25f, 1.35f, 0.95f };
+			KHEngine::Vector4 glowColor    = { 0.14f, 0.78f, 1.65f, 0.85f };
+			KHEngine::Vector4 magentaColor = { 1.50f, 0.05f, 0.95f, 0.65f };
 		} funnelTrail;
 	};
 
@@ -123,10 +123,10 @@ public:
 	/// プレイヤースラスターVFX設定（resources/json/effects/thruster_vfx.json）
 	/// </summary>
 	struct ThrusterVfxConfig {
-		Vector4 normalCyanGlow    = { 0.14f, 0.72f, 1.50f, 0.48f };
-		Vector4 boostMagentaGlow  = { 1.38f, 0.10f, 0.92f, 0.54f };
-		Vector4 whiteCoreColor    = { 1.00f, 1.00f, 1.00f, 0.56f };
-		Vector4 trailMagentaColor = { 1.35f, 0.06f, 0.90f, 0.24f };
+		KHEngine::Vector4 normalCyanGlow    = { 0.14f, 0.72f, 1.50f, 0.48f };
+		KHEngine::Vector4 boostMagentaGlow  = { 1.38f, 0.10f, 0.92f, 0.54f };
+		KHEngine::Vector4 whiteCoreColor    = { 1.00f, 1.00f, 1.00f, 0.56f };
+		KHEngine::Vector4 trailMagentaColor = { 1.35f, 0.06f, 0.90f, 0.24f };
 
 		float normalConeLength = 1.25f;
 		float boostConeLength  = 2.25f;
@@ -152,13 +152,17 @@ public:
 		float boostRingStartBase = 0.45f;
 		float boostRingEndBase   = 2.00f;
 		float boostRingLifeBase  = 0.45f;
-		Vector4 boostRingFirstColor = { 0.35f, 0.92f, 1.55f, 0.60f };
-		Vector4 boostRingOtherColor = { 1.40f, 0.08f, 0.92f, 0.52f };
+		KHEngine::Vector4 boostRingFirstColor = { 0.35f, 0.92f, 1.55f, 0.60f };
+		KHEngine::Vector4 boostRingOtherColor = { 1.40f, 0.08f, 0.92f, 0.52f };
 		float boostFlashScaleRatio  = 0.72f;
 		float boostFlashAlpha       = 0.75f;
 	};
 
 public:
+	/// <summary>
+	/// シングルトンインスタンスを取得する。
+	/// </summary>
+	/// <returns>取得したシングルトンインスタンス。</returns>
 	static CyberVfxConfig* GetInstance();
 
 	/// <summary>
@@ -184,20 +188,35 @@ public:
 	/// <summary>
 	/// 共通の3段階カラーカーブ（純白 → シアンブルー → ネオンマゼンタ）を評価する
 	/// </summary>
-	Vector4 EvaluateThreeStageColor(float ratio, float alphaScale = 1.0f) const;
+	KHEngine::Vector4 EvaluateThreeStageColor(float ratio, float alphaScale = 1.0f) const;
 
 	/// <summary>
 	/// ImGuiによるリアルタイム調整・JSON再読込/保存ウィンドウ描画
 	/// </summary>
 	void DrawImGui(bool* pOpen = nullptr);
 
+	/// <summary>
+	/// Palette処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	const PaletteConfig& Palette() const { return palette_; }
 
+	/// <summary>
+	/// 武器処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	const WeaponVfxConfig& Weapon() const { return weapon_; }
 
+	/// <summary>
+	/// スラスター処理を行う。
+	/// </summary>
+	/// <returns>処理結果の戻り値。</returns>
 	const ThrusterVfxConfig& Thruster() const { return thruster_; }
 
 private:
+	/// <summary>
+	/// CyberVfxConfigのコンストラクタ。
+	/// </summary>
 	CyberVfxConfig() = default;
 
 	PaletteConfig palette_{};

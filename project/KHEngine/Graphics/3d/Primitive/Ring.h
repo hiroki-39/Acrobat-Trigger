@@ -2,6 +2,9 @@
 #include "KHEngine/Math/MathCommon.h"
 #include <vector>
 
+namespace KHEngine {
+
+
 namespace KHPrimitive {
 
 struct RingVertex {
@@ -20,3 +23,5 @@ struct RingVertex {
 std::vector<RingVertex> CreateRingVertices(uint32_t division, float innerRadius, float outerRadius);
 
 } // namespace KHPrimitive
+
+} // namespace KHEngine

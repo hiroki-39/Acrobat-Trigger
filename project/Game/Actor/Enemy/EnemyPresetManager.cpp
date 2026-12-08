@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <cmath>
 
+using namespace KHEngine;
+
 using json = nlohmann::json;
 
 EnemyPresetManager* EnemyPresetManager::GetInstance() {

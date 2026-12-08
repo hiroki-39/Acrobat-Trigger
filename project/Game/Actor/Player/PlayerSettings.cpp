@@ -9,6 +9,8 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+using namespace KHEngine;
+
 void PlayerSettings::Load(Player& player, const std::string& filepath) {
     std::ifstream file(filepath);
     if (!file.is_open()) {
@@ -207,9 +209,9 @@ void PlayerSettings::DrawImGui(Player& player) {
         ImGui::Text("【翼破損＆モジュラーパーツ (Wing Damage)】");
         auto wingStateName = [](Player::WingState s) -> const char* {
             switch (s) {
-            case Player::WingState::Intact:  return "正常 (INTACT)";
-            case Player::WingState::Damaged: return "損傷警告 (DAMAGED)";
-            case Player::WingState::Broken:  return "破損 (BROKEN)";
+            case Player::WingState::kIntact:  return "正常 (INTACT)";
+            case Player::WingState::kDamaged: return "損傷警告 (DAMAGED)";
+            case Player::WingState::kBroken:  return "破損 (BROKEN)";
             default:                         return "UNKNOWN";
             }
         };
@@ -219,12 +221,12 @@ void PlayerSettings::DrawImGui(Player& player) {
             wingStateName(player.wings_[1].state), player.wings_[1].hp, Player::WingSlot::kMaxHp);
         if (ImGui::Button("左翼ダメージ")) {
             player.wings_[0].hitCooldown = 0.0f;
-            player.DamageWing(Player::PlayerPart::LeftWing);
+            player.DamageWing(Player::PlayerPart::kLeftWing);
         }
         ImGui::SameLine();
         if (ImGui::Button("右翼ダメージ")) {
             player.wings_[1].hitCooldown = 0.0f;
-            player.DamageWing(Player::PlayerPart::RightWing);
+            player.DamageWing(Player::PlayerPart::kRightWing);
         }
         ImGui::SameLine();
         if (ImGui::Button("両翼修復 (Repair)")) {
@@ -286,7 +288,7 @@ void PlayerSettings::DrawImGui(Player& player) {
 
             if (ImGui::Button("今すぐショートテスト (Test Short)")) {
                 for (int i = 0; i < 2; ++i) {
-                    if (player.wings_[i].state == Player::WingState::Broken) {
+                    if (player.wings_[i].state == Player::WingState::kBroken) {
                         player.wings_[i].prismEmitTimer = 0.0f;
                     }
                 }
@@ -309,7 +311,7 @@ void PlayerSettings::DrawImGui(Player& player) {
         if (currentTypeIdx >= 0 && currentTypeIdx < 7) {
             ImGui::Text("現在の形態: %s", memNames[currentTypeIdx]);
         }
-        if (player.pendingMemoryType_ != MemoryType::NONE) {
+        if (player.pendingMemoryType_ != MemoryType::kNone) {
             int pendingIdx = static_cast<int>(player.pendingMemoryType_);
             if (pendingIdx >= 0 && pendingIdx < 7) {
                 ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.2f, 1.0f), "保持データ(翼修復で起動): %s", memNames[pendingIdx]);
@@ -322,15 +324,15 @@ void PlayerSettings::DrawImGui(Player& player) {
         }
         ImGui::SameLine();
         if (ImGui::Button("ボム (BOMB)")) {
-            player.EquipMemory(MemoryType::BOMB);
+            player.EquipMemory(MemoryType::kBomb);
         }
         ImGui::SameLine();
         if (ImGui::Button("拡散弾 (SPREAD)")) {
-            player.EquipMemory(MemoryType::SPREAD);
+            player.EquipMemory(MemoryType::kSpread);
         }
         ImGui::SameLine();
         if (ImGui::Button("サイバービット (CYBER_BIT)")) {
-            player.EquipMemory(MemoryType::CYBER_BIT);
+            player.EquipMemory(MemoryType::kCyberBit);
         }
     }
 

@@ -1,6 +1,13 @@
 #include "ImGuiManager.h"
+#include "KHEngine/Core/Services/EngineServices.h"
+#ifdef ENABLE_EDITOR
+#include "KHEngine/Debug/Editor/EditorSystem.h"
+#endif
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 #include <filesystem>
+
+namespace KHEngine {
+
 
 void ImGuiManager::Initialize([[maybe_unused]]DirectXCommon* dxcommon, [[maybe_unused]] WinApp* winApp)
 {
@@ -40,34 +47,34 @@ void ImGuiManager::Initialize([[maybe_unused]]DirectXCommon* dxcommon, [[maybe_u
 	};
 
 	// 1. デフォルトUIフォント (YuGothR 14px)
-	fonts_[static_cast<size_t>(FontType::Default)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kDefault)] = loadFont(
 		"resources/font/YuGothR.ttc",
 		14.0f,
 		io.Fonts->GetGlyphRangesJapanese()
 	);
-	if (!fonts_[static_cast<size_t>(FontType::Default)]) {
-		fonts_[static_cast<size_t>(FontType::Default)] = io.Fonts->AddFontDefault();
+	if (!fonts_[static_cast<size_t>(FontType::kDefault)]) {
+		fonts_[static_cast<size_t>(FontType::kDefault)] = io.Fonts->AddFontDefault();
 	}
 
 	// 2. 日本語 MPLUS フォント (通常 24px / 大 48px)
-	fonts_[static_cast<size_t>(FontType::Japanese_MPLUS)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kJapaneseMplus)] = loadFont(
 		"resources/font/MPLUS1p-Medium.ttf",
 		24.0f,
 		io.Fonts->GetGlyphRangesJapanese()
 	);
-	fonts_[static_cast<size_t>(FontType::Japanese_MPLUS_Large)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kJapaneseMplusLarge)] = loadFont(
 		"resources/font/MPLUS1p-Medium.ttf",
 		48.0f,
 		io.Fonts->GetGlyphRangesJapanese()
 	);
 
 	// 3. 英数等幅 FiraMono フォント (スコア・タイマー等用 通常 24px / 大 48px)
-	fonts_[static_cast<size_t>(FontType::English_FiraMono)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kEnglishFiraMono)] = loadFont(
 		"resources/font/FiraMono-Medium.ttf",
 		24.0f,
 		io.Fonts->GetGlyphRangesDefault()
 	);
-	fonts_[static_cast<size_t>(FontType::English_FiraMono_Large)] = loadFont(
+	fonts_[static_cast<size_t>(FontType::kEnglishFiraMonoLarge)] = loadFont(
 		"resources/font/FiraMono-Medium.ttf",
 		48.0f,
 		io.Fonts->GetGlyphRangesDefault()
@@ -136,9 +143,7 @@ void ImGuiManager::Draw()
 {
 #ifdef USE_IMGUI
 
-	// デスクリプタヒープの設定
-	//ID3D12DescriptorHeap* ppHeaps[] = { srvHeap_.get()};
-	//dxCommon_->GetCommandList()->SetDescriptorHeaps(_countof(ppHeaps), ppHeaps);
+	// ImGuiの描画コマンドをDirectX 12コマンドリストへ発行
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon_->GetCommandList());
 
 #endif // USE_IMGUI
@@ -264,10 +269,37 @@ void ImGuiManager::ApplyModernDarkTheme()
 ImFont* ImGuiManager::GetFont(FontType type) const
 {
 	size_t idx = static_cast<size_t>(type);
-	if (idx < static_cast<size_t>(FontType::Count) && fonts_[idx] != nullptr)
+	if (idx < static_cast<size_t>(FontType::kCount) && fonts_[idx] != nullptr)
 	{
 		return fonts_[idx];
 	}
-	return fonts_[static_cast<size_t>(FontType::Default)];
+	return fonts_[static_cast<size_t>(FontType::kDefault)];
 }
-#endif
+
+bool ImGuiManager::TryGetGameViewport(ImDrawList*& outDrawList, ImVec2& outViewPos, ImVec2& outViewSize)
+{
+	if (ImGui::GetCurrentContext() == nullptr) return false;
+	ImGuiViewport* viewport = ImGui::GetMainViewport();
+	if (!viewport) return false;
+	ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
+	if (!drawList) return false;
+
+	ImVec2 viewPos(0.0f, 0.0f);
+	ImVec2 viewSize = viewport->Size;
+#ifdef ENABLE_EDITOR
+	if (EngineServices::GetInstance()->GetEditorMode())
+	{
+		viewPos = EditorSystem::GetInstance()->GetViewportPos();
+		viewSize = EditorSystem::GetInstance()->GetViewportSize();
+		if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return false;
+	}
+#endif
+
+	outDrawList = drawList;
+	outViewPos = viewPos;
+	outViewSize = viewSize;
+	return true;
+}
+#endif
+
+} // namespace KHEngine

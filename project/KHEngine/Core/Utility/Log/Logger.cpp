@@ -9,6 +9,9 @@
 #include <memory>
 #include <filesystem>
 
+namespace KHEngine {
+
+
 namespace
 {
 	std::filesystem::path GetExeDir()
@@ -114,3 +117,5 @@ namespace Logger
 		OutputDebugStringA(oss.str().c_str());
 	}
 }
+
+} // namespace KHEngine

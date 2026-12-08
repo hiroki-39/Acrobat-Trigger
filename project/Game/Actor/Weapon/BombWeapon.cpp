@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <cstdlib>
 
+using namespace KHEngine;
+
 namespace {
     constexpr const char* kBombFrameModel = "resources/3dModels/bom/bom_1/bom_1.obj";
     constexpr const char* kBombCoreModel  = "resources/3dModels/bom/bom_core/bom_core.obj";
@@ -138,7 +140,7 @@ void BombWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         slot.bombObject->SetModel(kBombFrameModel);
         slot.bombObject->SetEnableLighting(false);
         slot.bombObject->SetEnvironmentCoefficient(0.0f);
-        slot.bombObject->SetSelectLightings(12);
+        slot.bombObject->SetSelectLightings(Object3d::LightingMode::kHologramFrame);
         slot.bombObject->SetColor({ 0.20f, 0.75f, 1.0f, 0.92f });
         slot.bombObject->SetScale({ 0.14f, 0.14f, 0.14f });
 
@@ -148,7 +150,7 @@ void BombWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         slot.bombCoreObject->SetModel(kBombCoreModel);
         slot.bombCoreObject->SetEnableLighting(false);
         slot.bombCoreObject->SetEnvironmentCoefficient(0.0f);
-        slot.bombCoreObject->SetSelectLightings(13);
+        slot.bombCoreObject->SetSelectLightings(Object3d::LightingMode::kHologramCore);
         slot.bombCoreObject->SetColor({ 0.72f, 0.16f, 1.0f, 0.82f });
         slot.bombCoreObject->SetScale({ 1.75f, 1.75f, 1.75f });
     }
@@ -164,7 +166,7 @@ void BombWeapon::Initialize(Player* owner, Object3dCommon* object3dCommon) {
         vp.obj->SetModel("cube.obj");
         vp.obj->SetEnableLighting(false);
         vp.obj->SetEnvironmentCoefficient(0.0f);
-        vp.obj->SetSelectLightings(10);
+        vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
         vp.obj->SetScale({ 0.001f, 0.001f, 0.001f });
     }
 
@@ -279,7 +281,7 @@ void BombWeapon::SpawnBillboardVfx(const BillboardVfxParticle& desc) {
 void BombWeapon::TriggerMuzzleFlash(const Vector3& muzzlePos) {
     // ① マズルフラッシュ（0.0〜0.1s）：純白〜シアンの鋭い十字閃光 ＋ 極小破線リング
     BillboardVfxParticle crossFlash;
-    crossFlash.texKind = VfxTexKind::StarBlink;
+    crossFlash.texKind = VfxTexKind::kStarBlink;
     crossFlash.position = muzzlePos;
     crossFlash.startScale = { 3.2f, 1.4f, 1.0f };
     crossFlash.endScale = { 0.2f, 0.1f, 1.0f };
@@ -292,7 +294,7 @@ void BombWeapon::TriggerMuzzleFlash(const Vector3& muzzlePos) {
     SpawnBillboardVfx(crossFlash);
 
     BillboardVfxParticle ringFlash;
-    ringFlash.texKind = VfxTexKind::DigitalRing;
+    ringFlash.texKind = VfxTexKind::kDigitalRing;
     ringFlash.position = muzzlePos;
     ringFlash.startScale = { 0.8f, 0.8f, 1.0f };
     ringFlash.endScale = { 2.4f, 2.4f, 1.0f };
@@ -313,7 +315,7 @@ void BombWeapon::TriggerExplosionVfx(const Vector3& center) {
     // レイヤー①：立体コア閃光（0.0s 〜 0.16s）
     // =========================================================
     BillboardVfxParticle coreGlow;
-    coreGlow.texKind = VfxTexKind::SoftFade;
+    coreGlow.texKind = VfxTexKind::kSoftFade;
     coreGlow.position = center;
     coreGlow.startScale = { cfg.coreStartScale, cfg.coreStartScale, 1.0f };
     coreGlow.endScale = { 0.3f, 0.3f, 1.0f };
@@ -327,7 +329,7 @@ void BombWeapon::TriggerExplosionVfx(const Vector3& center) {
     // 縦横比を強調した鋭い十字フラッシュ（ビルボード＋3D斜め交差）
     for (int k = 0; k < 2; ++k) {
         BillboardVfxParticle flareH;
-        flareH.texKind = VfxTexKind::StarBlink;
+        flareH.texKind = VfxTexKind::kStarBlink;
         flareH.position = center;
         flareH.useBillboard = (k == 0);
         flareH.rotEuler = (k == 0) ? Vector3{ 0.0f, 0.0f, 0.0f } : Vector3{ 0.65f, 0.75f, 0.0f };
@@ -361,7 +363,7 @@ void BombWeapon::TriggerExplosionVfx(const Vector3& center) {
         for (int layer = 0; layer < 2; ++layer) {
             float widthOffset = (layer == 0) ? 0.97f : 1.03f;
             BillboardVfxParticle ring;
-            ring.texKind = VfxTexKind::DigitalRing;
+            ring.texKind = VfxTexKind::kDigitalRing;
             ring.position = center;
             ring.useBillboard = (i == 3);
             ring.rotEuler = ringTilts[i];
@@ -420,7 +422,7 @@ void BombWeapon::TriggerExplosionVfx(const Vector3& center) {
         float pitchTilt = ((rand() % 100) - 50) * 0.008f; // 上下方向の傾き
 
         BillboardVfxParticle glitch;
-        glitch.texKind = VfxTexKind::LineGlow;
+        glitch.texKind = VfxTexKind::kLineGlow;
         glitch.useBillboard = false;
         glitch.rotEuler = { pitchTilt, yawTilt, 0.0f };
         glitch.position = { center.x + dirSign * 1.5f, center.y + offsetY, center.z + offsetZ };
@@ -548,10 +550,10 @@ void BombWeapon::UpdateBillboardVfx(float dt, const Matrix4x4& viewMatrix, const
         };
 
         switch (bp.texKind) {
-        case VfxTexKind::StarBlink:   pushInstance(starBuf, starBlinkCount_); break;
-        case VfxTexKind::DigitalRing: pushInstance(ringBuf, digitalRingCount_); break;
-        case VfxTexKind::SoftFade:    pushInstance(fadeBuf, softFadeCount_); break;
-        case VfxTexKind::LineGlow:    pushInstance(lineBuf, lineGlowCount_); break;
+        case VfxTexKind::kStarBlink:   pushInstance(starBuf, starBlinkCount_); break;
+        case VfxTexKind::kDigitalRing: pushInstance(ringBuf, digitalRingCount_); break;
+        case VfxTexKind::kSoftFade:    pushInstance(fadeBuf, softFadeCount_); break;
+        case VfxTexKind::kLineGlow:    pushInstance(lineBuf, lineGlowCount_); break;
         }
     }
 }
@@ -932,24 +934,24 @@ void BombWeapon::Draw() {
     // 弾道リボントレイル（加算合成）
     uint32_t circleTex = texMgr->GetSrvIndex("circle2.png");
     if (trailTailVertexCount_ > 0) {
-        trailTailRenderer_.Draw(1, circleTex, BlendMode::Additive);
+        trailTailRenderer_.Draw(1, circleTex, BlendMode::kAdditive);
     }
     if (trailHeadVertexCount_ > 0) {
-        trailHeadRenderer_.Draw(1, circleTex, BlendMode::Additive);
+        trailHeadRenderer_.Draw(1, circleTex, BlendMode::kAdditive);
     }
 
     // マズルフラッシュ・コア閃光・多重破線リング・グリッチ線（すべて加算合成）
     if (softFadeCount_ > 0) {
-        softFadeRenderer_.Draw(softFadeCount_, texMgr->GetSrvIndex("soft_fade.png"), BlendMode::Additive);
+        softFadeRenderer_.Draw(softFadeCount_, texMgr->GetSrvIndex("soft_fade.png"), BlendMode::kAdditive);
     }
     if (digitalRingCount_ > 0) {
-        digitalRingRenderer_.Draw(digitalRingCount_, texMgr->GetSrvIndex("digital_ring.png"), BlendMode::Additive);
+        digitalRingRenderer_.Draw(digitalRingCount_, texMgr->GetSrvIndex("digital_ring.png"), BlendMode::kAdditive);
     }
     if (lineGlowCount_ > 0) {
-        lineGlowRenderer_.Draw(lineGlowCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::Additive);
+        lineGlowRenderer_.Draw(lineGlowCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::kAdditive);
     }
     if (starBlinkCount_ > 0) {
-        starBlinkRenderer_.Draw(starBlinkCount_, texMgr->GetSrvIndex("star_blink.png"), BlendMode::Additive);
+        starBlinkRenderer_.Draw(starBlinkCount_, texMgr->GetSrvIndex("star_blink.png"), BlendMode::kAdditive);
     }
 
     if (object3dCommon_) {

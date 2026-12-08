@@ -2,7 +2,9 @@
 #include<Windows.h>
 #include<assert.h>
 #include<wrl.h>
-#define DIRECTLIB_VERSION 0x0800
+#ifndef DIRECTINPUT_VERSION
+#define DIRECTINPUT_VERSION 0x0800
+#endif
 #include<dinput.h>
 #include<Xinput.h>
 
@@ -11,6 +13,9 @@
 #pragma comment(lib,"dinput8.lib")
 #pragma comment(lib,"dxguid.lib")
 #pragma comment(lib,"xinput.lib")
+
+namespace KHEngine {
+
 
 //入力
 class Input
@@ -45,6 +50,7 @@ public:
 	bool TriggerKey(BYTE keyNumber);
 
 	/* --- マウス --- */
+
 	/// <summary>
 	/// マウスボタンの押下チェック（button: 0～3）
 	/// </summary>
@@ -59,10 +65,21 @@ public:
 	/// マウスの移動量（前フレームとの差分）
 	/// </summary>
 	LONG GetMouseMoveX() const;
+
+	/// <summary>
+	/// マウス移動Yを取得する。
+	/// </summary>
+	/// <returns>取得したマウス移動Y。</returns>
 	LONG GetMouseMoveY() const;
+
+	/// <summary>
+	/// マウスWheelを取得する。
+	/// </summary>
+	/// <returns>取得したマウスWheel。</returns>
 	LONG GetMouseWheel() const;
 
 	/* --- コントローラー（XInput） --- */
+
 	/// <summary>
 	/// コントローラボタンの押下チェック（マスク：XINPUT_GAMEPAD_*）
 	/// </summary>
@@ -86,7 +103,7 @@ public:
 	/// <summary>
 	/// コントローラーが接続されているか
 	/// </summary>
-	bool IsPadConnected() const { return padConnected; }
+	bool IsPadConnected() const { return padConnected_; }
 
 	/// <summary>
 	/// 直近の操作デバイスがコントローラー（XInput）かどうか
@@ -98,28 +115,28 @@ public:
 private:
 
 	//DirectInputのインスタンス
-	ComPtr<IDirectInput8> directInput;
+	ComPtr<IDirectInput8> directInput_;
 
 	//キーボード
-	ComPtr<IDirectInputDevice8> keyboard;
+	ComPtr<IDirectInputDevice8> keyboard_;
 
 	//マウス
-	ComPtr<IDirectInputDevice8> mouse;
+	ComPtr<IDirectInputDevice8> mouse_;
 
 	//キーの入力状態保存用配列
-	BYTE key[256] = {};
+	BYTE key_[256] = {};
 
 	//前回のキーの入力状態保存用配列
-	BYTE keyPre[256] = {};
+	BYTE keyPre_[256] = {};
 
 	//マウス状態（DIMOUSESTATE2）
-	DIMOUSESTATE2 mouseState = {};
-	DIMOUSESTATE2 mouseStatePre = {};
+	DIMOUSESTATE2 mouseState_ = {};
+	DIMOUSESTATE2 mouseStatePre_ = {};
 
 	//XInputの状態
-	XINPUT_STATE padState = {};
-	XINPUT_STATE padStatePre = {};
-	bool padConnected = false;
+	XINPUT_STATE padState_ = {};
+	XINPUT_STATE padStatePre_ = {};
+	bool padConnected_ = false;
 	bool isUsingGamepad_ = false; // 直近入力がゲームパッドか（UI表示切替用）
 
 private:
@@ -127,3 +144,5 @@ private:
 	WinApp* winApp_ = nullptr;
 };
 
+
+} // namespace KHEngine

@@ -2,6 +2,9 @@
 #include "KHEngine/Math/MathCommon.h"
 #include "KHEngine/Graphics/3d/Camera/Camera.h"
 
+namespace KHEngine {
+
+
 class Billboard
 {
 public:
@@ -16,3 +19,5 @@ private:
 	// 裏面回転（必要ならパラメータ化可能）
 	static Matrix4x4 BackToFrontMatrix();
 };
+
+} // namespace KHEngine

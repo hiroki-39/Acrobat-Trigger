@@ -4,6 +4,8 @@
 #include "KHEngine/Graphics/3d/Model/ModelManager.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 void PlayerMissile::Initialize(Object3dCommon* object3dCommon, const Vector3& position, const Vector3& rotation, const Vector3& velocity, Object3d* parent, Enemy* targetEnemy, ArmoredTrainBoss* targetBoss, int targetCarriageIndex) {
     spawnPosition_ = position;
     position_ = position;
@@ -20,7 +22,7 @@ void PlayerMissile::Initialize(Object3dCommon* object3dCommon, const Vector3& po
     object_->SetColor({ 0.15f, 0.92f, 1.0f, 1.0f }); // サイバー仮想空間用ネオンシアン
     object_->SetEnvironmentCoefficient(0.0f);
     object_->SetEnableLighting(true);
-    object_->SetSelectLightings(11); // ミサイル専用サイバーシェーダー
+    object_->SetSelectLightings(Object3d::LightingMode::kWeaponMissileCyber); // ミサイル専用サイバーシェーダー
     object_->SetTranslate(position_);
     object_->SetRotation(rotation_);
     object_->SetScale(Vector3(0.5f, 0.5f, 0.5f)); // 適切なスケールに調整 (mountedMissiles_ のワールドスケール0.5fと一致させる)
@@ -61,7 +63,7 @@ void PlayerMissile::Update(float gameSpeed) {
 
     previousPosition_ = position_;
 
-    if (currentPhase_ == Phase::DROP) {
+    if (currentPhase_ == Phase::kDrop) {
         phaseTimer_ += gameSpeed;
         
         // 落下フェーズ：自機から下に落ちる挙動
@@ -69,14 +71,14 @@ void PlayerMissile::Update(float gameSpeed) {
         velocity_.y -= 0.05f * gameSpeed;
         
         if (phaseTimer_ >= dropDuration_) {
-            currentPhase_ = Phase::FLIGHT;
+            currentPhase_ = Phase::kFlight;
             // スラスター点火時の初期速度ベクトル（前方向へ）
             velocity_.x = std::sin(rotation_.y) * std::cos(rotation_.x) * 1.5f;
             velocity_.y = -std::sin(rotation_.x) * 1.5f;
             velocity_.z = std::cos(rotation_.y) * std::cos(rotation_.x) * 1.5f;
         }
     } 
-    else if (currentPhase_ == Phase::FLIGHT) {
+    else if (currentPhase_ == Phase::kFlight) {
         phaseTimer_ += gameSpeed;
         // ホーミング（追尾）フェーズ
         Vector3 targetPos = { 0, 0, 0 };

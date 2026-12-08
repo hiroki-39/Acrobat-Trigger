@@ -4,6 +4,9 @@
 #include "KHEngine/Math/CollisionMath.h"
 #include <assimp/scene.h>
 
+namespace KHEngine {
+
+
 class DirectXCommon;
 
 class Model
@@ -16,6 +19,11 @@ public: //構造体
 		Vector2 texcoord;
 		Vector3 normal;
 
+		/// <summary>
+		/// 等価比較演算子。
+		/// </summary>
+		/// <param name="other">other</param>
+		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool operator==(const VertexData& other) const
 		{
 			return position.x == other.position.x && position.y == other.position.y && position.z == other.position.z &&
@@ -77,8 +85,13 @@ public: //メンバ関数
 	/// <summary>
 	/// バウンディング中心と半径を取得
 	/// </summary>
-	const Vector3& GetBoundingCenter() const { return modelData.boundingCenter; }
-	float GetBoundingRadius() const { return modelData.boundingRadius; }
+	const Vector3& GetBoundingCenter() const { return modelData_.boundingCenter; }
+
+	/// <summary>
+	/// Bounding半径を取得する。
+	/// </summary>
+	/// <returns>取得したBounding半径。</returns>
+	float GetBoundingRadius() const { return modelData_.boundingRadius; }
 
 	/// <summary>
 	/// 初期化
@@ -115,9 +128,9 @@ public: //メンバ関数
 	/// テクスチャのインデックスを上書き設定
 	/// </summary>
 	inline void SetTextureIndex(uint32_t index) { 
-		modelData.material.textureIndex = index; 
-		if (!modelData.materials.empty()) {
-			modelData.materials[0].textureIndex = index;
+		modelData_.material.textureIndex = index; 
+		if (!modelData_.materials.empty()) {
+			modelData_.materials[0].textureIndex = index;
 		}
 	}
 
@@ -126,14 +139,38 @@ public: //メンバ関数
 	/// </summary>
 	void SetEnableLighting(bool enable);
 
+	/// <summary>
+	/// 選択Lightingsを取得する。
+	/// </summary>
+	/// <returns>取得した選択Lightings。</returns>
 	int32_t GetSelectLightings() const;
+
+	/// <summary>
+	/// EnvironmentCoefficientを取得する。
+	/// </summary>
+	/// <returns>取得したEnvironmentCoefficient。</returns>
 	float GetEnvironmentCoefficient() const;
 
+	/// <summary>
+	/// 選択Lightingsを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetSelectLightings(int32_t v);
+
+	/// <summary>
+	/// EnvironmentCoefficientを設定する。
+	/// </summary>
+	/// <param name="v">設定値</param>
 	void SetEnvironmentCoefficient(float v);
 
 	// コリジョン用データ取得
-	const ModelData& GetModelData() const { return modelData; }
+	const ModelData& GetModelData() const { return modelData_; }
+
+	/// <summary>
+	/// ワールドTrianglesを取得する。
+	/// </summary>
+	/// <param name="worldMat">worldMat</param>
+	/// <returns>取得したワールドTriangles。</returns>
 	std::vector<Triangle> GetWorldTriangles(const Matrix4x4& worldMat) const;
 
 private: //メンバ関数
@@ -160,18 +197,23 @@ private: //メンバ関数
 
 private:
 
+	/// <summary>
+	/// ReadNode処理を行う。
+	/// </summary>
+	/// <param name="node">node</param>
+	/// <returns>処理結果の戻り値。</returns>
 	Node ReadNode(aiNode* node);
 
 private: //メンバ変数
 
 	// DirectXCommon取得
-	DirectXCommon* dxCommon = nullptr;
+	DirectXCommon* dxCommon_ = nullptr;
 
 	//ModelCommonのポインタ
-	ModelCommon* modelCommon = nullptr;
+	ModelCommon* modelCommon_ = nullptr;
 
 	// objファイルのデータ
-	ModelData modelData;
+	ModelData modelData_;
 
 	// ---- バッファリソース ----
 
@@ -180,7 +222,7 @@ private: //メンバ変数
 	// 頂点データの仮想アドレス
 	VertexData* vertexData_ = nullptr;
 	// 頂点バッファビュー
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
+	D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
 
 
 	// インデックスバッファリソース
@@ -188,7 +230,7 @@ private: //メンバ変数
 	// インデックスデータの仮想アドレス
 	uint32_t* indexData_ = nullptr;
 	// インデックスバッファビュー
-	D3D12_INDEX_BUFFER_VIEW indexBufferView{};
+	D3D12_INDEX_BUFFER_VIEW indexBufferView_{};
 
 
 	// マテリアルリソース
@@ -199,12 +241,15 @@ private: //メンバ変数
 
 };
 
+
+} // namespace KHEngine
+
 namespace std
 {
 	template <>
-	struct hash<Model::VertexData>
+	struct hash<KHEngine::Model::VertexData>
 	{
-		size_t operator()(const Model::VertexData& v) const
+		size_t operator()(const KHEngine::Model::VertexData& v) const
 		{
 			size_t h1 = hash<float>()(v.position.x) ^ hash<float>()(v.position.y) ^ hash<float>()(v.position.z);
 			size_t h2 = hash<float>()(v.texcoord.x) ^ hash<float>()(v.texcoord.y);

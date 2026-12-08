@@ -8,6 +8,8 @@
 #include <filesystem>
 #include <fstream>
 
+using namespace KHEngine;
+
 namespace {
 	constexpr const char* kDirPath         = "resources/json/effects";
 	constexpr const char* kPalettePath     = "resources/json/effects/cyber_palette.json";

@@ -1,6 +1,9 @@
 #include <Windows.h>
 #include <string>
 
+namespace KHEngine {
+
+
 
 namespace StringUtility
 {
@@ -38,3 +41,5 @@ namespace StringUtility
 		return result;
 	}
 }
+
+} // namespace KHEngine

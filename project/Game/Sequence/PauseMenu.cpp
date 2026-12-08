@@ -12,12 +12,14 @@
 #include <algorithm>
 #include <string>
 
+using namespace KHEngine;
+
 void PauseMenu::Toggle()
 {
 	isPaused_ = !isPaused_;
 	if (isPaused_)
 	{
-		selectedOption_ = Option::Resume;
+		selectedOption_ = Option::kResume;
 		SoundManager::GetInstance()->PlaySE("button.mp3", 0.6f);
 	}
 	else
@@ -59,14 +61,14 @@ void PauseMenu::Update(SceneManager* sceneManager)
 		SoundManager::GetInstance()->PlaySE("button.mp3", 0.7f);
 		switch (selectedOption_)
 		{
-		case Option::Resume:
+		case Option::kResume:
 			isPaused_ = false;
 			break;
-		case Option::Retry:
+		case Option::kRetry:
 			isPaused_ = false;
 			if (sceneManager) sceneManager->ChangeScene("GAMEPLAY", 0.5f);
 			break;
-		case Option::Title:
+		case Option::kTitle:
 			isPaused_ = false;
 			if (sceneManager) sceneManager->ChangeScene("TITLE", 0.6f);
 			break;
@@ -85,22 +87,10 @@ void PauseMenu::DrawUI()
 #ifdef USE_IMGUI
 	if (!isPaused_) return;
 
-	if (ImGui::GetCurrentContext() == nullptr) return;
-	ImGuiViewport* viewport = ImGui::GetMainViewport();
-	if (!viewport) return;
-	ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
-	if (!drawList) return;
-
-	ImVec2 viewPos(0.0f, 0.0f);
-	ImVec2 viewSize = viewport->Size;
-#ifdef ENABLE_EDITOR
-	if (EngineServices::GetInstance()->GetEditorMode())
-	{
-		viewPos = EditorSystem::GetInstance()->GetViewportPos();
-		viewSize = EditorSystem::GetInstance()->GetViewportSize();
-		if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return;
-	}
-#endif
+	ImDrawList* drawList = nullptr;
+	ImVec2 viewPos{};
+	ImVec2 viewSize{};
+	if (!ImGuiManager::TryGetGameViewport(drawList, viewPos, viewSize)) return;
 
 	float screenW = viewSize.x;
 	float screenH = viewSize.y;
@@ -143,7 +133,7 @@ void PauseMenu::DrawUI()
 	drawList->AddLine(panelMax, ImVec2(panelMax.x, panelMax.y - cornerLen), cornerCol, cThick);
 
 	auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
-	ImFont* font = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::Default) : ImGui::GetFont();
+	ImFont* font = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kDefault) : ImGui::GetFont();
 	if (!font) font = ImGui::GetFont();
 
 	// テキスト描画ヘルパーラムダ

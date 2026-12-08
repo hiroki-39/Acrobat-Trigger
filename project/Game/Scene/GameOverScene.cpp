@@ -8,8 +8,11 @@
 #include <limits>
 #include <memory>
 
+using namespace KHEngine;
+
 void GameOverScene::Initialize()
 {
+    // エンジンサービスと描画基盤を取得
     auto services = Services();
     if (!services) return;
 
@@ -18,6 +21,7 @@ void GameOverScene::Initialize()
     auto texManager = TextureManager::GetInstance();
     if (!texManager) return;
 
+    // ゲームオーバー画面用背景テクスチャを読み込みGPUへアップロード
     if (dxCommon) dxCommon->BeginTextureUploadBatch();
 
     texManager->LoadTexture("UI/gameover.png");
@@ -30,8 +34,10 @@ void GameOverScene::Initialize()
         return;
     }
 
+    // アップロード用中間バッファを解放
     texManager->ClearIntermediateResources();
 
+    // 画面全体に表示するゲームオーバー背景スプライトを生成・登録
     if (spriteCommon)
     {
         auto s = std::make_unique<Sprite>();
@@ -46,6 +52,7 @@ void GameOverScene::Initialize()
 
 void GameOverScene::Update()
 {
+    // 登録済みスプライトの行列・状態更新
     UpdateSprites();
 
     auto services = Services();
@@ -53,6 +60,7 @@ void GameOverScene::Update()
 
     auto input = services->GetInput();
     
+    // 決定キー入力でタイトルシーンへ戻る
     if (input && (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN)))
     {
         auto sceneManager = GetSceneManager();

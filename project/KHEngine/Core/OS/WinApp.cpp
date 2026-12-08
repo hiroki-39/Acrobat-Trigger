@@ -3,6 +3,9 @@
 
 #pragma comment(lib, "winmm.lib")
 
+namespace KHEngine {
+
+
 
 //ウインドウプロシージャ
 LRESULT WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparm)
@@ -50,16 +53,16 @@ void WinApp::Initialize()
 	HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
 
 	//ウィンドウプロシージャ
-	wc.lpfnWndProc = WindowProc;
+	wc_.lpfnWndProc = WindowProc;
 	//ウィンドウクラス名
-	wc.lpszClassName = L"CG2MyWindowClass";
+	wc_.lpszClassName = L"CG2MyWindowClass";
 	//インスタンスハンドル
-	wc.hInstance = GetModuleHandle(nullptr);
+	wc_.hInstance = GetModuleHandle(nullptr);
 	//カーソル
-	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+	wc_.hCursor = LoadCursor(nullptr, IDC_ARROW);
 
 	//ウィンドウクラスの登録
-	RegisterClass(&wc);
+	RegisterClass(&wc_);
 
 	//ウィンドサイズを表す構造体にクライアント領域のサイズを入れる
 	RECT wrc = { 0, 0, kClientWidth, kClientHeight };
@@ -68,8 +71,8 @@ void WinApp::Initialize()
 	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, false);
 
 	//ウィンドウの生成
-	hwnd = CreateWindow(
-		wc.lpszClassName,     //クラス名
+	hwnd_ = CreateWindow(
+		wc_.lpszClassName,     //クラス名
 		L"カトウ_ヒロキ_アクロバット・トリガー",       //タイトルバー名
 		WS_OVERLAPPEDWINDOW,  //ウィンドウスタイル
 		CW_USEDEFAULT,        //表示座X標(Windowsに任せる)
@@ -78,12 +81,12 @@ void WinApp::Initialize()
 		wrc.bottom - wrc.top, //ウィンドウ縦幅
 		nullptr,              //親ウィンドウハンドル
 		nullptr,              //メニューハンドル
-		wc.hInstance,         //インスタンスハンドル
+		wc_.hInstance,         //インスタンスハンドル
 		nullptr               //オプション
 	);
 
 	//ウィンドウの表示
-	ShowWindow(hwnd, SW_SHOW);
+	ShowWindow(hwnd_, SW_SHOW);
 }
 
 void WinApp::Update()
@@ -96,7 +99,7 @@ void WinApp::Update()
 
 void WinApp::Finalize()
 {
-	CloseWindow(hwnd);
+	CloseWindow(hwnd_);
 
 	//COMの終了処理
 	CoUninitialize();
@@ -126,32 +129,32 @@ bool WinApp::ProcessMessage()
 
 uint32_t WinApp::GetClientWidth() const
 {
-	if (!hwnd) return kClientWidth;
+	if (!hwnd_) return kClientWidth;
 	RECT rect{};
-	GetClientRect(hwnd, &rect);
+	GetClientRect(hwnd_, &rect);
 	return static_cast<uint32_t>(rect.right - rect.left);
 }
 
 uint32_t WinApp::GetClientHeight() const
 {
-	if (!hwnd) return kClientHeight;
+	if (!hwnd_) return kClientHeight;
 	RECT rect{};
-	GetClientRect(hwnd, &rect);
+	GetClientRect(hwnd_, &rect);
 	return static_cast<uint32_t>(rect.bottom - rect.top);
 }
 
 void WinApp::ToggleFullscreen()
 {
-	if (!hwnd) return;
+	if (!hwnd_) return;
 
-	DWORD style = GetWindowLong(hwnd, GWL_STYLE);
+	DWORD style = GetWindowLong(hwnd_, GWL_STYLE);
 
 	if (isFullscreen_)
 	{
 		// ウィンドウモードに戻す
-		SetWindowLong(hwnd, GWL_STYLE, (style & ~WS_POPUP) | WS_OVERLAPPEDWINDOW);
-		SetWindowPlacement(hwnd, &windowPlacement_);
-		SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+		SetWindowLong(hwnd_, GWL_STYLE, (style & ~WS_POPUP) | WS_OVERLAPPEDWINDOW);
+		SetWindowPlacement(hwnd_, &windowPlacement_);
+		SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0,
 			SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
 			SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
 		isFullscreen_ = false;
@@ -161,11 +164,11 @@ void WinApp::ToggleFullscreen()
 		// フルスクリーンにする
 		MONITORINFO mi = { sizeof(mi) };
 		windowPlacement_.length = sizeof(WINDOWPLACEMENT);
-		if (GetWindowPlacement(hwnd, &windowPlacement_) &&
-			GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY), &mi))
+		if (GetWindowPlacement(hwnd_, &windowPlacement_) &&
+			GetMonitorInfo(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTOPRIMARY), &mi))
 		{
-			SetWindowLong(hwnd, GWL_STYLE, (style & ~WS_OVERLAPPEDWINDOW) | WS_POPUP);
-			SetWindowPos(hwnd, HWND_TOP,
+			SetWindowLong(hwnd_, GWL_STYLE, (style & ~WS_OVERLAPPEDWINDOW) | WS_POPUP);
+			SetWindowPos(hwnd_, HWND_TOP,
 				mi.rcMonitor.left, mi.rcMonitor.top,
 				mi.rcMonitor.right - mi.rcMonitor.left,
 				mi.rcMonitor.bottom - mi.rcMonitor.top,
@@ -174,3 +177,5 @@ void WinApp::ToggleFullscreen()
 		}
 	}
 }
+
+} // namespace KHEngine

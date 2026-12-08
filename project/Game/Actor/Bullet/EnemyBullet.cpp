@@ -3,6 +3,8 @@
 #include "KHEngine/Graphics/3d/Model/ModelManager.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 void EnemyBullet::Initialize(Object3dCommon* object3dCommon, const Vector3& position, const Vector3& velocity, bool isHoming, Player* targetPlayer) {
     velocity_ = velocity;
     isHoming_ = isHoming;
@@ -22,7 +24,7 @@ void EnemyBullet::Initialize(Object3dCommon* object3dCommon, const Vector3& posi
     object_ = std::make_unique<Object3d>();
     object_->Initialize(object3dCommon);
     object_->SetModel("beam_enemy.obj"); // 敵弾専用ビームモデルを使用
-    object_->SetSelectLightings(6); // ビーム発光モード（中心ハイライト + 外縁プラズマ）
+    object_->SetSelectLightings(Object3d::LightingMode::kBeamPlasma); // ビーム発光モード（中心ハイライト + 外縁プラズマ）
     object_->SetEnableLighting(false); // 自発光
     object_->SetColor({ 1.0f, 0.92f, 0.08f, 1.0f }); // 鮮烈な発光イエロービーム（ボスのバイオレット装甲や背景に対して視認性を大幅向上）
     object_->SetTranslate(position);

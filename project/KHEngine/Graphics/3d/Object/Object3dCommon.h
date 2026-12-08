@@ -2,6 +2,9 @@
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 #include "KHEngine/Graphics/3d/Camera/Camera.h"
 
+namespace KHEngine {
+
+
 class Object3dCommon
 {
 public://メンバ関数
@@ -15,14 +18,23 @@ public://メンバ関数
 	/// 共通描画設定
 	/// </summary>
 	void SetCommonDrawSetting();
+
+	/// <summary>
+	/// Wireframe描画設定を設定する。
+	/// </summary>
 	void SetWireframeDrawSetting(); // ワイヤーフレーム用の描画設定
 
 	// --- Getter ---
 	DirectXCommon* GetDirectXCommon() const { return dxCommon_; }
-	Camera* GetDefaultCamera() const { return DefaultCamera; }
+
+	/// <summary>
+	/// デフォルトカメラを取得する。
+	/// </summary>
+	/// <returns>取得したデフォルトカメラ。</returns>
+	Camera* GetDefaultCamera() const { return defaultCamera_; }
 
 	// --- Setter ---
-	void SetDefaultCamera(Camera* camera) { this->DefaultCamera = camera; }
+	void SetDefaultCamera(Camera* camera) { this->defaultCamera_ = camera; }
 
 private:
 
@@ -41,12 +53,14 @@ private:
 
 	DirectXCommon* dxCommon_;
 
-	Camera* DefaultCamera = nullptr;
+	Camera* defaultCamera_ = nullptr;
 
 	//ルートシグネチャ
-	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
+	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 
 	//グラフィックスパイプラインステート
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> wireframePipelineState_; // ワイヤーフレーム用
 };
+
+} // namespace KHEngine

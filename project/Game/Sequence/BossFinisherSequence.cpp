@@ -16,6 +16,8 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
 struct BossFinisherSequence::UIDrawContext {
     ImDrawList* drawList = nullptr;
     ImFont* fontMplus = nullptr;
@@ -27,13 +29,13 @@ struct BossFinisherSequence::UIDrawContext {
 
 class BossFinisherSequence::InactivePhaseState : public BossFinisherSequence::IPhaseState {
 public:
-    Phase GetPhase() const override { return Phase::INACTIVE; }
+    Phase GetPhase() const override { return Phase::kInactive; }
     void Update(BossFinisherSequence&, float, ArmoredTrainBoss*, Player*, float&) override {}
 };
 
 class BossFinisherSequence::Phase1TransitionState : public BossFinisherSequence::IPhaseState {
 public:
-    Phase GetPhase() const override { return Phase::PHASE_1_TRANSITION; }
+    Phase GetPhase() const override { return Phase::kPhase1Transition; }
     void Update(BossFinisherSequence& seq, float dt, ArmoredTrainBoss* boss, Player* player, float&) override {
         seq.UpdatePhase1Transition(dt, boss, player);
     }
@@ -46,7 +48,7 @@ public:
 
 class BossFinisherSequence::Phase2AutoLockOnState : public BossFinisherSequence::IPhaseState {
 public:
-    Phase GetPhase() const override { return Phase::PHASE_2_AUTO_LOCKON; }
+    Phase GetPhase() const override { return Phase::kPhase2AutoLockOn; }
     void Update(BossFinisherSequence& seq, float dt, ArmoredTrainBoss* boss, Player* player, float&) override {
         seq.UpdatePhase2AutoLockOn(dt, boss, player);
     }
@@ -65,7 +67,7 @@ public:
 
 class BossFinisherSequence::Phase3FinisherFireState : public BossFinisherSequence::IPhaseState {
 public:
-    Phase GetPhase() const override { return Phase::PHASE_3_FINISHER_FIRE; }
+    Phase GetPhase() const override { return Phase::kPhase3FinisherFire; }
     void Update(BossFinisherSequence& seq, float dt, ArmoredTrainBoss* boss, Player* player, float& inOutGameSpeed) override {
         seq.UpdatePhase3FinisherFire(dt, boss, player, inOutGameSpeed);
     }
@@ -87,7 +89,7 @@ public:
 
 class BossFinisherSequence::Phase4DataCollapseState : public BossFinisherSequence::IPhaseState {
 public:
-    Phase GetPhase() const override { return Phase::PHASE_4_DATA_COLLAPSE; }
+    Phase GetPhase() const override { return Phase::kPhase4DataCollapse; }
     void Update(BossFinisherSequence& seq, float dt, ArmoredTrainBoss* boss, Player* player, float&) override {
         seq.UpdatePhase4DataCollapse(dt, boss, player);
     }
@@ -101,7 +103,7 @@ public:
 
 class BossFinisherSequence::Phase5MissionAccomplishedState : public BossFinisherSequence::IPhaseState {
 public:
-    Phase GetPhase() const override { return Phase::PHASE_5_MISSION_ACCOMPLISHED; }
+    Phase GetPhase() const override { return Phase::kPhase5MissionAccomplished; }
     void Update(BossFinisherSequence& seq, float dt, ArmoredTrainBoss* boss, Player* player, float&) override {
         seq.UpdatePhase5MissionAccomplished(dt, boss, player);
     }
@@ -115,7 +117,7 @@ public:
 
 class BossFinisherSequence::CompletedPhaseState : public BossFinisherSequence::IPhaseState {
 public:
-    Phase GetPhase() const override { return Phase::COMPLETED; }
+    Phase GetPhase() const override { return Phase::kCompleted; }
     void Update(BossFinisherSequence&, float, ArmoredTrainBoss*, Player*, float&) override {}
 };
 
@@ -133,25 +135,25 @@ void BossFinisherSequence::ChangePhaseState(std::unique_ptr<IPhaseState> nextSta
 
 void BossFinisherSequence::SetPhase(Phase phase) {
     switch (phase) {
-    case Phase::INACTIVE:
+    case Phase::kInactive:
         ChangePhaseState(std::make_unique<InactivePhaseState>());
         break;
-    case Phase::PHASE_1_TRANSITION:
+    case Phase::kPhase1Transition:
         ChangePhaseState(std::make_unique<Phase1TransitionState>());
         break;
-    case Phase::PHASE_2_AUTO_LOCKON:
+    case Phase::kPhase2AutoLockOn:
         ChangePhaseState(std::make_unique<Phase2AutoLockOnState>());
         break;
-    case Phase::PHASE_3_FINISHER_FIRE:
+    case Phase::kPhase3FinisherFire:
         ChangePhaseState(std::make_unique<Phase3FinisherFireState>());
         break;
-    case Phase::PHASE_4_DATA_COLLAPSE:
+    case Phase::kPhase4DataCollapse:
         ChangePhaseState(std::make_unique<Phase4DataCollapseState>());
         break;
-    case Phase::PHASE_5_MISSION_ACCOMPLISHED:
+    case Phase::kPhase5MissionAccomplished:
         ChangePhaseState(std::make_unique<Phase5MissionAccomplishedState>());
         break;
-    case Phase::COMPLETED:
+    case Phase::kCompleted:
         ChangePhaseState(std::make_unique<CompletedPhaseState>());
         break;
     }
@@ -162,7 +164,7 @@ void BossFinisherSequence::Initialize(Object3dCommon* object3dCommon, Camera* ca
     camera_ = camera;
     railCam_ = railCam;
     skyboxTexIndex_ = skyboxTexIndex;
-    SetPhase(Phase::INACTIVE);
+    SetPhase(Phase::kInactive);
     phaseTimer_ = 0.0f;
 
     if (camera_) {
@@ -216,7 +218,7 @@ void BossFinisherSequence::StartSequence(ArmoredTrainBoss* boss, Player* player)
     player->SetEnableInput(true);
     player->SetCutsceneOverride(false);
 
-    SetPhase(Phase::PHASE_1_TRANSITION);
+    SetPhase(Phase::kPhase1Transition);
     phaseTimer_ = 0.0f;
     spaceHoldTimer_ = 0.0f;
     isAllCoresLocked_ = false;
@@ -258,7 +260,7 @@ void BossFinisherSequence::StartSequence(ArmoredTrainBoss* boss, Player* player)
 }
 
 void BossFinisherSequence::Reset(Player* player) {
-    SetPhase(Phase::INACTIVE);
+    SetPhase(Phase::kInactive);
     phaseTimer_ = 0.0f;
     spaceHoldTimer_ = 0.0f;
     isAllCoresLocked_ = false;
@@ -341,7 +343,7 @@ void BossFinisherSequence::SetupCores(ArmoredTrainBoss* boss) {
 
 void BossFinisherSequence::Update(float dt, ArmoredTrainBoss* boss, Player* player, float& inOutGameSpeed) {
     Phase currentPhase = GetCurrentPhase();
-    if (currentPhase == Phase::INACTIVE || currentPhase == Phase::COMPLETED) return;
+    if (currentPhase == Phase::kInactive || currentPhase == Phase::kCompleted) return;
     boss_ = boss;
     player_ = player;
 
@@ -598,7 +600,7 @@ void BossFinisherSequence::FireExecutionMissiles(Player* player) {
         m.obj->SetEnvironmentTextureIndex(skyboxTexIndex_);
         m.obj->SetEnvironmentCoefficient(0.0f);
         m.obj->SetEnableLighting(true);
-        m.obj->SetSelectLightings(11); // ミサイル専用サイバーシェーダー
+        m.obj->SetSelectLightings(Object3d::LightingMode::kWeaponMissileCyber); // ミサイル専用サイバーシェーダー
         m.obj->SetScale({ 1.5f, 1.5f, 1.5f });
         m.obj->SetTranslate(m.position);
         m.obj->Update();
@@ -1156,7 +1158,7 @@ void BossFinisherSequence::UpdatePhase5MissionAccomplished(float dt, ArmoredTrai
                             s.obj->SetColor(s.color);
                             s.obj->SetEnableLighting(false);
                             s.obj->SetEnvironmentCoefficient(0.0f);
-                            s.obj->SetSelectLightings(10); // 純粋自己発光シェーダーを使用
+                            s.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive); // 純粋自己発光シェーダーを使用
 
                             // 細かい粒子(0.55〜0.95)〜ボクセルブロック(1.0〜1.65)のサイズ混在
                             float sz = (n == 0) ? (1.0f + (rand() % 10) * 0.065f) : (0.55f + (rand() % 10) * 0.04f);
@@ -1254,7 +1256,7 @@ void BossFinisherSequence::DrawCollapseAndTrailParticles3D() {
 }
 
 void BossFinisherSequence::Draw3D() {
-    if (!phaseState_ || GetCurrentPhase() == Phase::INACTIVE) return;
+    if (!phaseState_ || GetCurrentPhase() == Phase::kInactive) return;
 
     if (object3dCommon_) {
         object3dCommon_->SetCommonDrawSetting();
@@ -1268,23 +1270,12 @@ void BossFinisherSequence::Draw3D() {
 }
 
 void BossFinisherSequence::DrawUI() {
-    if (!phaseState_ || GetCurrentPhase() == Phase::INACTIVE) return;
+    if (!phaseState_ || GetCurrentPhase() == Phase::kInactive) return;
 
-    ImGuiViewport* viewport = ImGui::GetMainViewport();
-    if (!viewport) return;
-    ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
-    if (!drawList) return;
-
-    // ゲーム画面のビューポート領域を取得（エディタモード／全画面両対応）
-    ImVec2 viewPos(0.0f, 0.0f);
-    ImVec2 viewSize = viewport->Size;
-#ifdef ENABLE_EDITOR
-    if (EngineServices::GetInstance()->GetEditorMode()) {
-        viewPos = EditorSystem::GetInstance()->GetViewportPos();
-        viewSize = EditorSystem::GetInstance()->GetViewportSize();
-        if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return;
-    }
-#endif
+    ImDrawList* drawList = nullptr;
+    ImVec2 viewPos{};
+    ImVec2 viewSize{};
+    if (!ImGuiManager::TryGetGameViewport(drawList, viewPos, viewSize)) return;
 
     float screenW = viewSize.x;
     float screenH = viewSize.y;
@@ -1296,7 +1287,7 @@ void BossFinisherSequence::DrawUI() {
     drawList->PushClipRect(viewPos, ImVec2(viewPos.x + screenW, viewPos.y + screenH), true);
 
     auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
-    ImFont* fontMplus = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::Japanese_MPLUS) : ImGui::GetFont();
+    ImFont* fontMplus = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : ImGui::GetFont();
     if (!fontMplus) fontMplus = ImGui::GetFont();
 
     UIDrawContext uiCtx;
@@ -1520,12 +1511,12 @@ void BossFinisherSequence::DrawImGuiDebug(ArmoredTrainBoss* boss, Player* player
         Phase currentPhase = GetCurrentPhase();
         const char* phaseName = "通常戦闘中";
         switch (currentPhase) {
-        case Phase::PHASE_1_TRANSITION: phaseName = "① 処刑移行（赤メモリ飛来・換装）"; break;
-        case Phase::PHASE_2_AUTO_LOCKON: phaseName = "② 自動ロックオン・チャージ待機中"; break;
-        case Phase::PHASE_3_FINISHER_FIRE: phaseName = "③ 処刑ミサイル一斉発射"; break;
-        case Phase::PHASE_4_DATA_COLLAPSE: phaseName = "④ 処刑カメラ＆データ崩壊"; break;
-        case Phase::PHASE_5_MISSION_ACCOMPLISHED: phaseName = "⑤ 任務完了表示"; break;
-        case Phase::COMPLETED: phaseName = "シークエンス完了（リザルトへ）"; break;
+        case Phase::kPhase1Transition: phaseName = "① 処刑移行（赤メモリ飛来・換装）"; break;
+        case Phase::kPhase2AutoLockOn: phaseName = "② 自動ロックオン・チャージ待機中"; break;
+        case Phase::kPhase3FinisherFire: phaseName = "③ 処刑ミサイル一斉発射"; break;
+        case Phase::kPhase4DataCollapse: phaseName = "④ 処刑カメラ＆データ崩壊"; break;
+        case Phase::kPhase5MissionAccomplished: phaseName = "⑤ 任務完了表示"; break;
+        case Phase::kCompleted: phaseName = "シークエンス完了（リザルトへ）"; break;
         default: break;
         }
         ImGui::Text("現在のフェーズ: %d (%s)", static_cast<int>(currentPhase), phaseName);
@@ -1551,14 +1542,14 @@ void BossFinisherSequence::DrawImGuiDebug(ArmoredTrainBoss* boss, Player* player
 
         ImGui::Separator();
         ImGui::Text("各フェーズ直接ジャンプ:");
-        if (ImGui::Button("① 処刑移行")) { SetPhase(Phase::PHASE_1_TRANSITION); phaseTimer_ = 0.0f; }
+        if (ImGui::Button("① 処刑移行")) { SetPhase(Phase::kPhase1Transition); phaseTimer_ = 0.0f; }
         ImGui::SameLine();
-        if (ImGui::Button("② ロックオン")) { SetPhase(Phase::PHASE_2_AUTO_LOCKON); phaseTimer_ = 0.0f; spaceHoldTimer_ = 0.0f; }
+        if (ImGui::Button("② ロックオン")) { SetPhase(Phase::kPhase2AutoLockOn); phaseTimer_ = 0.0f; spaceHoldTimer_ = 0.0f; }
         ImGui::SameLine();
-        if (ImGui::Button("③ ミサイル発射")) { FireExecutionMissiles(player); SetPhase(Phase::PHASE_3_FINISHER_FIRE); phaseTimer_ = 0.0f; }
+        if (ImGui::Button("③ ミサイル発射")) { FireExecutionMissiles(player); SetPhase(Phase::kPhase3FinisherFire); phaseTimer_ = 0.0f; }
         ImGui::SameLine();
-        if (ImGui::Button("④ データ崩壊")) { SetPhase(Phase::PHASE_4_DATA_COLLAPSE); phaseTimer_ = 0.0f; SpawnCollapseShards(boss); }
+        if (ImGui::Button("④ データ崩壊")) { SetPhase(Phase::kPhase4DataCollapse); phaseTimer_ = 0.0f; SpawnCollapseShards(boss); }
         ImGui::SameLine();
-        if (ImGui::Button("⑤ 任務完了")) { SetPhase(Phase::PHASE_5_MISSION_ACCOMPLISHED); phaseTimer_ = 0.0f; }
+        if (ImGui::Button("⑤ 任務完了")) { SetPhase(Phase::kPhase5MissionAccomplished); phaseTimer_ = 0.0f; }
     }
 }

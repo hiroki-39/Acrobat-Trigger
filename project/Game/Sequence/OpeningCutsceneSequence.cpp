@@ -22,6 +22,8 @@
 #include <cmath>
 #include <numbers>
 #include <random>
+
+using namespace KHEngine;
 void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 {
 		cutsceneTimer_ = 0.0f;
@@ -59,7 +61,7 @@ void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 		ctx.player->SetTranslate({ 0.0f, 0.0f, 0.0f });
 		ctx.player->SetRotation({ 0.0f, 0.0f, 0.0f });
 		ctx.player->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f }); // アルファ0で完全消滅ディゾルブ
-		ctx.player->SetSelectLightings(8); // サイバー仮想空間 自機シェーダー（case 8）
+		ctx.player->SetSelectLightings(Object3d::LightingMode::kPlayerCyber); // サイバー仮想空間 自機シェーダー（case 8）
 		ctx.player->SetCutsceneBoosting(false);
 		ctx.player->SetCutsceneOverride(true, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f });
 		ctx.player->Update3DObjectOnly();
@@ -183,7 +185,7 @@ void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 				shard.object->SetParent(ctx.player->GetObject3d()); // 自機モデルを親に設定！
 			}
 			shard.object->SetModel("polygon_shard.obj");
-			shard.object->SetSelectLightings(6); // ネオン高輝度プラズマ発光シェーダー
+			shard.object->SetSelectLightings(Object3d::LightingMode::kBeamPlasma); // ネオン高輝度プラズマ発光シェーダー
 			shard.object->SetColor(shard.color);
 			shard.object->SetScale({ 0.0f, 0.0f, 0.0f }); // 最初は非表示
 			shard.object->SetRotation(shard.rotation);
@@ -648,23 +650,10 @@ bool OpeningCutsceneSequence::Update(float dt, const OpeningCutsceneContext& ctx
 void OpeningCutsceneSequence::DrawUI(bool isCutscenePhase, bool isPlayingPhase)
 {
 #ifdef USE_IMGUI
-	if (ImGui::GetCurrentContext() == nullptr) return;
-	ImGuiViewport* viewport = ImGui::GetMainViewport();
-	if (!viewport) return;
-	ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
-	if (!drawList) return;
-
-	// ゲーム画面の表示領域を取得（エディタモード時はゲーム画面ビューポート内、フルスクリーン時は全画面）
-	ImVec2 viewPos(0.0f, 0.0f);
-	ImVec2 viewSize = viewport->Size;
-#ifdef ENABLE_EDITOR
-	if (EngineServices::GetInstance()->GetEditorMode())
-	{
-		viewPos = EditorSystem::GetInstance()->GetViewportPos();
-		viewSize = EditorSystem::GetInstance()->GetViewportSize();
-		if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return;
-	}
-#endif
+	ImDrawList* drawList = nullptr;
+	ImVec2 viewPos{};
+	ImVec2 viewSize{};
+	if (!ImGuiManager::TryGetGameViewport(drawList, viewPos, viewSize)) return;
 
 	float screenW = viewSize.x;
 	float screenH = viewSize.y;
@@ -678,15 +667,15 @@ void OpeningCutsceneSequence::DrawUI(bool isCutscenePhase, bool isPlayingPhase)
 		float prog = sceneManager->GetTransitionProgress();
 		switch (state)
 		{
-		case SceneManager::TransitionState::FadeOut:
+		case SceneManager::TransitionState::kFadeOut:
 			transitionAlpha = (std::max)(0.0f, 1.0f - prog);
 			break;
-		case SceneManager::TransitionState::FadeOutHold:
-		case SceneManager::TransitionState::Loading:
-		case SceneManager::TransitionState::FadeInWait:
+		case SceneManager::TransitionState::kFadeOutHold:
+		case SceneManager::TransitionState::kLoading:
+		case SceneManager::TransitionState::kFadeInWait:
 			transitionAlpha = 0.0f;
 			break;
-		case SceneManager::TransitionState::FadeIn:
+		case SceneManager::TransitionState::kFadeIn:
 			transitionAlpha = (std::min)(1.0f, prog);
 			break;
 		default:
@@ -787,11 +776,11 @@ void OpeningCutsceneSequence::DrawUI(bool isCutscenePhase, bool isPlayingPhase)
 		float posX = viewPos.x + item->position.x * (screenW / 1280.0f);
 		float posY = viewPos.y + item->position.y * (screenH / 720.0f);
 		ImVec2 tPos(posX, posY);
-		if (item->align == UITextAlign::Center)
+		if (item->align == UITextAlign::kCenter)
 		{
 			tPos.x -= tSize.x * 0.5f;
 		}
-		else if (item->align == UITextAlign::Right)
+		else if (item->align == UITextAlign::kRight)
 		{
 			tPos.x -= tSize.x;
 		}

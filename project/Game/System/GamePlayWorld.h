@@ -5,11 +5,11 @@
 #include <list>
 #include <memory>
 
-class Camera;
-class Object3d;
+namespace KHEngine { class Camera; }
+namespace KHEngine { class Object3d; }
 class Rail;
 class RailCameraController;
-class Skybox;
+namespace KHEngine { class Skybox; }
 class GamePlayVfxManager;
 class Player;
 class GamePlayHUD;
@@ -33,14 +33,14 @@ class GameOverSequence;
 /// </summary>
 struct GamePlayWorldContext
 {
-	Camera* activeCamera = nullptr;
-	Object3d* cameraObject = nullptr;
-	std::vector<std::unique_ptr<Object3d>>* modelInstances = nullptr;
+	KHEngine::Camera* activeCamera = nullptr;
+	KHEngine::Object3d* cameraObject = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* modelInstances = nullptr;
 	std::vector<std::unique_ptr<Rail>>* mainRails = nullptr;
 	RailCameraController* railCameraController = nullptr;
-	std::vector<std::unique_ptr<Object3d>>* railVisualizers = nullptr;
-	std::vector<std::unique_ptr<Object3d>>* enemyRailVisualizers = nullptr;
-	Skybox* skybox = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* railVisualizers = nullptr;
+	std::vector<std::unique_ptr<KHEngine::Object3d>>* enemyRailVisualizers = nullptr;
+	KHEngine::Skybox* skybox = nullptr;
 	GamePlayVfxManager* vfx = nullptr;
 	Player* player = nullptr;
 	GamePlayHUD* hud = nullptr;
@@ -91,10 +91,10 @@ public:
 	/// カメラ・パーティクル基盤・Skyboxの初期化
 	/// </summary>
 	void InitializeCamerasAndSkybox(
-		std::unique_ptr<Camera>& camera,
-		std::unique_ptr<Camera>& debugCamera,
-		Camera*& activeCamera,
-		std::unique_ptr<Skybox>& skybox,
+		std::unique_ptr<KHEngine::Camera>& camera,
+		std::unique_ptr<KHEngine::Camera>& debugCamera,
+		KHEngine::Camera*& activeCamera,
+		std::unique_ptr<KHEngine::Skybox>& skybox,
 		float& outSkyboxMs
 	);
 
@@ -102,15 +102,15 @@ public:
 	/// プレイヤー・レールカメラ・装甲列車ボス・地形デバッガーの初期化
 	/// </summary>
 	void InitializeActors(
-		std::unique_ptr<Object3d>& cameraObject,
+		std::unique_ptr<KHEngine::Object3d>& cameraObject,
 		std::unique_ptr<Player>& player,
 		std::unique_ptr<RailCameraController>& railCameraController,
 		std::unique_ptr<ArmoredTrainBoss>& armoredTrainBoss,
 		bool& isBossSpawned,
-		Camera* activeCamera,
-		Skybox* skybox,
+		KHEngine::Camera* activeCamera,
+		KHEngine::Skybox* skybox,
 		const std::vector<std::unique_ptr<Rail>>& mainRails,
-		const std::vector<std::unique_ptr<Object3d>>& modelInstances
+		const std::vector<std::unique_ptr<KHEngine::Object3d>>& modelInstances
 	);
 
 	/// <summary>
@@ -133,7 +133,7 @@ public:
 	/// <summary>
 	/// カメラFOV補間とレールカメラの追従更新
 	/// </summary>
-	void UpdateCameraFovAndRail(const GamePlayWorldContext& ctx, const Vector3& clearStartPlayerPos);
+	void UpdateCameraFovAndRail(const GamePlayWorldContext& ctx, const KHEngine::Vector3& clearStartPlayerPos);
 
 	/// <summary>
 	/// カメラシェイク・カメラ行列・地形モデル・スカイボックス・ポーズ中オブジェクトの更新
@@ -148,5 +148,5 @@ public:
 	/// <summary>
 	/// メモリドロップアイテムの生成
 	/// </summary>
-	void SpawnMemoryItem(const Vector3& pos, MemoryType type, std::list<std::unique_ptr<MemoryItem>>& memoryItems, bool immediateAttract = false);
+	void SpawnMemoryItem(const KHEngine::Vector3& pos, MemoryType type, std::list<std::unique_ptr<MemoryItem>>& memoryItems, bool immediateAttract = false);
 };

@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+
+using namespace KHEngine;
 void GameClearSequence::Start(const GameClearContext& ctx)
 {
 
@@ -24,7 +26,7 @@ void GameClearSequence::Start(const GameClearContext& ctx)
 	bool fromFinisher = (ctx.bossFinisherSequence && ctx.bossFinisherSequence->IsCompleted());
 
 		// 処刑フィニッシャー演出完了時は既に自機がカメラを横切って上空へ飛び立っているため、即座にクリアUI表示へ移行
-	clearStep_ = fromFinisher ? Step::SHOW_UI : Step::ASCENDING;
+	clearStep_ = fromFinisher ? Step::kShowUi : Step::kAscending;
 	clearTimer_ = 0.0f;
 	clearTotalTimer_ = 0.0f;
 	clearAscentSpeed_ = fromFinisher ? 18.0f : 8.0f; // 上空へ高く上昇する初速
@@ -162,35 +164,35 @@ void GameClearSequence::Update(float dt, const GameClearContext& ctx)
 
 	switch (clearStep_)
 	{
-	case Step::ASCENDING:
+	case Step::kAscending:
 	{
 		// 1.5秒ほど上昇したら「任務完了」UI表示ステップへ
 		if (clearTimer_ >= 1.5f)
 		{
-			clearStep_ = Step::SHOW_UI;
+			clearStep_ = Step::kShowUi;
 			clearTimer_ = 0.0f;
 		}
 		break;
 	}
-	case Step::SHOW_UI:
+	case Step::kShowUi:
 	{
 		// フェーズ4（5.2s〜7.5s）：約2.3秒間「MISSION ACCOMPLISHED / 任務完了」を表示後、リザルトパネルへ
 		if (clearTimer_ >= 2.3f)
 		{
-			clearStep_ = Step::RESULT_PANEL;
+			clearStep_ = Step::kResultPanel;
 			clearTimer_ = 0.0f;
 			SoundManager::GetInstance()->PlaySE("select.mp3", 0.75f);
 		}
 		break;
 	}
-	case Step::RESULT_PANEL:
+	case Step::kResultPanel:
 	{
 		// 総合ランク確定スタンプ演出SE（1.35sに1回再生）
-		static bool s_rankStampPlayed = false;
-		if (clearTimer_ < 0.1f) s_rankStampPlayed = false;
-		if (clearTimer_ >= 1.35f && !s_rankStampPlayed)
+		static bool sRankStampPlayed = false;
+		if (clearTimer_ < 0.1f) sRankStampPlayed = false;
+		if (clearTimer_ >= 1.35f && !sRankStampPlayed)
 		{
-			s_rankStampPlayed = true;
+			sRankStampPlayed = true;
 			SoundManager::GetInstance()->PlaySE("button.mp3", 0.85f);
 		}
 
@@ -208,7 +210,7 @@ void GameClearSequence::Update(float dt, const GameClearContext& ctx)
 				{
 					SoundManager::GetInstance()->StopBGM();
 					SoundManager::GetInstance()->PlaySE("button.mp3", 0.7f);
-					sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::CRT_Off);
+					sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::kCrtOff);
 				}
 			}
 		}
@@ -223,23 +225,10 @@ void GameClearSequence::DrawUI(bool isClearPhase, const GameClearContext& ctx)
 #ifdef USE_IMGUI
 	if (!isClearPhase) return;
 
-	if (ImGui::GetCurrentContext() == nullptr) return;
-	ImGuiViewport* viewport = ImGui::GetMainViewport();
-	if (!viewport) return;
-	ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
-	if (!drawList) return;
-
-	// ゲーム画面の表示領域を取得（エディタモード時はゲーム画面ビューポート内、フルスクリーン時は全画面）
-	ImVec2 viewPos(0.0f, 0.0f);
-	ImVec2 viewSize = viewport->Size;
-#ifdef ENABLE_EDITOR
-	if (EngineServices::GetInstance()->GetEditorMode())
-	{
-		viewPos = EditorSystem::GetInstance()->GetViewportPos();
-		viewSize = EditorSystem::GetInstance()->GetViewportSize();
-		if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return;
-	}
-#endif
+	ImDrawList* drawList = nullptr;
+	ImVec2 viewPos{};
+	ImVec2 viewSize{};
+	if (!ImGuiManager::TryGetGameViewport(drawList, viewPos, viewSize)) return;
 
 	float screenW = viewSize.x;
 	float screenH = viewSize.y;
@@ -253,15 +242,15 @@ void GameClearSequence::DrawUI(bool isClearPhase, const GameClearContext& ctx)
 		float prog = sceneManager->GetTransitionProgress();
 		switch (state)
 		{
-		case SceneManager::TransitionState::FadeOut:
+		case SceneManager::TransitionState::kFadeOut:
 			transitionAlpha = (std::max)(0.0f, 1.0f - prog);
 			break;
-		case SceneManager::TransitionState::FadeOutHold:
-		case SceneManager::TransitionState::Loading:
-		case SceneManager::TransitionState::FadeInWait:
+		case SceneManager::TransitionState::kFadeOutHold:
+		case SceneManager::TransitionState::kLoading:
+		case SceneManager::TransitionState::kFadeInWait:
 			transitionAlpha = 0.0f;
 			break;
-		case SceneManager::TransitionState::FadeIn:
+		case SceneManager::TransitionState::kFadeIn:
 			transitionAlpha = (std::min)(1.0f, prog);
 			break;
 		default:
@@ -289,17 +278,17 @@ void GameClearSequence::DrawUI(bool isClearPhase, const GameClearContext& ctx)
 	// ※黒帯が出ているムービー中（ASCENDING）はUIを一切表示せず、UI表示ステップ（SHOW_UI）で黒帯を収納
 	float barHeightMax = screenH * 0.12f;
 	float barProgress = 1.0f;
-	if (clearStep_ == Step::ASCENDING)
+	if (clearStep_ == Step::kAscending)
 	{
 		bool fromFinisher = (ctx.bossFinisherSequence && ctx.bossFinisherSequence->IsCompleted());
 		barProgress = fromFinisher ? 1.0f : std::clamp(clearTimer_ / 0.4f, 0.0f, 1.0f);
 	}
-	else if (clearStep_ == Step::SHOW_UI)
+	else if (clearStep_ == Step::kShowUi)
 	{
 		// 任務完了のUIが出ている間は黒帯を出したまま維持
 		barProgress = 1.0f;
 	}
-	else if (clearStep_ == Step::RESULT_PANEL)
+	else if (clearStep_ == Step::kResultPanel)
 	{
 		// リザルト画面時は黒帯なし
 		barProgress = 0.0f;
@@ -312,12 +301,12 @@ void GameClearSequence::DrawUI(bool isClearPhase, const GameClearContext& ctx)
 	}
 
 	auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
-	ImFont* fontMplus = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::Japanese_MPLUS) : ImGui::GetFont();
+	ImFont* fontMplus = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : ImGui::GetFont();
 	if (!fontMplus) fontMplus = ImGui::GetFont();
-	ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::English_FiraMono) : fontMplus;
+	ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : fontMplus;
 	if (!fontMono) fontMono = fontMplus;
 
-	if (clearStep_ == Step::SHOW_UI)
+	if (clearStep_ == Step::kShowUi)
 	{
 		// =====================================================================
 		// フェーズ4：任務完了UI展開 (5.2s 〜 7.5s)
@@ -396,8 +385,8 @@ void GameClearSequence::DrawUI(bool isClearPhase, const GameClearContext& ctx)
 				float scaleX = screenW / 1280.0f;
 				float scaleY = screenH / 720.0f;
 				ImVec2 tPos(viewPos.x + item->position.x * scaleX, viewPos.y + item->position.y * scaleY);
-				if (item->align == UITextAlign::Center) tPos.x -= tSz.x * 0.5f;
-				else if (item->align == UITextAlign::Right) tPos.x -= tSz.x;
+				if (item->align == UITextAlign::kCenter) tPos.x -= tSz.x * 0.5f;
+				else if (item->align == UITextAlign::kRight) tPos.x -= tSz.x;
 
 				if (item->hasShadow) {
 					ImU32 shCol = ImGui::ColorConvertFloat4ToU32(ImVec4(item->shadowColor.x, item->shadowColor.y, item->shadowColor.z, item->shadowColor.w * textAlpha));
@@ -421,7 +410,7 @@ void GameClearSequence::DrawUI(bool isClearPhase, const GameClearContext& ctx)
 			DrawManagedClearText("MissionAccomplishedSub");
 		}
 	}
-	else if (clearStep_ == Step::RESULT_PANEL)
+	else if (clearStep_ == Step::kResultPanel)
 	{
 		// =====================================================================
 		// フェーズ⑦：リザルトUI展開（上昇中の自機を背景に即座に展開）

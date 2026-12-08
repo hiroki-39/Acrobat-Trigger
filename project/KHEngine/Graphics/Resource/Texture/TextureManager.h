@@ -8,6 +8,9 @@
 #include <unordered_map>
 #include <vector>
 
+namespace KHEngine {
+
+
 // テクスチャマネージャー
 class TextureManager
 {
@@ -71,6 +74,9 @@ private://静的メンバ関数
 	// デストラクタ
 	~TextureManager() = default;
 
+	/// <summary>
+	/// TextureManagerのコンストラクタ。
+	/// </summary>
 	TextureManager(TextureManager&) = delete;
 
 	TextureManager& operator=(TextureManager&) = delete;
@@ -102,13 +108,15 @@ private:
 	DirectXCommon* dxCommon_ = nullptr;
 
 	// テクスチャデータ群（filePath -> data）
-	std::unordered_map<std::string, TextureData> textureDatas;
+	std::unordered_map<std::string, TextureData> textureDatas_;
 
 	// SRVインデックス -> filePath マッピング（srvIndex を使って metadata 等にアクセスするため）
-	std::vector<std::string> textureIndexToFilePath;
+	std::vector<std::string> textureIndexToFilePath_;
 
-	SrvManager* srvManager = nullptr;
+	SrvManager* srvManager_ = nullptr;
 
 	// デフォルトテクスチャの生インデックス（フォールバック）
 	uint32_t defaultTextureIndex_ = 0;
 };
+
+} // namespace KHEngine

@@ -9,6 +9,9 @@
 #include "KHEngine/Core/Graphics/DirectXCommon.h"
 #include "KHEngine/Graphics/Resource/Descriptor/SrvManager.h"
 
+namespace KHEngine {
+
+
 // imguiの管理
 class ImGuiManager
 {
@@ -47,12 +50,12 @@ public:
 	// フォント種別
 	enum class FontType
 	{
-		Default = 0,
-		Japanese_MPLUS,
-		Japanese_MPLUS_Large,
-		English_FiraMono,
-		English_FiraMono_Large,
-		Count
+		kDefault = 0,
+		kJapaneseMplus,
+		kJapaneseMplusLarge,
+		kEnglishFiraMono,
+		kEnglishFiraMonoLarge,
+		kCount
 	};
 
 #ifdef USE_IMGUI
@@ -60,6 +63,11 @@ public:
 	/// 指定フォントの取得
 	/// </summary>
 	ImFont* GetFont(FontType type) const;
+
+	/// <summary>
+	/// ゲーム画面オーバーレイ描画用の DrawList とビューポート領域を取得する
+	/// </summary>
+	static bool TryGetGameViewport(ImDrawList*& outDrawList, ImVec2& outViewPos, ImVec2& outViewSize);
 #endif
 
 private:
@@ -68,7 +76,9 @@ private:
 	DirectXCommon* dxCommon_;
 
 #ifdef USE_IMGUI
-	ImFont* fonts_[static_cast<size_t>(FontType::Count)] = {};
+	ImFont* fonts_[static_cast<size_t>(FontType::kCount)] = {};
 #endif
 };
 
+
+} // namespace KHEngine

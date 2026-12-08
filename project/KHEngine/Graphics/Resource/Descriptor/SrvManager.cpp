@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <cassert>
 
+namespace KHEngine {
+
+
 const uint32_t SrvManager::kMaxSRVCount = 512;
 
 // シングルトン取得（Meyers singleton）
@@ -14,45 +17,45 @@ SrvManager* SrvManager::GetInstance()
 void SrvManager::Finalize()
 {
 	// 内部リソースの解放／状態クリア
-	if (descriptorHeap)
+	if (descriptorHeap_)
 	{
-		descriptorHeap.Reset();
+		descriptorHeap_.Reset();
 	}
-	directXCommon = nullptr;
-	descriptorSize = 0;
-	useIndex = 0;
-	freeList.clear();
+	directXCommon_ = nullptr;
+	descriptorSize_ = 0;
+	useIndex_ = 0;
+	freeList_.clear();
 }
 
 void SrvManager::Initialize(DirectXCommon* dxCommon)
 {
-	directXCommon = dxCommon;
+	directXCommon_ = dxCommon;
 
 	// デスクリプタヒープの生成
-	descriptorHeap = directXCommon->CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, kMaxSRVCount, true);
+	descriptorHeap_ = directXCommon_->CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, kMaxSRVCount, true);
 
 	// デスクリプタ1個分のサイズを取得取得して記録
-	descriptorSize = directXCommon->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	descriptorSize_ = directXCommon_->GetDevice()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 }
 
 uint32_t SrvManager::Allocate()
 {
 	// まず解放済みリストをチェックして再利用
-	if (!freeList.empty())
+	if (!freeList_.empty())
 	{
-		uint32_t idx = freeList.back();
-		freeList.pop_back();
+		uint32_t idx = freeList_.back();
+		freeList_.pop_back();
 		return idx;
 	}
 
 	// 上限チェックしてassertをかける
-	assert(useIndex < kMaxSRVCount);
+	assert(useIndex_ < kMaxSRVCount);
 
 	// 使用する番号を退避
-	uint32_t index = useIndex;
+	uint32_t index = useIndex_;
 
 	// 次回のために番号を1進める
-	useIndex++;
+	useIndex_++;
 
 	return index;
 }
@@ -63,31 +66,31 @@ void SrvManager::Free(uint32_t index)
 	if (index >= kMaxSRVCount) return;
 
 	// 二重解放は無視
-	if (std::find(freeList.begin(), freeList.end(), index) != freeList.end()) return;
+	if (std::find(freeList_.begin(), freeList_.end(), index) != freeList_.end()) return;
 
 	// 解放リストに追加（後入れ先出しで再利用）
-	freeList.push_back(index);
+	freeList_.push_back(index);
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE SrvManager::GetSRVCPUDescriptorHandle(uint32_t index)
 {
-	D3D12_CPU_DESCRIPTOR_HANDLE handleCPU = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
-	handleCPU.ptr += (descriptorSize * index);
+	D3D12_CPU_DESCRIPTOR_HANDLE handleCPU = descriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+	handleCPU.ptr += (descriptorSize_ * index);
 	return handleCPU;
 }
 
 D3D12_GPU_DESCRIPTOR_HANDLE SrvManager::GetSRVGPUDescriptorHandle(uint32_t index)
 {
-	D3D12_GPU_DESCRIPTOR_HANDLE handleGPU = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
-	handleGPU.ptr += (descriptorSize * index);
+	D3D12_GPU_DESCRIPTOR_HANDLE handleGPU = descriptorHeap_->GetGPUDescriptorHandleForHeapStart();
+	handleGPU.ptr += (descriptorSize_ * index);
 	return handleGPU;
 }
 
 uint32_t SrvManager::GetIndexFromCPUDescriptorHandle(D3D12_CPU_DESCRIPTOR_HANDLE handle)
 {
-	D3D12_CPU_DESCRIPTOR_HANDLE start = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
+	D3D12_CPU_DESCRIPTOR_HANDLE start = descriptorHeap_->GetCPUDescriptorHandleForHeapStart();
 	size_t offset = static_cast<size_t>(handle.ptr - start.ptr);
-	return static_cast<uint32_t>(offset / descriptorSize);
+	return static_cast<uint32_t>(offset / descriptorSize_);
 }
 
 void SrvManager::CreateSRVforTexture2D(uint32_t srvIndex, ID3D12Resource* pResource, DXGI_FORMAT Format, UINT MipLevels)
@@ -103,7 +106,7 @@ void SrvManager::CreateSRVforTexture2D(uint32_t srvIndex, ID3D12Resource* pResou
 	srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
 
 	// 設定をもとにSRVの生成
-	directXCommon->GetDevice()->CreateShaderResourceView(
+	directXCommon_->GetDevice()->CreateShaderResourceView(
 		pResource,
 		&srvDesc,
 		GetSRVCPUDescriptorHandle(srvIndex)
@@ -122,7 +125,7 @@ void SrvManager::CreateSRVforTextureCube(uint32_t srvIndex, ID3D12Resource* pRes
 	srvDesc.TextureCube.ResourceMinLODClamp = 0.0f;
 
 	// 設定をもとにSRVの生成
-	directXCommon->GetDevice()->CreateShaderResourceView(
+	directXCommon_->GetDevice()->CreateShaderResourceView(
 		pResource,
 		&srvDesc,
 		GetSRVCPUDescriptorHandle(srvIndex)
@@ -142,25 +145,25 @@ void SrvManager::CreateSRVforStructuredBuffer(uint32_t srvIndex, ID3D12Resource*
 	srvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
 
 	// 設定をもとにSRVの生成
-	directXCommon->GetDevice()->CreateShaderResourceView(pResource, &srvDesc, GetSRVCPUDescriptorHandle(srvIndex));
+	directXCommon_->GetDevice()->CreateShaderResourceView(pResource, &srvDesc, GetSRVCPUDescriptorHandle(srvIndex));
 }
 
 void SrvManager::PreDraw()
 {
 	// デスクリプタヒープの設定
-	ID3D12DescriptorHeap* ppHeaps[] = { descriptorHeap.Get() };
-	directXCommon->GetCommandList()->SetDescriptorHeaps(_countof(ppHeaps), ppHeaps);
+	ID3D12DescriptorHeap* ppHeaps[] = { descriptorHeap_.Get() };
+	directXCommon_->GetCommandList()->SetDescriptorHeaps(_countof(ppHeaps), ppHeaps);
 }
 
 void SrvManager::SetGraphicsRootDescriptorTable(UINT rootParameterIndex, uint32_t srvIndex)
 {
-	directXCommon->GetCommandList()->SetGraphicsRootDescriptorTable(rootParameterIndex, GetSRVGPUDescriptorHandle(srvIndex));
+	directXCommon_->GetCommandList()->SetGraphicsRootDescriptorTable(rootParameterIndex, GetSRVGPUDescriptorHandle(srvIndex));
 }
 
 bool SrvManager::CanAllocate()
 {
 	//上限に足していればtrueを返す、そうでなければfalseを返す
-	return useIndex < kMaxSRVCount || !freeList.empty();
+	return useIndex_ < kMaxSRVCount || !freeList_.empty();
 }
 
 
@@ -175,7 +178,7 @@ void SrvManager::CreateUAVforStructuredBuffer(uint32_t srvIndex, ID3D12Resource*
 	uavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_NONE;
 	uavDesc.Buffer.StructureByteStride = structureByteStride;
 
-	directXCommon->GetDevice()->CreateUnorderedAccessView(
+	directXCommon_->GetDevice()->CreateUnorderedAccessView(
 		pResource,
 		nullptr,
 		&uavDesc,
@@ -185,5 +188,7 @@ void SrvManager::CreateUAVforStructuredBuffer(uint32_t srvIndex, ID3D12Resource*
 
 void SrvManager::SetComputeRootDescriptorTable(UINT rootParameterIndex, uint32_t srvIndex)
 {
-	directXCommon->GetCommandList()->SetComputeRootDescriptorTable(rootParameterIndex, GetSRVGPUDescriptorHandle(srvIndex));
+	directXCommon_->GetCommandList()->SetComputeRootDescriptorTable(rootParameterIndex, GetSRVGPUDescriptorHandle(srvIndex));
 }
+
+} // namespace KHEngine

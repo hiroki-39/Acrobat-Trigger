@@ -1,6 +1,8 @@
 ﻿#include "RailCameraController.h"
 #include "externals/imgui/imgui.h"
 
+using namespace KHEngine;
+
 void RailCameraController::Initialize(const std::vector<Rail*>& rails, Camera* camera, Object3d* parentObject) {
     rails_ = rails;
     camera_ = camera;

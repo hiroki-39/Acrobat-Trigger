@@ -6,6 +6,50 @@
 #include <cmath>
 #include <algorithm>
 
+using namespace KHEngine;
+
+namespace {
+// 当たり判定用定数群
+constexpr float kPlayerBulletHitRadius = 1.0f;
+constexpr float kPlayerBulletBossHitRadius = 1.5f;
+constexpr float kPlayerMissileHitRadius = 1.0f;
+constexpr float kRaycastMargin = 1.0f;
+constexpr float kSmallExplosionSeVolume = 0.35f;
+constexpr float kBulletTerrainRadius = 1.0f;
+constexpr float kBulletTerrainStepScale = 2.0f;
+constexpr int kBulletTerrainMaxSteps = 8;
+
+// 前フレーム位置から現在位置への線分レイを構築して高速弾のすり抜けを判定する共通ヘルパー
+template <typename RaycastFunc>
+bool CheckMovementSegmentRaycast(
+    const Vector3& prev,
+    const Vector3& curr,
+    float margin,
+    RaycastFunc&& raycastFunc,
+    Vector3* outHitPos = nullptr)
+{
+    Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
+    float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+    if (moveLen <= 0.0001f) {
+        return false;
+    }
+
+    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
+    float hitDist = 0.0f;
+    if (raycastFunc(moveRay, &hitDist) && hitDist <= moveLen + margin) {
+        if (outHitPos) {
+            *outHitPos = {
+                prev.x + moveRay.direction.x * hitDist,
+                prev.y + moveRay.direction.y * hitDist,
+                prev.z + moveRay.direction.z * hitDist
+            };
+        }
+        return true;
+    }
+    return false;
+}
+} // namespace
+
 // 毎フレーム呼ばれる当たり判定の統括エントリーポイント
 // 攻撃・被弾・アイテム・地形接触の7つのフェーズを順序立てて処理する
 void CollisionManager::ProcessAllCollisions(CollisionContext& ctx)
@@ -45,27 +89,16 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
         {
             if (bullet->IsDead()) continue;
 
-            Sphere bulletSphere = { bullet->GetPosition(), 1.0f };
+            Sphere bulletSphere = { bullet->GetPosition(), kPlayerBulletHitRadius };
             bool isHit = (*it)->CheckCollision(bulletSphere);
 
             if (!isHit)
             {
-                Vector3 prev = bullet->GetPreviousPosition();
-                Vector3 curr = bullet->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + 1.0f)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    bullet->GetPreviousPosition(),
+                    bullet->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)
@@ -77,7 +110,7 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
                 {
                     ctx.onSpawnBulletHit(bulletSphere.center, bullet->GetVelocity());
                 }
-                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.35f);
+                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", kSmallExplosionSeVolume);
             }
         }
 
@@ -86,27 +119,16 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
         {
             if (missile->IsDead()) continue;
 
-            Sphere missileSphere = { missile->GetPosition(), 1.0f };
+            Sphere missileSphere = { missile->GetPosition(), kPlayerMissileHitRadius };
             bool isHit = (*it)->CheckCollision(missileSphere);
 
             if (!isHit)
             {
-                Vector3 prev = missile->GetPreviousPosition();
-                Vector3 curr = missile->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + 1.0f)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    missile->GetPreviousPosition(),
+                    missile->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)
@@ -136,7 +158,6 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
                 if (ctx.score) *ctx.score += 100;
                 if (ctx.onEnemyKilled) ctx.onEnemyKilled(deadPos, 100);
                 if (ctx.onSpawnEnemyDissolve) ctx.onSpawnEnemyDissolve(deadPos);
-                // SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.8f);
             }
             if ((*it)->IsReadyToErase())
             {
@@ -167,9 +188,9 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
     for (auto& bullet : *ctx.playerBullets)
     {
         if (bullet->IsDead()) continue;
-        Sphere bulletSphere = { bullet->GetPosition(), 1.5f };
+        Sphere bulletSphere = { bullet->GetPosition(), kPlayerBulletBossHitRadius };
         int hitCarIdx = -1;
-        BossPartType hitPartType = BossPartType::Carriage;
+        BossPartType hitPartType = BossPartType::kCarriage;
         int hitPartIdx = -1;
         Vector3 hitPos = bulletSphere.center;
 
@@ -178,27 +199,14 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
         // 通常弾のすり抜け（トンネリング）防止レイキャスト判定
         if (!isHit)
         {
-            Vector3 prev = bullet->GetPreviousPosition();
-            Vector3 curr = bullet->GetPosition();
-            Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-            float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-            if (moveLen > 0.0001f)
-            {
-                Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                float hitDist = 0.0f;
-                if (ctx.boss->CheckRaycast(moveRay, &hitDist, &hitCarIdx, &hitPartType, &hitPartIdx))
-                {
-                    if (hitDist <= moveLen + bulletSphere.radius)
-                    {
-                        isHit = true;
-                        hitPos = {
-                            prev.x + moveRay.direction.x * hitDist,
-                            prev.y + moveRay.direction.y * hitDist,
-                            prev.z + moveRay.direction.z * hitDist
-                        };
-                    }
-                }
-            }
+            isHit = CheckMovementSegmentRaycast(
+                bullet->GetPreviousPosition(),
+                bullet->GetPosition(),
+                bulletSphere.radius,
+                [&](const Ray& ray, float* hitDist) {
+                    return ctx.boss->CheckRaycast(ray, hitDist, &hitCarIdx, &hitPartType, &hitPartIdx);
+                },
+                &hitPos);
         }
 
         if (isHit)
@@ -220,7 +228,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
                 ctx.onSpawnBulletHit(hitPos, bullet->GetVelocity());
             }
             SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.35f);
-            if (hitPartType != BossPartType::Carriage)
+            if (hitPartType != BossPartType::kCarriage)
             {
                 if (ctx.score) *ctx.score += 150; // 部位攻撃ボーナス
             }
@@ -237,7 +245,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
         if (missile->IsDead()) continue;
         Sphere missileSphere = { missile->GetPosition(), 2.2f };
         int hitCarIdx = -1;
-        BossPartType hitPartType = BossPartType::Carriage;
+        BossPartType hitPartType = BossPartType::kCarriage;
         int hitPartIdx = -1;
         Vector3 hitPos = missileSphere.center;
 
@@ -270,7 +278,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
             missile->OnCollision();
             ctx.boss->OnDamaged(hitCarIdx, 6, hitPartType, hitPartIdx);
             // 巨大ボス車体に埋もれて見えないのを防ぐため、着弾時のミサイル位置からカメラ方向・上方向へ引き出す
-            Vector3 fxPos = (hitPartType == BossPartType::Carriage) ? missile->GetPreviousPosition() : hitPos;
+            Vector3 fxPos = (hitPartType == BossPartType::kCarriage) ? missile->GetPreviousPosition() : hitPos;
             if (ctx.cameraObject)
             {
                 const Matrix4x4& cMat = ctx.cameraObject->GetmatWorld();
@@ -278,7 +286,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
                 float len = std::sqrt(toCam.x * toCam.x + toCam.y * toCam.y + toCam.z * toCam.z);
                 if (len > 0.001f)
                 {
-                    float pull = (hitPartType == BossPartType::Carriage) ? 9.0f : 3.5f;
+                    float pull = (hitPartType == BossPartType::kCarriage) ? 9.0f : 3.5f;
                     fxPos.x += (toCam.x / len) * pull;
                     fxPos.y += (toCam.y / len) * pull + 2.5f;
                     fxPos.z += (toCam.z / len) * pull;
@@ -293,7 +301,7 @@ void CollisionManager::CheckPlayerAttacksVsBoss(CollisionContext& ctx)
                 ctx.explosionEffect->SetPosition(fxPos);
                 ctx.explosionEffect->Play();
             }
-            if (hitPartType != BossPartType::Carriage)
+            if (hitPartType != BossPartType::kCarriage)
             {
                 if (ctx.score) *ctx.score += 300; // 部位破壊ボーナス
             }
@@ -550,7 +558,7 @@ void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
         {
             if ((*it)->CheckCollision(ctx.player))
             {
-                if ((*it)->GetType() == RingType::POWER_UP)
+                if ((*it)->GetType() == RingType::kPowerUp)
                 {
                     if (ctx.onPowerUpRingCollected)
                     {
@@ -567,7 +575,7 @@ void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
                         ctx.onSpawnRingPass((*it)->GetPosition(), false);
                     }
                 }
-                else if ((*it)->GetType() == RingType::HEAL)
+                else if ((*it)->GetType() == RingType::kHeal)
                 {
                     ctx.player->Heal(3000);
                     SoundManager::GetInstance()->PlaySE("powerup.mp3", 0.8f);
@@ -605,27 +613,16 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
         {
             if (bullet->IsDead()) continue;
 
-            Sphere bulletSphere = { bullet->GetPosition(), 1.0f };
+            Sphere bulletSphere = { bullet->GetPosition(), kPlayerBulletHitRadius };
             bool isHit = (*it)->CheckCollision(bulletSphere);
 
             if (!isHit)
             {
-                Vector3 prev = bullet->GetPreviousPosition();
-                Vector3 curr = bullet->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + 1.0f)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    bullet->GetPreviousPosition(),
+                    bullet->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)
@@ -637,7 +634,7 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
                 {
                     ctx.onSpawnBulletHit(bulletSphere.center, bullet->GetVelocity());
                 }
-                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.35f);
+                SoundManager::GetInstance()->PlaySE("small_explosion.mp3", kSmallExplosionSeVolume);
             }
         }
 
@@ -646,27 +643,16 @@ void CollisionManager::CheckPlayerAttacksVsObstacles(CollisionContext& ctx)
         {
             if (missile->IsDead()) continue;
 
-            Sphere missileSphere = { missile->GetPosition(), 1.0f };
+            Sphere missileSphere = { missile->GetPosition(), kPlayerMissileHitRadius };
             bool isHit = (*it)->CheckCollision(missileSphere);
 
             if (!isHit)
             {
-                Vector3 prev = missile->GetPreviousPosition();
-                Vector3 curr = missile->GetPosition();
-                Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
-                float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                if (moveLen > 0.0001f)
-                {
-                    Ray moveRay = { prev, { diff.x / moveLen, diff.y / moveLen, diff.z / moveLen } };
-                    float hitDist = 0.0f;
-                    if ((*it)->CheckRaycast(moveRay, &hitDist))
-                    {
-                        if (hitDist <= moveLen + 1.0f)
-                        {
-                            isHit = true;
-                        }
-                    }
-                }
+                isHit = CheckMovementSegmentRaycast(
+                    missile->GetPreviousPosition(),
+                    missile->GetPosition(),
+                    kRaycastMargin,
+                    [&](const Ray& ray, float* hitDist) { return (*it)->CheckRaycast(ray, hitDist); });
             }
 
             if (isHit)
@@ -722,7 +708,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             // 1つの障害物に対して複数部位が同時に当たる場合があるため、
             // 押し戻しに使う代表結果(bestRes)と、左右翼の個別被弾フラグを分けて記録する
             CollisionResult bestRes;
-            Player::PlayerPart bestPart = Player::PlayerPart::Body;
+            Player::PlayerPart bestPart = Player::PlayerPart::kBody;
             bool hitAny = false;
             bool hitLeftWing = false;
             bool hitRightWing = false;
@@ -740,12 +726,12 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 if (obs->CheckCollisionWithOBB(partInfo.obb, &partRes, &testedTris, &hitTris))
                 {
                     // 左右の翼が接触していた場合は、後で個別ダメージを与えるため接触座標を記録
-                    if (partInfo.part == Player::PlayerPart::LeftWing)
+                    if (partInfo.part == Player::PlayerPart::kLeftWing)
                     {
                         hitLeftWing = true;
                         leftWingHitPos = partRes.hitPoint;
                     }
-                    else if (partInfo.part == Player::PlayerPart::RightWing)
+                    else if (partInfo.part == Player::PlayerPart::kRightWing)
                     {
                         hitRightWing = true;
                         rightWingHitPos = partRes.hitPoint;
@@ -754,7 +740,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                     // 押し戻し用の代表衝突を選択：
                     // 胴体(Body)への衝突を最優先し、同条件なら最もめり込みが深い結果を採用する
                     if (!hitAny ||
-                        (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
+                        (partInfo.part == Player::PlayerPart::kBody && bestPart != Player::PlayerPart::kBody) ||
                         (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
                     {
                         bestRes = partRes;
@@ -772,13 +758,13 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             {
                 bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
                 // 胴体衝突が優先されてOnTerrainCollisionが翼を処理しなかった場合も、接触した翼へ漏れなくダメージを反映
-                if (hitLeftWing && bestPart != Player::PlayerPart::LeftWing)
+                if (hitLeftWing && bestPart != Player::PlayerPart::kLeftWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::LeftWing, &leftWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kLeftWing, &leftWingHitPos) || causedDamage;
                 }
-                if (hitRightWing && bestPart != Player::PlayerPart::RightWing)
+                if (hitRightWing && bestPart != Player::PlayerPart::kRightWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::RightWing, &rightWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kRightWing, &rightWingHitPos) || causedDamage;
                 }
                 if (causedDamage && ctx.cameraShakeTimer)
                 {
@@ -806,7 +792,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             if (!modelObj) continue;
 
             CollisionResult bestRes;
-            Player::PlayerPart bestPart = Player::PlayerPart::Body;
+            Player::PlayerPart bestPart = Player::PlayerPart::kBody;
             bool hitAny = false;
             bool hitLeftWing = false;
             bool hitRightWing = false;
@@ -823,12 +809,12 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 std::vector<Triangle> hitTris;
                 if (modelObj->CheckCollisionWithOBB(partInfo.obb, &partRes, &testedTris, &hitTris))
                 {
-                    if (partInfo.part == Player::PlayerPart::LeftWing)
+                    if (partInfo.part == Player::PlayerPart::kLeftWing)
                     {
                         hitLeftWing = true;
                         leftWingHitPos = partRes.hitPoint;
                     }
-                    else if (partInfo.part == Player::PlayerPart::RightWing)
+                    else if (partInfo.part == Player::PlayerPart::kRightWing)
                     {
                         hitRightWing = true;
                         rightWingHitPos = partRes.hitPoint;
@@ -836,7 +822,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
 
                     // 胴体優先・最大めり込み深さで代表衝突を決定
                     if (!hitAny ||
-                        (partInfo.part == Player::PlayerPart::Body && bestPart != Player::PlayerPart::Body) ||
+                        (partInfo.part == Player::PlayerPart::kBody && bestPart != Player::PlayerPart::kBody) ||
                         (partInfo.part == bestPart && partRes.penetrationDepth > bestRes.penetrationDepth))
                     {
                         bestRes = partRes;
@@ -852,13 +838,13 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
             if (hitAny)
             {
                 bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
-                if (hitLeftWing && bestPart != Player::PlayerPart::LeftWing)
+                if (hitLeftWing && bestPart != Player::PlayerPart::kLeftWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::LeftWing, &leftWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kLeftWing, &leftWingHitPos) || causedDamage;
                 }
-                if (hitRightWing && bestPart != Player::PlayerPart::RightWing)
+                if (hitRightWing && bestPart != Player::PlayerPart::kRightWing)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::RightWing, &rightWingHitPos) || causedDamage;
+                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kRightWing, &rightWingHitPos) || causedDamage;
                 }
                 if (causedDamage && ctx.cameraShakeTimer)
                 {
@@ -893,8 +879,8 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
 {
     if (!ctx.playerBullets || !ctx.terrainModels) return;
 
-    const float bulletRadius = 1.0f;
-    const float maxStepDist = bulletRadius * 2.0f;
+    const float bulletRadius = kBulletTerrainRadius;
+    const float maxStepDist = bulletRadius * kBulletTerrainStepScale;
 
     for (auto& bullet : *ctx.playerBullets)
     {
@@ -905,44 +891,25 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
         Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
         float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
 
-        // 弾の移動線分全体を包むAABBで、サブステップ前に関係ない地形モデルをまとめて除外
-        const float segMinX = (std::min)(prev.x, curr.x) - bulletRadius;
-        const float segMaxX = (std::max)(prev.x, curr.x) + bulletRadius;
-        const float segMinY = (std::min)(prev.y, curr.y) - bulletRadius;
-        const float segMaxY = (std::max)(prev.y, curr.y) + bulletRadius;
-        const float segMinZ = (std::min)(prev.z, curr.z) - bulletRadius;
-        const float segMaxZ = (std::max)(prev.z, curr.z) + bulletRadius;
-
         // 移動距離が弾の直径を超える場合はサブステップで補間判定し、薄い地形のすり抜けを防止
-        int steps = (std::clamp)(static_cast<int>(std::ceil(moveLen / maxStepDist)), 1, 8);
+        int steps = (std::clamp)(static_cast<int>(std::ceil(moveLen / maxStepDist)), 1, kBulletTerrainMaxSteps);
         bool hitTerrain = false;
 
-        for (auto& modelObj : *ctx.terrainModels)
+        for (int s = 1; s <= steps && !hitTerrain; ++s)
         {
-            if (!modelObj || !modelObj->IsCollisionEnabled() || modelObj->IsBackgroundMountain()) continue;
+            float t = static_cast<float>(s) / static_cast<float>(steps);
+            Vector3 samplePos = {
+                prev.x + diff.x * t,
+                prev.y + diff.y * t,
+                prev.z + diff.z * t
+            };
+            Sphere bulletSphere = { samplePos, bulletRadius };
 
-            AABB terrainAABB{};
-            if (!modelObj->GetMeshBroadAABB(terrainAABB)) continue;
-            if (terrainAABB.max.x < segMinX || terrainAABB.min.x > segMaxX ||
-                terrainAABB.max.y < segMinY || terrainAABB.min.y > segMaxY ||
-                terrainAABB.max.z < segMinZ || terrainAABB.min.z > segMaxZ)
+            for (auto& modelObj : *ctx.terrainModels)
             {
-                continue;
-            }
-
-            for (int s = 1; s <= steps; ++s)
-            {
-                float t = static_cast<float>(s) / static_cast<float>(steps);
-                Vector3 samplePos = {
-                    prev.x + diff.x * t,
-                    prev.y + diff.y * t,
-                    prev.z + diff.z * t
-                };
-                Sphere bulletSphere = { samplePos, bulletRadius };
-
+                if (!modelObj || !modelObj->IsCollisionEnabled()) continue;
                 CollisionResult colRes;
-                // 弾丸は最初の1三角形に当たれば十分なため anyHit=true で早期終了
-                if (modelObj->CheckCollisionWithSphere(bulletSphere, &colRes, true))
+                if (modelObj->CheckCollisionWithSphere(bulletSphere, &colRes))
                 {
                     bullet->OnCollision();
                     if (ctx.onSpawnBulletHit)
@@ -954,7 +921,6 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
                     break;
                 }
             }
-            if (hitTerrain) break;
         }
     }
 }

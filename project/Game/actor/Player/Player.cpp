@@ -13,6 +13,25 @@
 #include "KHEngine/Graphics/3d/Particle/ParticleManager.h"
 #include "KHEngine/Sound/Core/SoundManager.h"
 
+using namespace KHEngine;
+
+namespace {
+// プレイヤー被弾・地形衝突・演出の定数群
+constexpr int kEnemyHitDamage = 1000;
+constexpr int kTerrainBodyDamage = 1000;
+constexpr int kTerrainWingDamage = 500;
+constexpr float kEnemyHitInvincibilityFrames = 60.0f;
+constexpr float kTerrainHitInvincibilityFrames = 45.0f;
+constexpr float kFrameDeltaSec = 1.0f / 60.0f;
+constexpr float kCameraPunchStiffness = 180.0f;
+constexpr float kCameraPunchDamping = 14.0f;
+constexpr float kCameraPunchStopAngle = 0.0005f;
+constexpr float kCameraPunchStopVelocity = 0.002f;
+constexpr float kAccessorySpinSpeed = 0.05f;
+constexpr Vector4 kDamageFlashColor = { 1.45f, 0.12f, 0.28f, 1.0f };
+constexpr Vector4 kDefaultBodyColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+} // namespace
+
 void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex) {
     // プレイヤーと関連オブジェクトの初期化
     object3dCommon_ = object3dCommon;
@@ -27,7 +46,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     object_->SetModel(modelName_);
     color_ = { 1.0f, 1.0f, 1.0f, 1.0f }; // タイトルシーンと同一のクリアホワイト（シェーダー発色を完全再現）
     object_->SetColor(color_);
-    object_->SetSelectLightings(8); // タイトルシーンと同一のサイバー仮想空間自機シェーダー（case 8: ホログラム装甲・ネオンパネル・ネオンリム発光）
+    object_->SetSelectLightings(Object3d::LightingMode::kPlayerCyber); // サイバー仮想空間自機シェーダー（ホログラム装甲・ネオンパネル・ネオンリム発光）
     object_->SetEnvironmentTextureIndex(skyboxTexIndex);
     object_->SetEnvironmentCoefficient(0.0f); // ホログラム発光を純粋に保つため環境反射オフ
     object_->SetEnableLighting(true);
@@ -42,7 +61,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     reticle_->SetEnvironmentTextureIndex(skyboxTexIndex);
     reticle_->SetEnvironmentCoefficient(0.0f);
     reticle_->SetEnableLighting(false);
-    reticle_->SetSelectLightings(0);
+    reticle_->SetSelectLightings(Object3d::LightingMode::kNone);
     baseReticleScale_ = Vector3(1.6f, 1.6f, 1.6f);
     dynamicReticleDistance_ = 45.0f; // 俊敏な照準追従を実現する標準距離45m
     reticle_->SetScale(baseReticleScale_);
@@ -55,7 +74,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     frontReticle_->SetEnvironmentTextureIndex(skyboxTexIndex);
     frontReticle_->SetEnvironmentCoefficient(0.0f);
     frontReticle_->SetEnableLighting(false);
-    frontReticle_->SetSelectLightings(0);
+    frontReticle_->SetSelectLightings(Object3d::LightingMode::kNone);
     frontReticle_->SetScale(Vector3(1.2f, 1.2f, 1.2f)); 
     
     reticlePosition_ = { 0.0f, 0.0f, 45.0f }; 
@@ -77,14 +96,14 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     
     ModelManager::GetInstance()->LoadModel("missile.obj");
     ModelManager::GetInstance()->LoadModel("RockOn.obj");
-    for (int i = 0; i < MAX_MISSILES; ++i) {
+    for (int i = 0; i < kMaxMissiles; ++i) {
         mountedMissiles_[i] = std::make_unique<Object3d>();
         mountedMissiles_[i]->Initialize(object3dCommon);
         mountedMissiles_[i]->SetModel("missile.obj");
         mountedMissiles_[i]->SetColor({ 0.15f, 0.92f, 1.0f, 1.0f });
         mountedMissiles_[i]->SetEnvironmentCoefficient(0.0f);
         mountedMissiles_[i]->SetEnableLighting(true);
-        mountedMissiles_[i]->SetSelectLightings(11);
+        mountedMissiles_[i]->SetSelectLightings(Object3d::LightingMode::kWeaponMissileCyber);
         mountedMissiles_[i]->SetParent(object_.get());
         float xOffset = 0.0f;
         float yOffset = -0.2f;
@@ -118,7 +137,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     groundMarkerObject_->Initialize(object3dCommon);
     groundMarkerObject_->SetModel("ground_marker.obj");
     groundMarkerObject_->SetEnableLighting(false);
-    groundMarkerObject_->SetSelectLightings(0);
+    groundMarkerObject_->SetSelectLightings(Object3d::LightingMode::kNone);
     groundMarkerObject_->SetColor({ 0.0f, 0.90f, 1.0f, 0.85f });
     groundMarkerObject_->SetScale({ 2.2f, 1.0f, 2.2f });
 
@@ -131,7 +150,7 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     vernierLeft_->SetTranslate({ -0.55f, -0.05f, -1.85f });
     vernierLeft_->SetScale({ 0.45f, 0.45f, 1.2f });
     vernierLeft_->SetEnableLighting(false);
-    vernierLeft_->SetSelectLightings(0);
+    vernierLeft_->SetSelectLightings(Object3d::LightingMode::kNone);
     vernierLeft_->SetColor({ 0.35f, 0.90f, 1.0f, 0.95f });
 
     vernierRight_ = std::make_unique<Object3d>();
@@ -141,14 +160,14 @@ void Player::Initialize(Object3dCommon* object3dCommon, uint32_t skyboxTexIndex)
     vernierRight_->SetTranslate({ 0.55f, -0.05f, -1.85f });
     vernierRight_->SetScale({ 0.45f, 0.45f, 1.2f });
     vernierRight_->SetEnableLighting(false);
-    vernierRight_->SetSelectLightings(0);
+    vernierRight_->SetSelectLightings(Object3d::LightingMode::kNone);
     vernierRight_->SetColor({ 0.35f, 0.90f, 1.0f, 0.95f });
 
     vernierLeft_->Update();
     vernierRight_->Update();
 
     // ロール回避残像（ワイヤーフレーム アフターイメージ）オブジェクトプール初期化
-    for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+    for (int i = 0; i < kMaxAfterImages; ++i) {
         rollAfterImages_[i].object = std::make_unique<Object3d>();
         rollAfterImages_[i].object->Initialize(object3dCommon);
         rollAfterImages_[i].object->SetModel(modelName_);
@@ -192,7 +211,7 @@ void Player::ClearVisualEffects() {
     rollTimer_ = 0.0f;
     isBoosting_ = false;
     rollAfterImageSpawnTimer_ = 0.0f;
-    for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+    for (int i = 0; i < kMaxAfterImages; ++i) {
         rollAfterImages_[i].active = false;
         rollAfterImages_[i].lifeTimer = 0.0f;
     }
@@ -216,13 +235,13 @@ void Player::TriggerDamageFeedback(const Vector3* hitPos) {
 void Player::OnCollision(const Vector3* hitPos) {
     if (isGodMode_ || invincibilityTimer_ > 0.0f || isDead_ || isRolling_ || isCutsceneActive_ || isExecutionMode_) return; 
     
-    hp_ -= 1000;
+    hp_ -= kEnemyHitDamage;
     TriggerDamageFeedback(hitPos);
     // 被弾しても強化状態（ダブルショット）は維持する
     if (hp_ <= 0) {
         isDead_ = true;
     } else {
-        invincibilityTimer_ = 60.0f; 
+        invincibilityTimer_ = kEnemyHitInvincibilityFrames;
     }
 }
 
@@ -385,20 +404,20 @@ bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDep
 
     // 翼部位への接触時は2段階の翼破損ダメージを適用（1回目: 損傷警告 → 2回目: 破損）
     bool wingDamaged = false;
-    if (hitPart == PlayerPart::LeftWing || hitPart == PlayerPart::RightWing) {
+    if (hitPart == PlayerPart::kLeftWing || hitPart == PlayerPart::kRightWing) {
         wingDamaged = DamageWing(hitPart, hitPoint);
     }
 
     // ダメージ＆無敵時間（処刑モード・カットシーン中は地形ダメージも完全無敵）
     bool causedDamage = wingDamaged;
     if (!isGodMode_ && !isExecutionMode_ && !isCutsceneActive_ && invincibilityTimer_ <= 0.0f) {
-        int terrainDamage = (hitPart == PlayerPart::Body) ? 1000 : 500;
+        int terrainDamage = (hitPart == PlayerPart::kBody) ? kTerrainBodyDamage : kTerrainWingDamage;
         hp_ -= terrainDamage;
         TriggerDamageFeedback(hitPoint);
         if (hp_ <= 0) {
             isDead_ = true;
         } else {
-            invincibilityTimer_ = 45.0f; // 45フレーム無敵
+            invincibilityTimer_ = kTerrainHitInvincibilityFrames;
         }
         causedDamage = true;
     }
@@ -542,26 +561,26 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     }
 
     // 被弾サイバーパンク演出タイマー＆カメラパンチ（バネ減衰）＆瞬間赤フラッシュ更新
-    const float dtSec = (1.0f / 60.0f) * gameSpeed;
+    const float dtSec = kFrameDeltaSec * gameSpeed;
     if (damageEffectTimer_ > 0.0f) {
         damageEffectTimer_ = (std::max)(0.0f, damageEffectTimer_ - dtSec);
     }
     if (damageFlashTimer_ > 0.0f) {
         damageFlashTimer_ = (std::max)(0.0f, damageFlashTimer_ - dtSec);
         if (object_) {
-            object_->SetColor({ 1.45f, 0.12f, 0.28f, 1.0f });
+            object_->SetColor(kDamageFlashColor);
         }
     } else if (isDamageFlashing_) {
         isDamageFlashing_ = false;
         if (object_) {
-            object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+            object_->SetColor(kDefaultBodyColor);
         }
     }
     if (std::abs(cameraPunchAngle_) > 0.0001f || std::abs(cameraPunchVelocity_) > 0.0001f) {
-        float accel = -180.0f * cameraPunchAngle_ - 14.0f * cameraPunchVelocity_;
+        float accel = -kCameraPunchStiffness * cameraPunchAngle_ - kCameraPunchDamping * cameraPunchVelocity_;
         cameraPunchVelocity_ += accel * dtSec;
         cameraPunchAngle_ += cameraPunchVelocity_ * dtSec;
-        if (std::abs(cameraPunchAngle_) < 0.0005f && std::abs(cameraPunchVelocity_) < 0.002f) {
+        if (std::abs(cameraPunchAngle_) < kCameraPunchStopAngle && std::abs(cameraPunchVelocity_) < kCameraPunchStopVelocity) {
             cameraPunchAngle_ = 0.0f;
             cameraPunchVelocity_ = 0.0f;
         }
@@ -571,7 +590,7 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     
     if (accessory_) {
         Quaternion qRot = Quaternion::Multiply(
-            Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, 0.05f * gameSpeed),
+            Quaternion::FromAxisAngle({ 0.0f, 1.0f, 0.0f }, kAccessorySpinSpeed * gameSpeed),
             accessory_->GetRotationQuaternion()
         );
         accessory_->SetRotationQuaternion(qRot);
@@ -586,7 +605,7 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
 
     UpdateModularWingObjectsAndColliders(gameSpeed);
 
-    for (int i = 0; i < MAX_MISSILES; ++i) {
+    for (int i = 0; i < kMaxMissiles; ++i) {
         if (mountedMissiles_[i]) mountedMissiles_[i]->Update();
         if (lockOnReticles_[i]) lockOnReticles_[i]->Update();
     }
@@ -599,15 +618,7 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
 void Player::Draw() {
     if (!isVisible_) return;
 
-    // カットシーン演出中は照準UIを非表示にして映画的没入感を高める
-    if (!isCutsceneActive_) {
-        // 奥照準・手前照準ともに、GamePlayScene::DrawUI（最前面2D UIオーバーレイ）で
-        // スターフォックス風のデュアル・スクエア・レティクルとして描画（地形潜り込み・Z遮蔽・解像度低下を完全解消）
-        // reticle_->Draw();
-        // if (frontReticle_) {
-        //     frontReticle_->Draw();
-        // }
-    }
+    // 照準レティクルはGamePlayScene::DrawUIの2Dオーバーレイで描画するため3D描画は行わない
 
     // 接地マーカー（プロジェクションシャドウ）描画（自機生存時かつ自機が表示されている時）
     if (!isDead_ && groundMarkerObject_) {
@@ -642,7 +653,7 @@ void Player::Draw() {
                     wings_[i].modelObject->Draw();
                 }
                 // 先端の翼端パーツは破損時にテクスチャ完全崩壊（ワイヤーフレーム側で描画）
-                if (wings_[i].state != WingState::Broken && wings_[i].hasTipModel && wings_[i].tipModelObject) {
+                if (wings_[i].state != WingState::kBroken && wings_[i].hasTipModel && wings_[i].tipModelObject) {
                     wings_[i].tipModelObject->Draw();
                 }
             }
@@ -654,7 +665,7 @@ void Player::Draw() {
             if (mountedMissiles_[i]) {
                 // 折れた側の翼下ミサイルは非表示にする（偶数=左翼, 奇数=右翼）
                 bool wingBroken = (i % 2 == 0) ? IsLeftWingBroken() : IsRightWingBroken();
-                if (!wingBroken && currentWeapon_ == WeaponType::MISSILE && missileReloadTimer_ <= 0.0f) {
+                if (!wingBroken && currentWeapon_ == WeaponType::kMissile && missileReloadTimer_ <= 0.0f) {
                     mountedMissiles_[i]->Draw();
                 }
             }
@@ -668,7 +679,7 @@ void Player::Draw() {
         for (int i = 0; i < 2; ++i) {
             const auto& w = wings_[i];
             if (!w.wireframeObject) continue;
-            if (w.state == WingState::Broken) {
+            if (w.state == WingState::kBroken) {
                 // 欠損中は常に見やすくワイヤーフレームを露出（先端側＋翼端パーツ）
                 drawWingWire[i] = true;
                 drawTipWire[i] = (w.hasTipModel && w.hasDedicatedModel && w.tipWireframeObject != nullptr);
@@ -691,7 +702,7 @@ void Player::Draw() {
     // ロール回避残像（ワイヤーフレーム アフターイメージ）描画
     if (!isDead_ && object3dCommon_) {
         bool hasActiveAfterImage = false;
-        for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+        for (int i = 0; i < kMaxAfterImages; ++i) {
             if (rollAfterImages_[i].active && rollAfterImages_[i].object) {
                 hasActiveAfterImage = true;
                 break;
@@ -699,7 +710,7 @@ void Player::Draw() {
         }
         if (hasActiveAfterImage) {
             object3dCommon_->SetWireframeDrawSetting();
-            for (int i = 0; i < MAX_AFTER_IMAGES; ++i) {
+            for (int i = 0; i < kMaxAfterImages; ++i) {
                 if (rollAfterImages_[i].active && rollAfterImages_[i].object) {
                     rollAfterImages_[i].object->Draw();
                 }
@@ -708,7 +719,7 @@ void Player::Draw() {
         }
     }
 
-    for (int i = 0; i < MAX_MISSILES; ++i) {
+    for (int i = 0; i < kMaxMissiles; ++i) {
         // if (lockOnReticles_[i]) lockOnReticles_[i]->Draw();
     }
 }
@@ -733,7 +744,7 @@ void Player::DrawCollider() {
     }
     // 破損していない翼のコライダーのみ描画（破損した翼の当たり判定消失を可視化）
     for (int i = 0; i < 2; ++i) {
-        if (wings_[i].state != WingState::Broken && wings_[i].colliderObject) {
+        if (wings_[i].state != WingState::kBroken && wings_[i].colliderObject) {
             wings_[i].colliderObject->Draw();
         }
     }

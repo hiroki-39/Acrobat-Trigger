@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 
+using namespace KHEngine;
+
 void IEnemyBehavior::LookAtPlayer(Object3d* object, const Vector3& pos, const Vector3& target) {
     if (!object) return;
     Vector3 toPlayer = { target.x - pos.x, target.y - pos.y, target.z - pos.z };
@@ -17,6 +19,23 @@ void IEnemyBehavior::LookAtPlayer(Object3d* object, const Vector3& pos, const Ve
 }
 
 namespace {
+
+// 敵行動・演出の共通定数群
+constexpr float kDespawnBehindCameraZ = 30.0f;
+constexpr float kDefaultPatrolHorizontalAmp = 15.0f;
+constexpr float kDefaultPatrolVerticalAmp = 8.0f;
+constexpr float kDefaultHoverAmp = 8.0f;
+constexpr float kDefaultSinWaveAmp = 12.0f;
+constexpr float kWaveFreqScale = 0.04f;
+constexpr float kHoverFreqX = 0.03f;
+constexpr float kHoverFreqY = 0.06f;
+constexpr float kHoverAmpScaleX = 0.3f;
+constexpr float kHoverAmpScaleY = 0.2f;
+constexpr float kStraightSpeedScale = 0.7f;
+constexpr float kTurretAimLerp = 0.1f;
+constexpr float kDefaultSpawnDistance = 800.0f;
+constexpr float kDamageFlashFrames = 6.0f;
+constexpr Vector4 kEnemyDamageFlashColor = { 2.0f, 2.0f, 2.0f, 1.0f };
 
 class PathBehavior final : public IEnemyBehavior {
 public:
@@ -39,56 +58,56 @@ public:
 class PatrolHorizontalBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : 15.0f;
-        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * ctx.moveSpeed * 0.04f) * amp;
+        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultPatrolHorizontalAmp;
+        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * ctx.moveSpeed * kWaveFreqScale) * amp;
         ctx.position.y = ctx.spawnPos.y;
         ctx.position.z = ctx.spawnPos.z;
         LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - 30.0f) ctx.isDead = true;
+        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
     }
 };
 
 class PatrolVerticalBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : 8.0f;
+        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultPatrolVerticalAmp;
         ctx.position.x = ctx.spawnPos.x;
-        ctx.position.y = ctx.spawnPos.y + std::sin(ctx.activeTimer * ctx.moveSpeed * 0.04f) * amp;
+        ctx.position.y = ctx.spawnPos.y + std::sin(ctx.activeTimer * ctx.moveSpeed * kWaveFreqScale) * amp;
         ctx.position.z = ctx.spawnPos.z;
         LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - 30.0f) ctx.isDead = true;
+        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
     }
 };
 
 class HoverShootBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : 8.0f;
-        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * 0.03f) * (amp * 0.3f);
-        ctx.position.y = ctx.spawnPos.y + std::sin(ctx.activeTimer * 0.06f) * (amp * 0.2f);
+        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultHoverAmp;
+        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * kHoverFreqX) * (amp * kHoverAmpScaleX);
+        ctx.position.y = ctx.spawnPos.y + std::sin(ctx.activeTimer * kHoverFreqY) * (amp * kHoverAmpScaleY);
         ctx.position.z = ctx.spawnPos.z;
         LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - 30.0f) ctx.isDead = true;
+        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
     }
 };
 
 class SinWaveBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : 12.0f;
+        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultSinWaveAmp;
         ctx.position.z -= ctx.moveSpeed * 0.5f * ctx.gameSpeed;
-        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * 0.04f) * amp;
+        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * kWaveFreqScale) * amp;
         LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - 30.0f) ctx.isDead = true;
+        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
     }
 };
 
 class StraightBehavior final : public IEnemyBehavior {
 public:
     void Update(Context& ctx) override {
-        ctx.position.z -= ctx.moveSpeed * 0.7f * ctx.gameSpeed;
+        ctx.position.z -= ctx.moveSpeed * kStraightSpeedScale * ctx.gameSpeed;
         LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - 30.0f) ctx.isDead = true;
+        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
     }
 };
 
@@ -101,10 +120,10 @@ public:
         float yaw = std::atan2(toPlayer.x, toPlayer.z);
         float distXZ = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
         float pitch = std::asin(std::clamp(-toPlayer.y / (std::max)(1.0f, std::sqrt(distXZ * distXZ + toPlayer.y * toPlayer.y)), -1.0f, 1.0f));
-        rot.y += (yaw - rot.y) * 0.1f;
-        rot.x += (pitch - rot.x) * 0.1f;
+        rot.y += (yaw - rot.y) * kTurretAimLerp;
+        rot.x += (pitch - rot.x) * kTurretAimLerp;
         ctx.object->SetRotation(rot);
-        if (ctx.position.z < ctx.cameraPos.z - 30.0f) ctx.isDead = true;
+        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
     }
     bool ShouldClampHeight() const override { return false; }
 };
@@ -267,7 +286,7 @@ void Enemy::Update(const Vector3& cameraPos, const Vector3& cameraForward, Playe
             float progress = std::clamp(dissolveTimer_ / dissolveDuration_, 0.0f, 1.0f);
             Vector4 col = color_;
             col.w = 1.0f - progress;
-            object_->SetSelectLightings(14);
+            object_->SetSelectLightings(Object3d::LightingMode::kEnemyCyber);
             object_->SetShininess(GetVisualPosition().y);
             object_->SetColor(col);
             object_->Update();
@@ -287,7 +306,7 @@ void Enemy::Update(const Vector3& cameraPos, const Vector3& cameraForward, Playe
     if (invincibilityTimer_ > 0.0f) {
         invincibilityTimer_ -= gameSpeed;
         // 被弾フラッシュ（白く発光してヒット感を強調）
-        object_->SetColor({ 2.0f, 2.0f, 2.0f, 1.0f });
+        object_->SetColor(kEnemyDamageFlashColor);
     } else {
         object_->SetColor(color_);
     }
@@ -295,7 +314,7 @@ void Enemy::Update(const Vector3& cameraPos, const Vector3& cameraForward, Playe
     if (!isActive_) {
         // アクティブ化判定: プレイヤー（またはカメラ）との距離が一定以内になったら動き出す
         float distance = std::sqrt((position_.x - playerWorldPos.x)*(position_.x - playerWorldPos.x) + (position_.z - playerWorldPos.z)*(position_.z - playerWorldPos.z));
-        float distThreshold = (spawnDist_ > 0.0f) ? spawnDist_ : 800.0f; 
+        float distThreshold = (spawnDist_ > 0.0f) ? spawnDist_ : kDefaultSpawnDistance;
         if (distance < distThreshold) {
             isActive_ = true;
         } else {
@@ -373,7 +392,7 @@ void Enemy::DrawCollider() {
 void Enemy::OnCollision(float damage) {
     if (isDead_) return;
     hp_ -= damage;
-    invincibilityTimer_ = 6.0f; // 被弾フラッシュ演出用タイマー（約0.1秒）
+    invincibilityTimer_ = kDamageFlashFrames; // 被弾フラッシュ演出用タイマー（約0.1秒）
     
     if (hp_ <= 0.0f) {
         isDead_ = true;

@@ -3,12 +3,19 @@
 #include <vector>
 #include <cstdint>
 
+namespace KHEngine {
+
+
 class DirectXCommon;
 
 class SrvManager
 {
 public:// メンバ関数
 
+	/// <summary>
+	/// シングルトンインスタンスを取得する。
+	/// </summary>
+	/// <returns>取得したシングルトンインスタンス。</returns>
 	static SrvManager* GetInstance();
 
 	/// <summary>
@@ -16,6 +23,9 @@ public:// メンバ関数
 	/// </summary>
 	void Initialize(DirectXCommon* dxCommon);
 
+	/// <summary>
+	/// 終了処理とリソース解放を行う。
+	/// </summary>
 	void Finalize();
 
 	/// <summary>
@@ -91,19 +101,21 @@ public:
 private:
 
 	// シングルトンインスタンス（Finalizeで delete して nullptr に戻せるようにする）
-	static SrvManager* s_instance;
+	static SrvManager* sInstance;
 
-	DirectXCommon* directXCommon = nullptr;
+	DirectXCommon* directXCommon_ = nullptr;
 
 	// SRV用のDescriptorSize
-	uint32_t descriptorSize;
+	uint32_t descriptorSize_;
 
 	// SRVのヒープ
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeap_;
 
 	// 次に使用するSRVインデックス
-	uint32_t useIndex = 0;
+	uint32_t useIndex_ = 0;
 
 	// 解放されたインデックスを再利用するためのスタック
-	std::vector<uint32_t> freeList;
+	std::vector<uint32_t> freeList_;
 };
+
+} // namespace KHEngine

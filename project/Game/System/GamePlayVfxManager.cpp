@@ -12,6 +12,8 @@
 #include <cmath>
 #include <cstdlib>
 
+using namespace KHEngine;
+
 void GamePlayVfxManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 {
 	thrusterEffect_.Initialize(dxCommon, srvManager);
@@ -124,14 +126,12 @@ void GamePlayVfxManager::ClearAll()
 	damageSparks_.clear();
 	damagePrismCount_ = 0;
 	damageSparkCount_ = 0;
-	bulletHitSpawnCountThisFrame_ = 0;
 	lowHpPulsePhase_ = 0.0f;
 	hasPrevPlayerPos_ = false;
 }
 
 void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta)
 {
-		bulletHitSpawnCountThisFrame_ = 0;
 		explosionEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		hitEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		dodgeEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
@@ -327,14 +327,14 @@ void GamePlayVfxManager::Draw(bool drawThruster, bool drawWind, Object3dCommon* 
 	{
 		if (auto* texMgr = TextureManager::GetInstance())
 		{
-			damageSparkRenderer_.Draw(damageSparkCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::Additive);
+			damageSparkRenderer_.Draw(damageSparkCount_, texMgr->GetSrvIndex("line_glow.png"), BlendMode::kAdditive);
 		}
 	}
 	if (damagePrismCount_ > 0)
 	{
 		if (auto* texMgr = TextureManager::GetInstance())
 		{
-			damagePrismRenderer_.Draw(damagePrismCount_, texMgr->GetSrvIndex("sprites/white.png"), BlendMode::Additive);
+			damagePrismRenderer_.Draw(damagePrismCount_, texMgr->GetSrvIndex("sprites/white.png"), BlendMode::kAdditive);
 		}
 	}
 	weaponPurgeVfx_.Draw(object3dCommon);
@@ -342,6 +342,40 @@ void GamePlayVfxManager::Draw(bool drawThruster, bool drawWind, Object3dCommon* 
 	{
 		windEffect_.Draw();
 	}
+}
+
+void GamePlayVfxManager::AddVoxelParticle(
+	Object3dCommon* object3dCommon,
+	const Vector3& position,
+	const Vector3& velocity,
+	const Vector3& rotation,
+	const Vector3& rotSpeed,
+	const Vector3& scale,
+	const Vector4& color,
+	float maxLife)
+{
+	if (!object3dCommon) return;
+	VoxelHitParticle vp;
+	vp.obj = std::make_unique<Object3d>();
+	vp.obj->Initialize(object3dCommon);
+	vp.obj->SetModel("cube.obj");
+	vp.obj->SetEnableLighting(false);
+	vp.obj->SetEnvironmentCoefficient(0.0f);
+	vp.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive);
+	vp.position = position;
+	vp.velocity = velocity;
+	vp.rotation = rotation;
+	vp.rotSpeed = rotSpeed;
+	vp.scale = scale;
+	vp.color = color;
+	vp.life = 0.0f;
+	vp.maxLife = maxLife;
+	vp.obj->SetTranslate(vp.position);
+	vp.obj->SetRotation(vp.rotation);
+	vp.obj->SetScale(vp.scale);
+	vp.obj->SetColor(vp.color);
+	vp.obj->Update();
+	voxelHitParticles_.push_back(std::move(vp));
 }
 
 void GamePlayVfxManager::SpawnVoxelHitParticles(const Vector3& worldPos, Camera* activeCamera, int count, float minSize, float maxSize)
@@ -379,30 +413,16 @@ void GamePlayVfxManager::SpawnVoxelHitParticles(const Vector3& worldPos, Camera*
 		if (voxelHitParticles_.size() >= 420) break;
 		float theta = (6.2831853f * static_cast<float>(i)) / static_cast<float>(ringCount);
 		Vector3 radialDir = (ringRight * std::cos(theta) + ringUp * std::sin(theta)).Normalize();
-
-		VoxelHitParticle vp;
-		vp.obj = std::make_unique<Object3d>();
-		vp.obj->Initialize(object3dCommon);
-		vp.obj->SetModel("cube.obj");
-		vp.color = PickPlayerCyberColor(i);
-		vp.obj->SetColor(vp.color);
-		vp.obj->SetEnableLighting(false);
-		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
-
 		float sz = minSize * 0.85f;
-		vp.scale = { sz, sz, sz };
-		vp.obj->SetScale(vp.scale);
-		vp.position = worldPos + radialDir * 1.2f;
-		vp.velocity = radialDir * ringSpeed;
-		vp.rotation = { 0.0f, 0.0f, theta };
-		vp.rotSpeed = { 4.0f, 6.0f, 4.0f };
-		vp.life = 0.0f;
-		vp.maxLife = 0.50f;
-		vp.obj->SetTranslate(vp.position);
-		vp.obj->SetRotation(vp.rotation);
-		vp.obj->Update();
-		voxelHitParticles_.push_back(std::move(vp));
+		AddVoxelParticle(
+			object3dCommon,
+			worldPos + radialDir * 1.2f,
+			radialDir * ringSpeed,
+			{ 0.0f, 0.0f, theta },
+			{ 4.0f, 6.0f, 4.0f },
+			{ sz, sz, sz },
+			PickPlayerCyberColor(i),
+			0.50f);
 	}
 
 	// 2. その周りから全方向へ花火のように弾けるボクセルブロック
@@ -417,36 +437,18 @@ void GamePlayVfxManager::SpawnVoxelHitParticles(const Vector3& worldPos, Camera*
 		float sinT = std::sqrt((std::max)(0.0f, 1.0f - cosT * cosT));
 		Vector3 dir = { sinT * std::cos(phi), cosT, sinT * std::sin(phi) };
 
-		VoxelHitParticle vp;
-		vp.obj = std::make_unique<Object3d>();
-		vp.obj->Initialize(object3dCommon);
-		vp.obj->SetModel("cube.obj");
-		vp.color = PickPlayerCyberColor(rand());
-		vp.obj->SetColor(vp.color);
-		vp.obj->SetEnableLighting(false);
-		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
-
 		float tSz = static_cast<float>(rand() % 100) / 100.0f;
 		float sz = minSize + (maxSize - minSize) * tSz;
-		vp.scale = { sz, sz, sz };
-		vp.obj->SetScale(vp.scale);
-
 		float spd = minSpd + (maxSpd - minSpd) * (static_cast<float>(rand() % 100) / 100.0f);
-		vp.position = worldPos + dir * 0.8f;
-		vp.velocity = dir * spd;
-		vp.rotation = { (rand() % 628) * 0.01f, (rand() % 628) * 0.01f, (rand() % 628) * 0.01f };
-		vp.rotSpeed = {
-			((rand() % 100) - 50) * 0.14f,
-			((rand() % 100) - 50) * 0.14f,
-			((rand() % 100) - 50) * 0.14f
-		};
-		vp.life = 0.0f;
-		vp.maxLife = 0.48f + (rand() % 10) * 0.04f;
-		vp.obj->SetTranslate(vp.position);
-		vp.obj->SetRotation(vp.rotation);
-		vp.obj->Update();
-		voxelHitParticles_.push_back(std::move(vp));
+		AddVoxelParticle(
+			object3dCommon,
+			worldPos + dir * 0.8f,
+			dir * spd,
+			{ (rand() % 628) * 0.01f, (rand() % 628) * 0.01f, (rand() % 628) * 0.01f },
+			{ ((rand() % 100) - 50) * 0.14f, ((rand() % 100) - 50) * 0.14f, ((rand() % 100) - 50) * 0.14f },
+			{ sz, sz, sz },
+			PickPlayerCyberColor(rand()),
+			0.48f + (rand() % 10) * 0.04f);
 	}
 }
 
@@ -645,13 +647,8 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 	Object3dCommon* object3dCommon = services ? services->GetObject3dCommon() : nullptr;
 	if (!object3dCommon) return;
 
-	// 拡散弾の同時ヒット時に1フレーム内でObject3dを大量生成するスパイクを防止
-	constexpr int kMaxBulletHitSpawnsPerFrame = 2;
-	if (bulletHitSpawnCountThisFrame_ >= kMaxBulletHitSpawnsPerFrame) return;
-
 	// 連射・拡散ヒット時でも重くならず画面を埋めないよう総数を制限
 	if (voxelHitParticles_.size() > 120) return;
-	++bulletHitSpawnCountThisFrame_;
 
 	Vector3 backDir = { 0.0f, 0.0f, -1.0f };
 	float velLen = bulletVel.Length();
@@ -668,29 +665,15 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 	};
 
 	// 着弾点の瞬間閃光コアボクセル（遠距離でも一目で着弾が分かるサイズ）
-	{
-		VoxelHitParticle core;
-		core.obj = std::make_unique<Object3d>();
-		core.obj->Initialize(object3dCommon);
-		core.obj->SetModel("cube.obj");
-		core.obj->SetEnableLighting(false);
-		core.obj->SetEnvironmentCoefficient(0.0f);
-		core.obj->SetSelectLightings(10);
-		core.position = worldPos + backDir * 0.6f;
-		core.velocity = { 0.0f, 0.0f, 0.0f };
-		core.rotation = { 0.4f, 0.7f, 0.2f };
-		core.rotSpeed = { 8.0f, 10.0f, 6.0f };
-		core.scale = { 3.10f, 3.10f, 3.10f };
-		core.color = { 2.0f, 2.2f, 2.5f, 1.0f };
-		core.life = 0.0f;
-		core.maxLife = 0.20f;
-		core.obj->SetTranslate(core.position);
-		core.obj->SetRotation(core.rotation);
-		core.obj->SetScale(core.scale);
-		core.obj->SetColor(core.color);
-		core.obj->Update();
-		voxelHitParticles_.push_back(std::move(core));
-	}
+	AddVoxelParticle(
+		object3dCommon,
+		worldPos + backDir * 0.6f,
+		{ 0.0f, 0.0f, 0.0f },
+		{ 0.4f, 0.7f, 0.2f },
+		{ 8.0f, 10.0f, 6.0f },
+		{ 3.10f, 3.10f, 3.10f },
+		{ 2.0f, 2.2f, 2.5f, 1.0f },
+		0.20f);
 
 	const int kCount = 8;
 	for (int i = 0; i < kCount; ++i)
@@ -705,37 +688,15 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 		float speed = 28.0f + (static_cast<float>(std::rand() % 100) / 100.0f) * 24.0f;
 		float size = 1.35f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.90f;
 
-		VoxelHitParticle vp;
-		vp.obj = std::make_unique<Object3d>();
-		vp.obj->Initialize(object3dCommon);
-		vp.obj->SetModel("cube.obj");
-		vp.obj->SetEnableLighting(false);
-		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
-
-		vp.position = worldPos + spread * 0.85f;
-		vp.velocity = spread * speed;
-		vp.rotation = {
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			static_cast<float>(std::rand() % 628) * 0.01f
-		};
-		vp.rotSpeed = {
-			((std::rand() % 100) - 50) * 0.45f,
-			((std::rand() % 100) - 50) * 0.45f,
-			((std::rand() % 100) - 50) * 0.45f
-		};
-		vp.scale = { size, size, size }; // 正方形（立方体）ボクセルブロック
-		vp.color = kColors[i % 3];
-		vp.life = 0.0f;
-		vp.maxLife = 0.36f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.12f;
-
-		vp.obj->SetTranslate(vp.position);
-		vp.obj->SetRotation(vp.rotation);
-		vp.obj->SetScale(vp.scale);
-		vp.obj->SetColor(vp.color);
-		vp.obj->Update();
-		voxelHitParticles_.push_back(std::move(vp));
+		AddVoxelParticle(
+			object3dCommon,
+			worldPos + spread * 0.85f,
+			spread * speed,
+			{ static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f },
+			{ ((std::rand() % 100) - 50) * 0.45f, ((std::rand() % 100) - 50) * 0.45f, ((std::rand() % 100) - 50) * 0.45f },
+			{ size, size, size },
+			kColors[i % 3],
+			0.36f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.12f);
 	}
 }
 
@@ -763,46 +724,15 @@ void GamePlayVfxManager::SpawnEnemyDissolveShards(const Vector3& centerPos)
 			? (0.65f + (static_cast<float>(std::rand() % 10) * 0.05f))
 			: (0.35f + (static_cast<float>(std::rand() % 10) * 0.03f));
 
-		VoxelHitParticle vp;
-		vp.obj = std::make_unique<Object3d>();
-		vp.obj->Initialize(object3dCommon);
-		vp.obj->SetModel("cube.obj");
-		vp.obj->SetEnableLighting(false);
-		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
-
-		vp.position = {
-			centerPos.x + ((std::rand() % 100) - 50) * 0.07f,
-			centerPos.y + ((std::rand() % 100) - 50) * 0.06f,
-			centerPos.z + ((std::rand() % 100) - 50) * 0.07f
-		};
-		// 上方向へ立ち昇る速度
-		vp.velocity = {
-			((std::rand() % 100) - 50) * 0.06f,
-			10.0f + (static_cast<float>(std::rand() % 100) * 0.12f),
-			((std::rand() % 100) - 50) * 0.06f
-		};
-		vp.rotation = {
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			static_cast<float>(std::rand() % 628) * 0.01f
-		};
-		vp.rotSpeed = {
-			((std::rand() % 100) - 50) * 0.08f,
-			((std::rand() % 100) - 50) * 0.08f,
-			((std::rand() % 100) - 50) * 0.08f
-		};
-		vp.scale = { sz, sz, sz };
-		vp.color = kColors[i % 5];
-		vp.life = 0.0f;
-		vp.maxLife = 0.65f + (static_cast<float>(std::rand() % 10) * 0.04f);
-
-		vp.obj->SetTranslate(vp.position);
-		vp.obj->SetRotation(vp.rotation);
-		vp.obj->SetScale(vp.scale);
-		vp.obj->SetColor(vp.color);
-		vp.obj->Update();
-		voxelHitParticles_.push_back(std::move(vp));
+		AddVoxelParticle(
+			object3dCommon,
+			{ centerPos.x + ((std::rand() % 100) - 50) * 0.07f, centerPos.y + ((std::rand() % 100) - 50) * 0.06f, centerPos.z + ((std::rand() % 100) - 50) * 0.07f },
+			{ ((std::rand() % 100) - 50) * 0.06f, 10.0f + (static_cast<float>(std::rand() % 100) * 0.12f), ((std::rand() % 100) - 50) * 0.06f },
+			{ static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f },
+			{ ((std::rand() % 100) - 50) * 0.08f, ((std::rand() % 100) - 50) * 0.08f, ((std::rand() % 100) - 50) * 0.08f },
+			{ sz, sz, sz },
+			kColors[i % 5],
+			0.65f + (static_cast<float>(std::rand() % 10) * 0.04f));
 	}
 }
 
@@ -824,38 +754,15 @@ void GamePlayVfxManager::SpawnMemoryBurstParticles(const Vector3& centerPos, con
 		float spd = (6.0f + static_cast<float>(std::rand() % 100) * 0.12f) * speedScale;
 		float sz = 0.22f + static_cast<float>(std::rand() % 10) * 0.025f;
 
-		VoxelHitParticle vp;
-		vp.obj = std::make_unique<Object3d>();
-		vp.obj->Initialize(object3dCommon);
-		vp.obj->SetModel("cube.obj");
-		vp.obj->SetEnableLighting(false);
-		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
-
-		vp.position = centerPos;
-		vp.velocity = { dir.x * spd, dir.y * spd + 1.5f, dir.z * spd };
-		vp.rotation = {
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			static_cast<float>(std::rand() % 628) * 0.01f
-		};
-		vp.rotSpeed = {
-			((std::rand() % 100) - 50) * 0.22f,
-			((std::rand() % 100) - 50) * 0.22f,
-			((std::rand() % 100) - 50) * 0.22f
-		};
-		vp.scale = { sz, sz, sz };
-		// 一部をホワイトコア発光、残りをメモリカラーに設定
-		vp.color = (i % 4 == 0) ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f } : color;
-		vp.life = 0.0f;
-		vp.maxLife = 0.34f + (static_cast<float>(std::rand() % 10) * 0.025f);
-
-		vp.obj->SetTranslate(vp.position);
-		vp.obj->SetRotation(vp.rotation);
-		vp.obj->SetScale(vp.scale);
-		vp.obj->SetColor(vp.color);
-		vp.obj->Update();
-		voxelHitParticles_.push_back(std::move(vp));
+		AddVoxelParticle(
+			object3dCommon,
+			centerPos,
+			{ dir.x * spd, dir.y * spd + 1.5f, dir.z * spd },
+			{ static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f },
+			{ ((std::rand() % 100) - 50) * 0.22f, ((std::rand() % 100) - 50) * 0.22f, ((std::rand() % 100) - 50) * 0.22f },
+			{ sz, sz, sz },
+			(i % 4 == 0) ? Vector4{ 1.0f, 1.0f, 1.0f, 1.0f } : color,
+			0.34f + (static_cast<float>(std::rand() % 10) * 0.025f));
 	}
 }
 
@@ -867,41 +774,15 @@ void GamePlayVfxManager::SpawnMemoryTrailParticle(const Vector3& pos, const Vect
 	if (!object3dCommon) return;
 
 	float sz = 0.16f + static_cast<float>(std::rand() % 6) * 0.02f;
-	VoxelHitParticle vp;
-	vp.obj = std::make_unique<Object3d>();
-	vp.obj->Initialize(object3dCommon);
-	vp.obj->SetModel("cube.obj");
-	vp.obj->SetEnableLighting(false);
-	vp.obj->SetEnvironmentCoefficient(0.0f);
-	vp.obj->SetSelectLightings(10);
-
-	vp.position = {
-		pos.x + ((std::rand() % 100) - 50) * 0.008f,
-		pos.y + ((std::rand() % 100) - 50) * 0.008f,
-		pos.z + ((std::rand() % 100) - 50) * 0.008f
-	};
-	vp.velocity = {
-		((std::rand() % 100) - 50) * 0.02f,
-		((std::rand() % 100) - 50) * 0.02f,
-		((std::rand() % 100) - 50) * 0.02f
-	};
-	vp.rotation = {
-		static_cast<float>(std::rand() % 628) * 0.01f,
-		static_cast<float>(std::rand() % 628) * 0.01f,
-		0.0f
-	};
-	vp.rotSpeed = { 8.0f, 10.0f, 6.0f };
-	vp.scale = { sz, sz, sz };
-	vp.color = color;
-	vp.life = 0.0f;
-	vp.maxLife = 0.18f;
-
-	vp.obj->SetTranslate(vp.position);
-	vp.obj->SetRotation(vp.rotation);
-	vp.obj->SetScale(vp.scale);
-	vp.obj->SetColor(vp.color);
-	vp.obj->Update();
-	voxelHitParticles_.push_back(std::move(vp));
+	AddVoxelParticle(
+		object3dCommon,
+		{ pos.x + ((std::rand() % 100) - 50) * 0.008f, pos.y + ((std::rand() % 100) - 50) * 0.008f, pos.z + ((std::rand() % 100) - 50) * 0.008f },
+		{ ((std::rand() % 100) - 50) * 0.02f, ((std::rand() % 100) - 50) * 0.02f, ((std::rand() % 100) - 50) * 0.02f },
+		{ static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f, 0.0f },
+		{ 8.0f, 10.0f, 6.0f },
+		{ sz, sz, sz },
+		color,
+		0.18f);
 }
 
 void GamePlayVfxManager::SpawnMemoryAmbientVoxel(const Vector3& centerPos, const Vector4& color, float modelRadius)
@@ -914,48 +795,17 @@ void GamePlayVfxManager::SpawnMemoryAmbientVoxel(const Vector3& centerPos, const
 	// モデル半径に沿った円周付近（少し外側含む）から下端より発生して上へ昇る
 	float angle = static_cast<float>(std::rand() % 628) * 0.01f;
 	float r = modelRadius * (0.65f + static_cast<float>(std::rand() % 65) * 0.01f);
-	float sz = 0.18f + static_cast<float>(std::rand() % 13) * 0.01f; // 0.18m 〜 0.30m（モデルサイズに合う小〜中ボクセル）
+	float sz = 0.18f + static_cast<float>(std::rand() % 13) * 0.01f;
 
-	VoxelHitParticle vp;
-	vp.obj = std::make_unique<Object3d>();
-	vp.obj->Initialize(object3dCommon);
-	vp.obj->SetModel("cube.obj");
-	vp.obj->SetEnableLighting(false);
-	vp.obj->SetEnvironmentCoefficient(0.0f);
-	vp.obj->SetSelectLightings(10);
-
-	vp.position = {
-		centerPos.x + std::cosf(angle) * r,
-		centerPos.y - modelRadius * 1.05f + (static_cast<float>(std::rand() % 40) * 0.02f),
-		centerPos.z + std::sinf(angle) * r
-	};
-	vp.velocity = {
-		std::cosf(angle) * 0.25f,
-		4.8f + static_cast<float>(std::rand() % 100) * 0.038f, // 下から上へ立ち昇る
-		std::sinf(angle) * 0.25f
-	};
-	vp.rotation = {
-		static_cast<float>(std::rand() % 628) * 0.01f,
-		static_cast<float>(std::rand() % 628) * 0.01f,
-		static_cast<float>(std::rand() % 628) * 0.01f
-	};
-	vp.rotSpeed = {
-		((std::rand() % 100) - 50) * 0.09f,
-		((std::rand() % 100) - 50) * 0.09f,
-		((std::rand() % 100) - 50) * 0.09f
-	};
-	vp.scale = { sz, sz, sz };
-	// 4回に1回はmemory_1と同系色のサイバープラチナ色、それ以外はメモリ種類色
-	vp.color = (std::rand() % 4 == 0) ? Vector4{ 0.78f, 0.88f, 0.98f, 1.0f } : color;
-	vp.life = 0.0f;
-	vp.maxLife = 0.55f + static_cast<float>(std::rand() % 10) * 0.025f;
-
-	vp.obj->SetTranslate(vp.position);
-	vp.obj->SetRotation(vp.rotation);
-	vp.obj->SetScale(vp.scale);
-	vp.obj->SetColor(vp.color);
-	vp.obj->Update();
-	voxelHitParticles_.push_back(std::move(vp));
+	AddVoxelParticle(
+		object3dCommon,
+		{ centerPos.x + std::cosf(angle) * r, centerPos.y - modelRadius * 1.05f + (static_cast<float>(std::rand() % 40) * 0.02f), centerPos.z + std::sinf(angle) * r },
+		{ std::cosf(angle) * 0.25f, 4.8f + static_cast<float>(std::rand() % 100) * 0.038f, std::sinf(angle) * 0.25f },
+		{ static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f },
+		{ ((std::rand() % 100) - 50) * 0.09f, ((std::rand() % 100) - 50) * 0.09f, ((std::rand() % 100) - 50) * 0.09f },
+		{ sz, sz, sz },
+		(std::rand() % 4 == 0) ? Vector4{ 0.78f, 0.88f, 0.98f, 1.0f } : color,
+		0.55f + static_cast<float>(std::rand() % 10) * 0.025f);
 }
 
 void GamePlayVfxManager::SpawnRingPassParticles(const Vector3& centerPos, bool isHeal)
@@ -990,45 +840,15 @@ void GamePlayVfxManager::SpawnRingPassParticles(const Vector3& centerPos, bool i
 		float radSpeed = 9.0f + static_cast<float>(std::rand() % 100) * 0.10f;
 		float sz = 0.26f + static_cast<float>(std::rand() % 12) * 0.016f;
 
-		VoxelHitParticle vp;
-		vp.obj = std::make_unique<Object3d>();
-		vp.obj->Initialize(object3dCommon);
-		vp.obj->SetModel("cube.obj");
-		vp.obj->SetEnableLighting(false);
-		vp.obj->SetEnvironmentCoefficient(0.0f);
-		vp.obj->SetSelectLightings(10);
-
-		vp.position = {
-			centerPos.x + std::cosf(angle) * r,
-			centerPos.y + std::sinf(angle) * r,
-			centerPos.z + ((std::rand() % 100) - 50) * 0.02f
-		};
-		vp.velocity = {
-			std::cosf(angle) * radSpeed,
-			std::sinf(angle) * radSpeed + (isHeal ? 2.5f : 0.0f),
-			5.0f + static_cast<float>(std::rand() % 100) * 0.06f
-		};
-		vp.rotation = {
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			static_cast<float>(std::rand() % 628) * 0.01f,
-			angle
-		};
-		vp.rotSpeed = {
-			((std::rand() % 100) - 50) * 0.18f,
-			((std::rand() % 100) - 50) * 0.18f,
-			((std::rand() % 100) - 50) * 0.18f
-		};
-		vp.scale = { sz, sz, sz * 1.4f };
-		vp.color = isHeal ? kHealColors[i % 4] : kPowerColors[i % 4];
-		vp.life = 0.0f;
-		vp.maxLife = 0.48f + static_cast<float>(std::rand() % 10) * 0.025f;
-
-		vp.obj->SetTranslate(vp.position);
-		vp.obj->SetRotation(vp.rotation);
-		vp.obj->SetScale(vp.scale);
-		vp.obj->SetColor(vp.color);
-		vp.obj->Update();
-		voxelHitParticles_.push_back(std::move(vp));
+		AddVoxelParticle(
+			object3dCommon,
+			{ centerPos.x + std::cosf(angle) * r, centerPos.y + std::sinf(angle) * r, centerPos.z + ((std::rand() % 100) - 50) * 0.02f },
+			{ std::cosf(angle) * radSpeed, std::sinf(angle) * radSpeed + (isHeal ? 2.5f : 0.0f), 5.0f + static_cast<float>(std::rand() % 100) * 0.06f },
+			{ static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f, angle },
+			{ ((std::rand() % 100) - 50) * 0.18f, ((std::rand() % 100) - 50) * 0.18f, ((std::rand() % 100) - 50) * 0.18f },
+			{ sz, sz, sz * 1.4f },
+			isHeal ? kHealColors[i % 4] : kPowerColors[i % 4],
+			0.48f + static_cast<float>(std::rand() % 10) * 0.025f);
 	}
 }
 

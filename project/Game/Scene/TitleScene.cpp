@@ -28,6 +28,8 @@
 #include <algorithm>
 #include <Windows.h>
 
+using namespace KHEngine;
+
 void TitleScene::Initialize()
 {
     auto services = Services();
@@ -189,7 +191,7 @@ void TitleScene::Initialize()
                     std::string baseObjName = baseName;
                     if (baseObjName.find(".obj") == std::string::npos) baseObjName += ".obj";
 
-                    if (!ResourceLocator::Resolve(baseObjName, ResourceLocator::AssetType::Model3D).empty())
+                    if (!ResourceLocator::Resolve(baseObjName, ResourceLocator::AssetType::kModel3D).empty())
                     {
                         modelName = baseObjName;
                     }
@@ -198,7 +200,7 @@ void TitleScene::Initialize()
                         // アンダースコアをスペースに置換 (例: collapsed_bridge -> collapsed bridge)
                         std::string spaceName = baseObjName;
                         std::replace(spaceName.begin(), spaceName.end(), '_', ' ');
-                        if (!ResourceLocator::Resolve(spaceName, ResourceLocator::AssetType::Model3D).empty())
+                        if (!ResourceLocator::Resolve(spaceName, ResourceLocator::AssetType::kModel3D).empty())
                         {
                             modelName = spaceName;
                         }
@@ -213,7 +215,7 @@ void TitleScene::Initialize()
                     modelName += ".obj";
                 }
 
-                std::string resolvedPath = ResourceLocator::Resolve(modelName, ResourceLocator::AssetType::Model3D);
+                std::string resolvedPath = ResourceLocator::Resolve(modelName, ResourceLocator::AssetType::kModel3D);
 
                 bool hasModel = false;
                 if (modelMgr)
@@ -270,7 +272,7 @@ void TitleScene::Initialize()
                     if (isVirtualSpace_)
                     {
                         // サイバー仮想空間シェーダー（case 7: エメラルドグリッド地面＆ホログラム建造物）を適用
-                        obj->SetSelectLightings(7);
+                        obj->SetSelectLightings(Object3d::LightingMode::kTerrainCyber);
                     }
                     obj->Update();
 
@@ -355,7 +357,7 @@ void TitleScene::Initialize()
         // 仮想空間に調和するスタイリッシュなサイバーホログラム自機マテリアル（case 8）
         playerColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
         playerObj_->SetColor(playerColor_);
-        playerObj_->SetSelectLightings(8); // サイバー仮想空間自機シェーダー（ネオンリム・パネル・ポリゴン消滅ディゾルブ）
+        playerObj_->SetSelectLightings(Object3d::LightingMode::kPlayerCyber); // サイバー仮想空間自機シェーダー（ネオンリム・パネル・ポリゴン消滅ディゾルブ）
         if (skybox_)
         {
             playerObj_->SetEnvironmentTextureIndex(skybox_->GetCubemapSrvIndex());
@@ -391,7 +393,7 @@ void TitleScene::Initialize()
                 part->SetRotation({ 0.0f, 0.0f, 0.0f });
                 part->SetScale({ 1.0f, 1.0f, 1.0f });
                 part->SetColor(playerColor_);
-                part->SetSelectLightings(8);
+                part->SetSelectLightings(Object3d::LightingMode::kPlayerCyber);
                 if (skybox_) {
                     part->SetEnvironmentTextureIndex(skybox_->GetCubemapSrvIndex());
                 }
@@ -508,11 +510,12 @@ void TitleScene::UpdateDebugCamera(float dt)
     Vector3 forward = { std::sinf(yaw), 0.0f, std::cosf(yaw) };
     Vector3 right = { std::cosf(yaw), 0.0f, -std::sinf(yaw) };
 
-    auto normalize = [](Vector3 v)
+    auto normalize = [](const Vector3& v)
     {
-        float len = std::sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (len > 1e-6f) { v.x /= len; v.y /= len; v.z /= len; }
-        return v;
+        Vector3 res = v;
+        float len = std::sqrtf(res.x * res.x + res.y * res.y + res.z * res.z);
+        if (len > 1e-6f) { res.x /= len; res.y /= len; res.z /= len; }
+        return res;
     };
 
     forward = normalize(forward);
@@ -822,12 +825,12 @@ void TitleScene::TriggerStartTransition(bool isPreview)
     // 仮想空間自機ボクセル昇華演出の状態リセット
     dissolveProgress_ = 0.0f;
 
-    if (startTransitionType_ == StartTransitionType::VirtualShatter)
+    if (startTransitionType_ == StartTransitionType::kVirtualShatter)
     {
         diveDuration_ = isPreview ? 1.35f : 1.15f;
         SpawnShipVoxelCubes(diveStartPos_);
     }
-    else if (startTransitionType_ == StartTransitionType::SonicAfterburner)
+    else if (startTransitionType_ == StartTransitionType::kSonicAfterburner)
     {
         diveDuration_ = 1.3f;
     }
@@ -1015,7 +1018,7 @@ void TitleScene::Update()
             }
         }
 
-        if (startTransitionType_ == StartTransitionType::VirtualShatter)
+        if (startTransitionType_ == StartTransitionType::kVirtualShatter)
         {
             // =========================================================
             // 【仮想空間自機ボクセル昇華シーケンス】
@@ -1063,7 +1066,7 @@ void TitleScene::Update()
             // 美しいボクセル演出シミュレーション（GPUバッファ書き込み）
             UpdateShipVoxelCubes(dt, curPos);
         }
-        else if (startTransitionType_ == StartTransitionType::SonicAfterburner)
+        else if (startTransitionType_ == StartTransitionType::kSonicAfterburner)
         {
             // =========================================================
             // 【案1: 超音速アフターバーナー上昇】（大空・上空へ急上昇突破）
@@ -1719,7 +1722,7 @@ void TitleScene::Update()
         {
             bool isThrusterActive = isPlaying && (playerColor_.w > 0.1f);
             bool isTitleBoost = isIntro_
-                || (isDiving_ && startTransitionType_ != StartTransitionType::VirtualShatter)
+                || (isDiving_ && startTransitionType_ != StartTransitionType::kVirtualShatter)
                 || (dodgeThrustBoost_ > 0.35f);
             bool isTitleRoll = (std::abs(curRot.z) > 1.2f);
             bool isTitleWingVapor = (std::abs(curRot.z) > 0.45f);
@@ -1999,7 +2002,7 @@ void TitleScene::Update()
                 }
 
                 // 案2選択時の詳細姿勢・移動パラメータ調整パネル
-                if (startTransitionType_ == StartTransitionType::CameraBreakFlyby)
+                if (startTransitionType_ == StartTransitionType::kCameraBreakFlyby)
                 {
                     ImGui::Spacing();
                     ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.2f, 0.45f, 0.65f, 0.7f));
@@ -2221,7 +2224,7 @@ void TitleScene::Update()
                     cameraPos_ = { 0.0f, 6.3f, -9.5f };
                     cameraRot_ = { 0.04f, 0.0f, 0.0f };
                     nozzleOffset_ = { 0.0f, -0.22f, -3.00f };
-                    startTransitionType_ = StartTransitionType::VirtualShatter;
+                    startTransitionType_ = StartTransitionType::kVirtualShatter;
                     diveDuration_ = 1.48f;
                     isDiving_ = false;
                     isPreviewTransition_ = false;
@@ -2338,7 +2341,7 @@ void TitleScene::Draw()
     {
         auto texManager = TextureManager::GetInstance();
         uint32_t defaultTexIndex = texManager ? texManager->GetDefaultTextureIndex() : 0;
-        gpuParticleSystem_->DrawCustomCubes(activeCamera->GetViewProjectionMatrix(), voxelSrvIndex_, static_cast<uint32_t>(kMaxVoxelCubes), defaultTexIndex, GPUParticleBlendMode::Alpha);
+        gpuParticleSystem_->DrawCustomCubes(activeCamera->GetViewProjectionMatrix(), voxelSrvIndex_, static_cast<uint32_t>(kMaxVoxelCubes), defaultTexIndex, GPUParticleBlendMode::kAlpha);
     }
 
     // 4. スラスターブースト＆スピードライン描画

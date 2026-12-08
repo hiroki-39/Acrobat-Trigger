@@ -28,10 +28,12 @@
 #include <cmath>
 #include <numbers>
 #include <random>
+
+using namespace KHEngine;
 void GameOverSequence::Start(const GameOverContext& ctx)
 {
-		gameOverStep_ = Step::HIT_STOP;
-	gameOverSelectedOption_ = MenuOption::Retry;
+		gameOverStep_ = Step::kHitStop;
+	gameOverSelectedOption_ = MenuOption::kRetry;
 	gameOverTimer_ = 0.0f;
 	if (ctx.demoController)
 	{
@@ -95,7 +97,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 	// 【リトライ時シームレス逆マテリアライズ演出】
 	// 地形が奥から手前へデマテリアライズして消滅し、そのままオープニングへ突入！
 	// =========================================================================
-	if (gameOverStep_ == Step::RETRY_DEMATERIALIZE)
+	if (gameOverStep_ == Step::kRetryDematerialize)
 	{
 		auto services = EngineServices::GetInstance();
 		(*ctx.thrusterEffect).ClearParticles();
@@ -226,7 +228,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 
 	if (gameOverTimer_ < kGlideDuration)
 	{
-		gameOverStep_ = Step::HIT_STOP;
+		gameOverStep_ = Step::kHitStop;
 
 		float tGlide = gameOverTimer_ / kGlideDuration;
 		// 慣性減速（最初速く、徐々に滑らかに減速する EaseOutCubic）
@@ -259,9 +261,9 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 	}
 	else if (gameOverTimer_ < kGlideDuration + kShatterDuration)
 	{
-		if (gameOverStep_ == Step::HIT_STOP)
+		if (gameOverStep_ == Step::kHitStop)
 		{
-			gameOverStep_ = Step::POLYGON_SHATTER;
+			gameOverStep_ = Step::kPolygonShatter;
 
 			if (ctx.player)
 			{
@@ -369,7 +371,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 					shard.object = std::make_unique<Object3d>();
 					shard.object->Initialize(object3dCommon);
 					shard.object->SetModel("polygon_shard.obj");
-					shard.object->SetSelectLightings(6);
+					shard.object->SetSelectLightings(Object3d::LightingMode::kBeamPlasma);
 					shard.object->SetColor(shard.color);
 					shard.object->SetScale(shard.scale);
 					shard.object->SetRotation(shard.rotation);
@@ -411,7 +413,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 	}
 	else if (gameOverTimer_ < kGlideDuration + kShatterDuration + kNoiseDuration)
 	{
-		gameOverStep_ = Step::VOID_DISINTEGRATE;
+		gameOverStep_ = Step::kVoidDisintegrate;
 
 		for (auto& shard : gameOverShards_)
 		{
@@ -442,7 +444,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 	}
 	else
 	{
-		gameOverStep_ = Step::SHOW_UI;
+		gameOverStep_ = Step::kShowUi;
 
 		auto sceneManager = ctx.sceneManager;
 		bool isTransitioning = sceneManager && sceneManager->IsTransitioning();
@@ -488,11 +490,11 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 			{
 				if (input->TriggerKey(DIK_W) || input->TriggerKey(DIK_UP))
 				{
-					gameOverSelectedOption_ = MenuOption::Retry;
+					gameOverSelectedOption_ = MenuOption::kRetry;
 				}
 				else if (input->TriggerKey(DIK_S) || input->TriggerKey(DIK_DOWN))
 				{
-					gameOverSelectedOption_ = MenuOption::Title;
+					gameOverSelectedOption_ = MenuOption::kTitle;
 				}
 
 				if (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) ||
@@ -509,10 +511,10 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 						}
 					}
 
-					if (gameOverSelectedOption_ == MenuOption::Retry)
+					if (gameOverSelectedOption_ == MenuOption::kRetry)
 					{
 						// シーン再ロード（画面暗転）を行わず、シームレス逆マテリアライズ演出を開始！
-						gameOverStep_ = Step::RETRY_DEMATERIALIZE;
+						gameOverStep_ = Step::kRetryDematerialize;
 						retryDematerializeTimer_ = 0.0f;
 
 						if (ctx.railCameraController)
@@ -546,11 +548,11 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 						// BGM停止
 						SoundManager::GetInstance()->StopBGM();
 					}
-					else if (gameOverSelectedOption_ == MenuOption::Title)
+					else if (gameOverSelectedOption_ == MenuOption::kTitle)
 					{
 						SoundManager::GetInstance()->StopBGM();
 						SoundManager::GetInstance()->PlaySE("button");
-						sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::CRT_Off);
+						sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::kCrtOff);
 					}
 				}
 			}
@@ -572,21 +574,21 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 					// ステップ0 (1.0s経過): カーソルを TITLE へ移動（迷っている演出）
 					if (waitTimer >= 1.0f && menuStep == 0)
 					{
-						gameOverSelectedOption_ = MenuOption::Title;
+						gameOverSelectedOption_ = MenuOption::kTitle;
 						SoundManager::GetInstance()->PlaySE("select.mp3", 0.6f);
 						ctx.demoController->SetMenuSelectStep(1);
 					}
 					// ステップ1 (1.9s経過): カーソルを RETRY へ戻す
 					else if (waitTimer >= 1.9f && menuStep == 1)
 					{
-						gameOverSelectedOption_ = MenuOption::Retry;
+						gameOverSelectedOption_ = MenuOption::kRetry;
 						SoundManager::GetInstance()->PlaySE("select.mp3", 0.6f);
 						ctx.demoController->SetMenuSelectStep(2);
 					}
 					// ステップ2 (2.7s経過): RETRY を決定！
 					else if (waitTimer >= 2.7f && menuStep == 2)
 					{
-						gameOverSelectedOption_ = MenuOption::Retry;
+						gameOverSelectedOption_ = MenuOption::kRetry;
 
 						if (auto pp = services->GetPostProcess())
 						{
@@ -598,7 +600,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 							}
 						}
 
-						gameOverStep_ = Step::RETRY_DEMATERIALIZE;
+						gameOverStep_ = Step::kRetryDematerialize;
 						retryDematerializeTimer_ = 0.0f;
 
 						if (ctx.railCameraController)
@@ -643,28 +645,28 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 					// ステップ0 (1.0s経過): カーソルを TITLE へ移動
 					if (waitTimer >= 1.0f && menuStep == 0)
 					{
-						gameOverSelectedOption_ = MenuOption::Title;
+						gameOverSelectedOption_ = MenuOption::kTitle;
 						SoundManager::GetInstance()->PlaySE("select.mp3", 0.6f);
 						ctx.demoController->SetMenuSelectStep(1);
 					}
 					// ステップ1 (1.8s経過): カーソルを RETRY へ一旦戻す（迷い）
 					else if (waitTimer >= 1.8f && menuStep == 1)
 					{
-						gameOverSelectedOption_ = MenuOption::Retry;
+						gameOverSelectedOption_ = MenuOption::kRetry;
 						SoundManager::GetInstance()->PlaySE("select.mp3", 0.6f);
 						ctx.demoController->SetMenuSelectStep(2);
 					}
 					// ステップ2 (2.5s経過): 再び TITLE へ移動！
 					else if (waitTimer >= 2.5f && menuStep == 2)
 					{
-						gameOverSelectedOption_ = MenuOption::Title;
+						gameOverSelectedOption_ = MenuOption::kTitle;
 						SoundManager::GetInstance()->PlaySE("select.mp3", 0.6f);
 						ctx.demoController->SetMenuSelectStep(3);
 					}
 					// ステップ3 (3.3s経過): TITLE を決定！（CRT電源オフ演出へ）
 					else if (waitTimer >= 3.3f && menuStep == 3)
 					{
-						gameOverSelectedOption_ = MenuOption::Title;
+						gameOverSelectedOption_ = MenuOption::kTitle;
 
 						if (auto pp = services->GetPostProcess())
 						{
@@ -678,7 +680,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 
 						SoundManager::GetInstance()->StopBGM();
 						SoundManager::GetInstance()->PlaySE("button.mp3", 0.7f);
-						sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::CRT_Off);
+						sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::kCrtOff);
 
 						ctx.demoController->SetDeathLoopCount(0); // 次回はリトライから
 						ctx.demoController->ResetCycle();
@@ -696,22 +698,10 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 	if (!isGameOverPhase && !debugPreviewGameOverUI_) return;
 	if (isGameOverPhase && gameOverTimer_ < 1.80f && !debugPreviewGameOverUI_) return;
 
-	if (ImGui::GetCurrentContext() == nullptr) return;
-	ImGuiViewport* viewport = ImGui::GetMainViewport();
-	if (!viewport) return;
-	ImDrawList* drawList = ImGui::GetForegroundDrawList(viewport);
-	if (!drawList) return;
-
-	ImVec2 viewPos(0.0f, 0.0f);
-	ImVec2 viewSize = viewport->Size;
-#ifdef ENABLE_EDITOR
-	if (EngineServices::GetInstance()->GetEditorMode())
-	{
-		viewPos = EditorSystem::GetInstance()->GetViewportPos();
-		viewSize = EditorSystem::GetInstance()->GetViewportSize();
-		if (viewSize.x <= 10.0f || viewSize.y <= 10.0f) return;
-	}
-#endif
+	ImDrawList* drawList = nullptr;
+	ImVec2 viewPos{};
+	ImVec2 viewSize{};
+	if (!ImGuiManager::TryGetGameViewport(drawList, viewPos, viewSize)) return;
 
 	float screenW = viewSize.x;
 	float screenH = viewSize.y;
@@ -724,15 +714,15 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 		float prog = sceneManager->GetTransitionProgress();
 		switch (state)
 		{
-		case SceneManager::TransitionState::FadeOut:
+		case SceneManager::TransitionState::kFadeOut:
 			transitionAlpha = (std::max)(0.0f, 1.0f - prog);
 			break;
-		case SceneManager::TransitionState::FadeOutHold:
-		case SceneManager::TransitionState::Loading:
-		case SceneManager::TransitionState::FadeInWait:
+		case SceneManager::TransitionState::kFadeOutHold:
+		case SceneManager::TransitionState::kLoading:
+		case SceneManager::TransitionState::kFadeInWait:
 			transitionAlpha = 0.0f;
 			break;
-		case SceneManager::TransitionState::FadeIn:
+		case SceneManager::TransitionState::kFadeIn:
 			transitionAlpha = (std::min)(1.0f, prog);
 			break;
 		default:
@@ -744,7 +734,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 	drawList->PushClipRect(viewPos, ImVec2(viewPos.x + screenW, viewPos.y + screenH), true);
 
 	// リトライ逆マテリアライズ演出中はUIをスッとフェードアウト
-	if (gameOverStep_ == Step::RETRY_DEMATERIALIZE)
+	if (gameOverStep_ == Step::kRetryDematerialize)
 	{
 		float uiFade = std::clamp(1.0f - retryDematerializeTimer_ / 0.18f, 0.0f, 1.0f);
 		if (uiFade <= 0.001f)
@@ -873,7 +863,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 
 		// 上下のサイバーステータステキスト（マイクロフォント）
 		auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
-		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::English_FiraMono) : ImGui::GetFont();
+		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : ImGui::GetFont();
 		if (!fontMono) fontMono = ImGui::GetFont();
 		float subFontSize = 11.0f * scale;
 		drawList->AddText(fontMono, subFontSize, ImVec2(viewPos.x + 35.0f * scale, topY + 4.0f * scale), frameGlowCol, "SYSTEM CORE: OFFLINE // EMERGENCY RECOVERY PROTOCOL");
@@ -889,7 +879,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 		auto textMgr = UITextManager::GetInstance();
 		float elapsedUI = debugPreviewGameOverUI_ ? 10.0f : (gameOverTimer_ - 2.30f);
 
-		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::English_FiraMono) : ImGui::GetFont();
+		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : ImGui::GetFont();
 		if (!fontMono) fontMono = ImGui::GetFont();
 
 		// 中央ホログラムコンソールパネルおよびタイトルのフェード（0.0s〜0.4s）
@@ -956,8 +946,8 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 			float posX = viewPos.x + item->position.x * (screenW / 1280.0f);
 			float posY = viewPos.y + item->position.y * (screenH / 720.0f);
 			ImVec2 tPos(posX, posY);
-			if (item->align == UITextAlign::Center) tPos.x -= tSize.x * 0.5f;
-			else if (item->align == UITextAlign::Right) tPos.x -= tSize.x;
+			if (item->align == UITextAlign::kCenter) tPos.x -= tSize.x * 0.5f;
+			else if (item->align == UITextAlign::kRight) tPos.x -= tSize.x;
 
 			if (item->hasShadow)
 			{
@@ -1039,8 +1029,8 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 			float posX = viewPos.x + titleItem->position.x * (screenW / 1280.0f);
 			float posY = viewPos.y + titleItem->position.y * (screenH / 720.0f);
 			ImVec2 tPos(posX, posY);
-			if (titleItem->align == UITextAlign::Center) tPos.x -= tSize.x * 0.5f;
-			else if (titleItem->align == UITextAlign::Right) tPos.x -= tSize.x;
+			if (titleItem->align == UITextAlign::kCenter) tPos.x -= tSize.x * 0.5f;
+			else if (titleItem->align == UITextAlign::kRight) tPos.x -= tSize.x;
 
 			// 2. RGBスプリット（赤系統色ズレ崩壊）
 			if (glitchIntensity > 0.08f)
@@ -1139,7 +1129,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 			const UITextItem* retryItem = textMgr ? textMgr->GetTextItem("GameOverRetry", "GAMEPLAY") : nullptr;
 			if (retryItem)
 			{
-				bool isSelected = (gameOverSelectedOption_ == MenuOption::Retry);
+				bool isSelected = (gameOverSelectedOption_ == MenuOption::kRetry);
 				float itemAlpha = isSelected ? (optAlpha * pulse) : (optAlpha * 0.55f);
 				std::string retryStr = isSelected ? ("> " + retryItem->text) : ("  " + retryItem->text);
 				renderTextItem(retryItem, itemAlpha, isSelected ? 1.08f : 1.0f, retryStr, isSelected);
@@ -1148,7 +1138,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 			const UITextItem* titleNavItem = textMgr ? textMgr->GetTextItem("GameOverTitleNav", "GAMEPLAY") : nullptr;
 			if (titleNavItem)
 			{
-				bool isSelected = (gameOverSelectedOption_ == MenuOption::Title);
+				bool isSelected = (gameOverSelectedOption_ == MenuOption::kTitle);
 				float itemAlpha = isSelected ? (optAlpha * pulse) : (optAlpha * 0.55f);
 				std::string titleStr = isSelected ? ("> " + titleNavItem->text) : ("  " + titleNavItem->text);
 				renderTextItem(titleNavItem, itemAlpha, isSelected ? 1.08f : 1.0f, titleStr, isSelected);
@@ -1179,7 +1169,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 
 void GameOverSequence::Reset(bool hideShards)
 {
-	gameOverStep_ = Step::HIT_STOP;
+	gameOverStep_ = Step::kHitStop;
 	gameOverTimer_ = 0.0f;
 	if (hideShards)
 	{
@@ -1194,7 +1184,7 @@ void GameOverSequence::Draw3D(Camera* activeCamera, Object3dCommon* object3dComm
 {
 	if (object3dCommon) object3dCommon->SetCommonDrawSetting();
 
-	if (gameOverStep_ == Step::POLYGON_SHATTER)
+	if (gameOverStep_ == Step::kPolygonShatter)
 	{
 		for (auto& shard : gameOverShards_)
 		{

@@ -1,6 +1,9 @@
 #include "KHEngine/Core/Services/EngineServices.h"
 #include "KHEngine/Sound/Core/SoundManager.h"
 
+namespace KHEngine {
+
+
 #ifdef ENABLE_EDITOR
 void EngineServices::SetGamePlaying(bool playing)
 {
@@ -14,3 +17,5 @@ void EngineServices::SetGamePlaying(bool playing)
 	}
 }
 #endif
+
+} // namespace KHEngine

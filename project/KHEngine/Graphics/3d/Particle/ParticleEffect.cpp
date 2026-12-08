@@ -6,6 +6,9 @@
 #include <filesystem>
 #include <algorithm>
 
+namespace KHEngine {
+
+
 using json = nlohmann::json;
 
 void ParticleEffect::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
@@ -30,7 +33,7 @@ void ParticleEffect::AddNode(const std::string& name, int shapeType)
     else if (shapeType == 2) node->emitter.SetParameter(ParticleEmitter::CreateCylinderPreset());
 
     node->emitter.SetTextureName("gradationLine.png");
-    node->emitter.SetBlendMode(BlendMode::Alpha);
+    node->emitter.SetBlendMode(BlendMode::kAlpha);
     
     SetupRendererForNode(node.get());
     node->emitter.SetParentMatrix(parentMatrix_);
@@ -383,3 +386,5 @@ void ParticleEffect::LoadFromJson(const std::string& filename) {
         nodes_.push_back(std::move(node));
     }
 }
+
+} // namespace KHEngine

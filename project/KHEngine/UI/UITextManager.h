@@ -6,12 +6,15 @@
 #include <unordered_map>
 #include <memory>
 
+namespace KHEngine {
+
+
 // UIテキスト揃え方向
 enum class UITextAlign
 {
-	Left = 0,
-	Center,
-	Right
+	kLeft = 0,
+	kCenter,
+	kRight
 };
 
 // UIテキスト単体データ
@@ -21,7 +24,7 @@ struct UITextItem
 	std::string text;                                   // 表示文字列
 	Vector2 position = { 0.0f, 0.0f };                  // 基準解像度 (1280x720) 上の座標
 	float fontSize = 24.0f;                             // フォントサイズ (px)
-	ImGuiManager::FontType fontType = ImGuiManager::FontType::Japanese_MPLUS; // フォント種類
+	ImGuiManager::FontType fontType = ImGuiManager::FontType::kJapaneseMplus; // フォント種類
 	Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };         // 文字色 (RGBA)
 	
 	bool hasOutline = true;                             // 縁取り (袋文字)
@@ -38,7 +41,7 @@ struct UITextItem
 	float underlineThickness = 2.5f;                     // 下線の太さ (px)
 	float underlineOffsetY = 42.0f;                      // 下線のY位置オフセット (px)
 
-	UITextAlign align = UITextAlign::Left;              // 配置揃え
+	UITextAlign align = UITextAlign::kLeft;              // 配置揃え
 	bool isVisible = true;                              // 表示フラグ
 };
 
@@ -55,6 +58,10 @@ struct SceneTextContainer
 class UITextManager
 {
 public:
+	/// <summary>
+	/// シングルトンインスタンスを取得する。
+	/// </summary>
+	/// <returns>取得したシングルトンインスタンス。</returns>
 	static UITextManager* GetInstance();
 
 	/// <summary>
@@ -126,6 +133,11 @@ public:
 	/// 存在チェック
 	/// </summary>
 	bool HasTextItem(const std::string& id, const std::string& sceneName = "") const;
+
+	/// <summary>
+	/// LoadedFromファイルを保持しているかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool HasLoadedFromFile() const { return hasLoadedFromFile_; }
 
 #ifdef USE_IMGUI
@@ -146,16 +158,41 @@ public:
 	/// ゲーム内通常HUD全体の表示アルファを設定（カットシーン中・演出中の一括フェード・非表示用）
 	/// </summary>
 	void SetHudAlpha(float alpha) { hudAlpha_ = alpha; }
+
+	/// <summary>
+	/// Hud透明度を取得する。
+	/// </summary>
+	/// <returns>取得したHud透明度。</returns>
 	float GetHudAlpha() const { return hudAlpha_; }
 #endif
 
 private:
+	/// <summary>
+	/// UITextManagerのコンストラクタ。
+	/// </summary>
 	UITextManager() = default;
+
+	/// <summary>
+	/// UITextManagerのデストラクタ。
+	/// </summary>
 	~UITextManager() = default;
+
+	/// <summary>
+	/// UITextManagerのコンストラクタ。
+	/// </summary>
 	UITextManager(const UITextManager&) = delete;
 	UITextManager& operator=(const UITextManager&) = delete;
 
+	/// <summary>
+	/// SetupデフォルトScenes処理を行う。
+	/// </summary>
 	void SetupDefaultScenes();
+
+	/// <summary>
+	/// Or生成シーンを取得する。
+	/// </summary>
+	/// <param name="sceneName">scene名前</param>
+	/// <returns>取得したOr生成シーン。</returns>
 	SceneTextContainer& GetOrCreateScene(const std::string& sceneName);
 
 	std::string settingsFilePath_ = "resources/json/ui_text_settings.json";
@@ -171,3 +208,5 @@ private:
 	float hudAlpha_ = 1.0f;
 	bool hasLoadedFromFile_ = false;
 };
+
+} // namespace KHEngine

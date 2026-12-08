@@ -2,6 +2,9 @@
 #include <cmath>
 #include <cassert>
 
+namespace KHEngine {
+
+
 /* --- 基本行列 --- */
 
 Matrix4x4 Matrix4x4::Identity()
@@ -426,3 +429,5 @@ Matrix4x4 Matrix4x4::Viewport(float left, float top, float width, float height, 
     // 結果を返す
     return result;
 }
+
+} // namespace KHEngine

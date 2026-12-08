@@ -7,6 +7,16 @@
 #include "KHEngine/Input/Input.h"
 #include "KHEngine/Graphics/2d/SpriteCommon.h"
 #include "KHEngine/Graphics/3d/Camera/Camera.h"
+
+using namespace KHEngine;
+
+namespace {
+// 武器HUD表示カラーおよび処刑弾定数
+constexpr int kExecutionMaxAmmo = 4;
+constexpr Vector4 kHudColorWhite     = { 1.0f, 1.0f, 1.0f, 1.0f };
+constexpr Vector4 kHudColorExecution = { 1.0f, 0.15f, 0.35f, 1.0f };
+constexpr Vector4 kHudColorPending   = { 1.0f, 0.72f, 0.22f, 1.0f };
+} // namespace
 #include "KHEngine/UI/UITextManager.h"
 #include "KHEngine/Math/Matrix4x4.h"
 #include "externals/imgui/imgui.h"
@@ -250,67 +260,36 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 
 			// 武器形態（メモリタイプ）に応じた残弾テキストおよびカラー表示
 			char weaponStr[64] = "";
-			Vector4 weaponColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+			Vector4 weaponColor = kHudColorWhite;
 
 			if (finisher && finisher->IsActive() && finisher->IsRedMemoryAbsorbed())
 			{
-				int execAmmo = finisher->HasFiredMissiles() ? 0 : 4;
-				snprintf(weaponStr, sizeof(weaponStr), "処刑弾: %d/4", execAmmo);
-				weaponColor = { 1.0f, 0.15f, 0.35f, 1.0f }; // 処刑赤メモリカラー
+				int execAmmo = finisher->HasFiredMissiles() ? 0 : kExecutionMaxAmmo;
+				snprintf(weaponStr, sizeof(weaponStr), "処刑弾: %d/%d", execAmmo, kExecutionMaxAmmo);
+				weaponColor = kHudColorExecution;
 			}
 			else
 			{
 				MemoryType memType = player->GetEquippedMemoryType();
-				int currentAmmo = player->GetWeaponAmmo();
-				int maxAmmo = player->GetWeaponMaxAmmo();
+				const MemoryTypeInfo& memInfo = GetMemoryTypeInfo(memType);
 
-				switch (memType)
+				if (memType != MemoryType::kNone)
 				{
-				case MemoryType::BOMB:
-					snprintf(weaponStr, sizeof(weaponStr), "ボム: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 1.0f, 0.2f, 0.2f, 1.0f }; // ネオンレッド
-					break;
-				case MemoryType::CYBER_BIT:
-				case MemoryType::FUNNEL:
-					snprintf(weaponStr, sizeof(weaponStr), "ファンネル: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 1.0f, 0.65f, 0.12f, 1.0f }; // エレクトリックオレンジ/ゴールド
-					break;
-				case MemoryType::SPREAD:
-					snprintf(weaponStr, sizeof(weaponStr), "拡散弾: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 0.2f, 1.0f, 0.35f, 1.0f }; // ネオングリーン
-					break;
-				case MemoryType::CHARGE_SHOT:
-					snprintf(weaponStr, sizeof(weaponStr), "チャージ: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 1.0f, 0.95f, 0.15f, 1.0f }; // ネオンイエロー
-					break;
-				case MemoryType::LASER_BEAM:
-					snprintf(weaponStr, sizeof(weaponStr), "レーザー: %d/%d", currentAmmo, maxAmmo);
-					weaponColor = { 0.2f, 0.6f, 1.0f, 1.0f }; // ディープブルー
-					break;
-				case MemoryType::NONE:
-				default:
-					if (player->HasPendingMemory())
-					{
-						const char* pendingName = "メモリ";
-						switch (player->GetPendingMemoryType())
-						{
-						case MemoryType::BOMB:        pendingName = "ボム"; break;
-						case MemoryType::CYBER_BIT:
-						case MemoryType::FUNNEL:      pendingName = "ファンネル"; break;
-						case MemoryType::SPREAD:      pendingName = "拡散弾"; break;
-						case MemoryType::CHARGE_SHOT: pendingName = "チャージ"; break;
-						case MemoryType::LASER_BEAM:  pendingName = "レーザー"; break;
-						default: break;
-						}
-						snprintf(weaponStr, sizeof(weaponStr), "通常弾 [待機:%s]", pendingName);
-						weaponColor = { 1.0f, 0.72f, 0.22f, 1.0f }; // 翼修復待ちの警告オレンジ
-					}
-					else
-					{
-						snprintf(weaponStr, sizeof(weaponStr), "通常弾: ∞/∞");
-						weaponColor = { 0.4f, 0.9f, 1.0f, 1.0f }; // ネオンシアン
-					}
-					break;
+					int currentAmmo = player->GetWeaponAmmo();
+					int maxAmmo = player->GetWeaponMaxAmmo();
+					snprintf(weaponStr, sizeof(weaponStr), "%s: %d/%d", memInfo.displayName, currentAmmo, maxAmmo);
+					weaponColor = memInfo.hudColor;
+				}
+				else if (player->HasPendingMemory())
+				{
+					const MemoryTypeInfo& pendingInfo = GetMemoryTypeInfo(player->GetPendingMemoryType());
+					snprintf(weaponStr, sizeof(weaponStr), "通常弾 [待機:%s]", pendingInfo.displayName);
+					weaponColor = kHudColorPending;
+				}
+				else
+				{
+					snprintf(weaponStr, sizeof(weaponStr), "通常弾: ∞/∞");
+					weaponColor = memInfo.hudColor;
 				}
 			}
 
@@ -768,13 +747,13 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossTitle.text = "BOSS: ARMORED TRAIN \"BEHEMOTH\"";
 			bossTitle.position = { 340.0f, 12.0f };
 			bossTitle.fontSize = 20.0f;
-			bossTitle.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+			bossTitle.fontType = ImGuiManager::FontType::kJapaneseMplus;
 			bossTitle.color = { 1.0f, 0.35f, 0.31f, 1.0f };
 			bossTitle.hasOutline = true;
 			bossTitle.outlineThickness = 2.0f;
 			bossTitle.hasShadow = true;
 			bossTitle.shadowColor = { 0.0f, 0.0f, 0.0f, 0.8f };
-			bossTitle.align = UITextAlign::Left;
+			bossTitle.align = UITextAlign::kLeft;
 			bossTitle.isVisible = false;
 			textMgr->RegisterText(bossTitle, "GAMEPLAY");
 		}
@@ -785,13 +764,13 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossTimer.text = "TIME LIMIT";
 			bossTimer.position = { 640.0f, 85.0f };
 			bossTimer.fontSize = 28.0f;
-			bossTimer.fontType = ImGuiManager::FontType::English_FiraMono;
+			bossTimer.fontType = ImGuiManager::FontType::kEnglishFiraMono;
 			bossTimer.color = { 0.0f, 0.92f, 0.84f, 1.0f };
 			bossTimer.hasOutline = true;
 			bossTimer.outlineThickness = 2.2f;
 			bossTimer.hasShadow = true;
 			bossTimer.shadowColor = { 0.0f, 0.0f, 0.0f, 0.85f };
-			bossTimer.align = UITextAlign::Center;
+			bossTimer.align = UITextAlign::kCenter;
 			bossTimer.isVisible = false;
 			textMgr->RegisterText(bossTimer, "GAMEPLAY");
 		}
@@ -802,13 +781,13 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossWarnTitle.text = "WARNING";
 			bossWarnTitle.position = { 640.0f, 280.0f };
 			bossWarnTitle.fontSize = 58.0f;
-			bossWarnTitle.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+			bossWarnTitle.fontType = ImGuiManager::FontType::kJapaneseMplus;
 			bossWarnTitle.color = { 1.0f, 0.15f, 0.15f, 1.0f };
 			bossWarnTitle.hasOutline = true;
 			bossWarnTitle.outlineThickness = 3.0f;
 			bossWarnTitle.hasShadow = true;
 			bossWarnTitle.shadowColor = { 0.0f, 0.0f, 0.0f, 0.85f };
-			bossWarnTitle.align = UITextAlign::Center;
+			bossWarnTitle.align = UITextAlign::kCenter;
 			bossWarnTitle.isVisible = false;
 			textMgr->RegisterText(bossWarnTitle, "GAMEPLAY");
 		}
@@ -819,11 +798,11 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossWarnSub.text = "EMERGENCY: MASSIVE ARMORED TRAIN DETECTED";
 			bossWarnSub.position = { 640.0f, 350.0f };
 			bossWarnSub.fontSize = 22.0f;
-			bossWarnSub.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+			bossWarnSub.fontType = ImGuiManager::FontType::kJapaneseMplus;
 			bossWarnSub.color = { 1.0f, 0.94f, 0.94f, 1.0f };
 			bossWarnSub.hasOutline = true;
 			bossWarnSub.outlineThickness = 2.0f;
-			bossWarnSub.align = UITextAlign::Center;
+			bossWarnSub.align = UITextAlign::kCenter;
 			bossWarnSub.isVisible = false;
 			textMgr->RegisterText(bossWarnSub, "GAMEPLAY");
 		}
@@ -834,13 +813,13 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossTimeOverTitle.text = "TIME OVER";
 			bossTimeOverTitle.position = { 640.0f, 270.0f };
 			bossTimeOverTitle.fontSize = 68.0f;
-			bossTimeOverTitle.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+			bossTimeOverTitle.fontType = ImGuiManager::FontType::kJapaneseMplus;
 			bossTimeOverTitle.color = { 1.0f, 0.12f, 0.12f, 1.0f };
 			bossTimeOverTitle.hasOutline = true;
 			bossTimeOverTitle.outlineThickness = 3.0f;
 			bossTimeOverTitle.hasShadow = true;
 			bossTimeOverTitle.shadowColor = { 0.0f, 0.0f, 0.0f, 0.9f };
-			bossTimeOverTitle.align = UITextAlign::Center;
+			bossTimeOverTitle.align = UITextAlign::kCenter;
 			bossTimeOverTitle.isVisible = false;
 			textMgr->RegisterText(bossTimeOverTitle, "GAMEPLAY");
 		}
@@ -851,11 +830,11 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossTimeOverSub.text = "CRITICAL ANNIHILATION ATTACK INCOMING";
 			bossTimeOverSub.position = { 640.0f, 350.0f };
 			bossTimeOverSub.fontSize = 22.0f;
-			bossTimeOverSub.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+			bossTimeOverSub.fontType = ImGuiManager::FontType::kJapaneseMplus;
 			bossTimeOverSub.color = { 1.0f, 0.86f, 0.2f, 1.0f };
 			bossTimeOverSub.hasOutline = true;
 			bossTimeOverSub.outlineThickness = 2.0f;
-			bossTimeOverSub.align = UITextAlign::Center;
+			bossTimeOverSub.align = UITextAlign::kCenter;
 			bossTimeOverSub.isVisible = false;
 			textMgr->RegisterText(bossTimeOverSub, "GAMEPLAY");
 		}
@@ -866,13 +845,13 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossDefeated.text = "TARGET DESTROYED";
 			bossDefeated.position = { 640.0f, 300.0f };
 			bossDefeated.fontSize = 48.0f;
-			bossDefeated.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+			bossDefeated.fontType = ImGuiManager::FontType::kJapaneseMplus;
 			bossDefeated.color = { 1.0f, 0.84f, 0.0f, 1.0f };
 			bossDefeated.hasOutline = true;
 			bossDefeated.outlineThickness = 3.0f;
 			bossDefeated.hasShadow = true;
 			bossDefeated.shadowColor = { 0.0f, 0.0f, 0.0f, 0.85f };
-			bossDefeated.align = UITextAlign::Center;
+			bossDefeated.align = UITextAlign::kCenter;
 			bossDefeated.isVisible = false;
 			textMgr->RegisterText(bossDefeated, "GAMEPLAY");
 		}
@@ -885,11 +864,11 @@ void GamePlayHUD::RegisterDefaultTexts()
 				item.text = "[ CRITICAL // EXECUTE READY ]";
 				item.position = { 640.0f, 160.0f };
 				item.fontSize = 28.0f;
-				item.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+				item.fontType = ImGuiManager::FontType::kJapaneseMplus;
 				item.color = { 1.0f, 0.15f, 0.2f, 1.0f };
 				item.hasOutline = true;
 				item.outlineThickness = 2.0f;
-				item.align = UITextAlign::Center;
+				item.align = UITextAlign::kCenter;
 				item.isVisible = false;
 				textMgr->RegisterText(item, "GAMEPLAY");
 			}
@@ -900,11 +879,11 @@ void GamePlayHUD::RegisterDefaultTexts()
 				item.text = "[ HOLD SPACE TO LOCK ON ]";
 				item.position = { 640.0f, 520.0f };
 				item.fontSize = 22.0f;
-				item.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+				item.fontType = ImGuiManager::FontType::kJapaneseMplus;
 				item.color = { 0.0f, 0.95f, 1.0f, 1.0f };
 				item.hasOutline = true;
 				item.outlineThickness = 2.0f;
-				item.align = UITextAlign::Center;
+				item.align = UITextAlign::kCenter;
 				item.isVisible = false;
 				textMgr->RegisterText(item, "GAMEPLAY");
 			}
@@ -915,12 +894,12 @@ void GamePlayHUD::RegisterDefaultTexts()
 				item.text = "MISSION ACCOMPLISHED";
 				item.position = { 640.0f, 290.0f };
 				item.fontSize = 38.0f;
-				item.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+				item.fontType = ImGuiManager::FontType::kJapaneseMplus;
 				item.color = { 0.95f, 1.0f, 1.0f, 1.0f };
 				item.hasOutline = true;
 				item.outlineThickness = 3.0f;
 				item.hasShadow = true;
-				item.align = UITextAlign::Center;
+				item.align = UITextAlign::kCenter;
 				item.isVisible = false;
 				textMgr->RegisterText(item, "GAMEPLAY");
 			}
@@ -931,11 +910,11 @@ void GamePlayHUD::RegisterDefaultTexts()
 				item.text = "- 任務完了 // TARGET PURGED -";
 				item.position = { 640.0f, 335.0f };
 				item.fontSize = 18.0f;
-				item.fontType = ImGuiManager::FontType::Japanese_MPLUS;
+				item.fontType = ImGuiManager::FontType::kJapaneseMplus;
 				item.color = { 0.0f, 0.9f, 1.0f, 1.0f };
 				item.hasOutline = true;
 				item.outlineThickness = 2.0f;
-				item.align = UITextAlign::Center;
+				item.align = UITextAlign::kCenter;
 				item.isVisible = false;
 				textMgr->RegisterText(item, "GAMEPLAY");
 			}

@@ -3,6 +3,8 @@
 #include "Game/Actor/Player/Player.h"
 #include <cmath>
 
+using namespace KHEngine;
+
 void EnhanceRing::Initialize(Object3dCommon* object3dCommon, const Vector3& pos, const Vector3& scale, const Vector3& rotation, const std::string& fileName, RingType type, uint32_t skyboxTexIndex, const LevelCollider& colliderInfo) {
     (void)rotation;
     position_ = pos;
@@ -46,11 +48,11 @@ void EnhanceRing::Initialize(Object3dCommon* object3dCommon, const Vector3& pos,
     object_->SetRotation(rotation_);
     object_->SetEnableLighting(false);
     object_->SetEnvironmentCoefficient(0.0f);
-    object_->SetSelectLightings(15);
+    object_->SetSelectLightings(Object3d::LightingMode::kRingItemCyber);
     object_->SetShininess(0.0f);
-    if (type_ == RingType::POWER_UP) {
+    if (type_ == RingType::kPowerUp) {
         object_->SetColor({ 1.0f, 0.22f, 0.22f, 1.0f }); // 赤色
-    } else if (type_ == RingType::HEAL) {
+    } else if (type_ == RingType::kHeal) {
         object_->SetColor({ 0.20f, 1.0f, 0.35f, 1.0f }); // 緑色
     }
 
@@ -63,7 +65,7 @@ void EnhanceRing::Initialize(Object3dCommon* object3dCommon, const Vector3& pos,
     ring1Object_->SetRotation(rotation_);
     ring1Object_->SetEnableLighting(false);
     ring1Object_->SetEnvironmentCoefficient(0.0f);
-    ring1Object_->SetSelectLightings(15);
+    ring1Object_->SetSelectLightings(Object3d::LightingMode::kRingItemCyber);
     ring1Object_->SetShininess(0.0f);
     ring1Object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f }); // 白色
 

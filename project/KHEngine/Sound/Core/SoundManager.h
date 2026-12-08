@@ -9,6 +9,9 @@
 
 #pragma comment(lib,"xaudio2.lib")
 
+namespace KHEngine {
+
+
 class SoundManager
 {
 public:
@@ -136,33 +139,73 @@ public:
 	/// マスターミュート設定（BGM・SEすべて消音）
 	/// </summary>
 	void SetMasterMute(bool mute);
+
+	/// <summary>
+	/// MasterMutedかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsMasterMuted() const { return isMasterMuted_; }
+
+	/// <summary>
+	/// Masterミュートの有効／無効を切り替える。
+	/// </summary>
+	/// <param name="isMasterMuted_">isMasterMuted</param>
 	void ToggleMasterMute() { SetMasterMute(!isMasterMuted_); }
 
 	/// <summary>
 	/// BGMミュート設定
 	/// </summary>
 	void SetBGMMute(bool mute);
+
+	/// <summary>
+	/// BGMMutedかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsBGMMuted() const { return isBgmMuted_; }
+
+	/// <summary>
+	/// BGMミュートの有効／無効を切り替える。
+	/// </summary>
+	/// <param name="isBgmMuted_">isBGMMuted</param>
 	void ToggleBGMMute() { SetBGMMute(!isBgmMuted_); }
 
 	/// <summary>
 	/// SEミュート設定
 	/// </summary>
 	void SetSEMute(bool mute);
+
+	/// <summary>
+	/// SEMutedかどうかを判定する。
+	/// </summary>
+	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool IsSEMuted() const { return isSeMuted_; }
+
+	/// <summary>
+	/// SEミュートの有効／無効を切り替える。
+	/// </summary>
+	/// <param name="isSeMuted_">isSEMuted</param>
 	void ToggleSEMute() { SetSEMute(!isSeMuted_); }
 
 	/// <summary>
 	/// マスター音量設定（0.0f〜1.0f）
 	/// </summary>
 	void SetMasterVolume(float volume);
+
+	/// <summary>
+	/// Master音量を取得する。
+	/// </summary>
+	/// <returns>取得したMaster音量。</returns>
 	float GetMasterVolume() const { return masterVolume_; }
 
 	/// <summary>
 	/// SE音量設定（0.0f〜1.0f）
 	/// </summary>
 	void SetSEVolume(float volume);
+
+	/// <summary>
+	/// SE音量を取得する。
+	/// </summary>
+	/// <returns>取得したSE音量。</returns>
 	float GetSEVolume() const { return seVolume_; }
 
 	/// <summary>
@@ -179,14 +222,22 @@ private:
 
 	// 外部からインスタンス生成させない
 	SoundManager() = default;
+
+	/// <summary>
+	/// SoundManagerのデストラクタ。
+	/// </summary>
 	~SoundManager() { Finalize(); }
+
+	/// <summary>
+	/// SoundManagerのコンストラクタ。
+	/// </summary>
 	SoundManager(const SoundManager&) = delete;
 	SoundManager& operator=(const SoundManager&) = delete;
 
 private:
 
-	Microsoft::WRL::ComPtr<IXAudio2> xAudio2;
-	IXAudio2MasteringVoice* masteringVoice = nullptr;
+	Microsoft::WRL::ComPtr<IXAudio2> xAudio2_;
+	IXAudio2MasteringVoice* masteringVoice_ = nullptr;
 
 	// サウンドデータキャッシュ
 	std::unordered_map<std::string, SoundData> soundCache_;
@@ -217,3 +268,5 @@ private:
 	float masterVolume_ = 1.0f;
 	float seVolume_ = 1.0f;
 };
+
+} // namespace KHEngine

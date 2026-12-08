@@ -11,6 +11,9 @@
 #include <fstream>
 #include <numbers>
 
+namespace KHEngine {
+
+
 EffectStudio* EffectStudio::GetInstance()
 {
     static EffectStudio instance;
@@ -865,3 +868,5 @@ void EffectStudio::DrawGPUControlTab()
     }
 #endif
 }
+
+} // namespace KHEngine

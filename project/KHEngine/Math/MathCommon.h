@@ -6,3 +6,8 @@
 #include "Quaternion.h"
 #include "Transform.h"
 #include "MathUtility.h"
+
+namespace KHEngine {
+
+
+} // namespace KHEngine

@@ -8,6 +8,9 @@
 #include <string>
 #include <vector>
 
+namespace KHEngine {
+
+
 /**
  * @brief ゲーム画面から独立したエフェクト制作専用のプレビュースタジオ
  * CPUパーティクルおよびGPUパーティクルのリアルタイム編集・JSON保存をサポートします。
@@ -15,46 +18,125 @@
 class EffectStudio
 {
 public:
+    /// <summary>
+    /// シングルトンインスタンスを取得する。
+    /// </summary>
+    /// <returns>取得したシングルトンインスタンス。</returns>
     static EffectStudio* GetInstance();
 
+    /// <summary>
+    /// 初期化処理を行う。
+    /// </summary>
+    /// <param name="dxCommon">DirectXCommonインスタンス</param>
+    /// <param name="srvManager">SrvManagerインスタンス</param>
     void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager);
+
+    /// <summary>
+    /// 毎フレームの更新処理を行う。
+    /// </summary>
+    /// <param name="dt">フレーム経過時間（秒）</param>
     void Update(float dt);
+
+    /// <summary>
+    /// 描画処理を行う。
+    /// </summary>
     void Render();
 
     // ImGui ウィンドウ描画
     void DrawViewportWindow(); // エフェクト画面（ビューポート）
+
+    /// <summary>
+    /// Controlウィンドウの描画を行う。
+    /// </summary>
     void DrawControlWindow();  // エフェクト設定・ファイル管理ウィンドウ
 
     // プレビュー対象のエフェクトを取得
     ParticleEffect* GetPreviewEffect() { return &previewEffect_; }
+
+    /// <summary>
+    /// GPUパーティクルSystemを取得する。
+    /// </summary>
+    /// <returns>取得したGPUパーティクルSystem。</returns>
     GPUParticleSystem* GetGPUParticleSystem() { return &gpuParticleSystem_; }
 
     // ウィンドウ表示フラグ
     bool IsShowViewport() const { return showViewport_; }
+
+    /// <summary>
+    /// 表示ビューポートを設定する。
+    /// </summary>
+    /// <param name="show">show</param>
     void SetShowViewport(bool show) { showViewport_ = show; }
+
+    /// <summary>
+    /// 表示エディタかどうかを判定する。
+    /// </summary>
+    /// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
     bool IsShowEditor() const { return showEditor_; }
+
+    /// <summary>
+    /// 表示エディタを設定する。
+    /// </summary>
+    /// <param name="show">show</param>
     void SetShowEditor(bool show) { showEditor_ = show; }
 
     // ファイルスキャン
     void RefreshFileList();
+
+    /// <summary>
+    /// GPUファイルリストの更新を行う。
+    /// </summary>
     void RefreshGPUFileList();
 
     // GPUパーティクルJSON保存・読込
     void SaveGPUJson(const std::string& filename);
+
+    /// <summary>
+    /// GPUJSONの読み込みを行う。
+    /// </summary>
+    /// <param name="filename">ファイル名</param>
     void LoadGPUJson(const std::string& filename);
 
     // カメラプリセット視点
     void SetCameraPresetView(int preset); // 0: 斜め(Iso), 1: 正面(Front), 2: 真上(Top), 3: 側面(Side)
+
+    /// <summary>
+    /// FocusOrigin処理を行う。
+    /// </summary>
     void FocusOrigin();
 
 private:
+    /// <summary>
+    /// EffectStudioのコンストラクタ。
+    /// </summary>
     EffectStudio() = default;
+
+    /// <summary>
+    /// EffectStudioのデストラクタ。
+    /// </summary>
     ~EffectStudio() = default;
+
+    /// <summary>
+    /// EffectStudioのコンストラクタ。
+    /// </summary>
     EffectStudio(const EffectStudio&) = delete;
     EffectStudio& operator=(const EffectStudio&) = delete;
 
+    /// <summary>
+    /// 描画Targetsの生成を行う。
+    /// </summary>
     void CreateRenderTargets();
+
+    /// <summary>
+    /// カメラ入力のハンドルを行う。
+    /// </summary>
+    /// <param name="contentWidth">contentWidth</param>
+    /// <param name="contentHeight">contentHeight</param>
     void HandleCameraInput(float contentWidth, float contentHeight);
+
+    /// <summary>
+    /// GPUControlTabの描画を行う。
+    /// </summary>
     void DrawGPUControlTab();
 
 private:
@@ -100,7 +182,7 @@ private:
     // プレビュー用エフェクト (GPU)
     GPUParticleSystem gpuParticleSystem_;
     GPUEmitterData gpuEmitterData_;
-    GPUParticleBlendMode gpuBlendMode_ = GPUParticleBlendMode::Add;
+    GPUParticleBlendMode gpuBlendMode_ = GPUParticleBlendMode::kAdd;
     bool isGPUMode_ = true; // デフォルトでGPUパーティクルモード
     bool gpuAutoEmit_ = true;
     float gpuEmitInterval_ = 0.5f;
@@ -137,7 +219,21 @@ private:
 
     // グリッド描画ヘルパー
     void DrawGridOverlay(const struct ImVec2& imagePos, const struct ImVec2& imageSize);
+
+    /// <summary>
+    /// 3DLineの描画を行う。
+    /// </summary>
+    /// <param name="drawList">drawリスト</param>
+    /// <param name="start">start</param>
+    /// <param name="end">end</param>
+    /// <param name="vpMat">vpMat</param>
+    /// <param name="minPos">min位置</param>
+    /// <param name="size">サイズ</param>
+    /// <param name="color">色（RGBA）</param>
+    /// <param name="thickness">thickness</param>
     void Draw3DLine(struct ImDrawList* drawList, const Vector3& start, const Vector3& end,
                     const Matrix4x4& vpMat, const struct ImVec2& minPos, const struct ImVec2& size,
                     uint32_t color, float thickness = 1.0f);
 };
+
+} // namespace KHEngine

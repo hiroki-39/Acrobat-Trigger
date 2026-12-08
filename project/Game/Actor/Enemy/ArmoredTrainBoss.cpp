@@ -10,6 +10,8 @@
 #include <filesystem>
 #include "externals/nlohmann/json.hpp"
 
+using namespace KHEngine;
+
 void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3& startPos, uint32_t skyboxTexIndex) {
     object3dCommon_ = object3dCommon;
     skyboxTexIndex_ = skyboxTexIndex;
@@ -53,7 +55,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         t.object->SetTranslate(lPos);
         t.object->SetRotation(lRot);
         t.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        t.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        t.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         t.colliderObject = std::make_unique<Object3d>();
         t.colliderObject->Initialize(object3dCommon_);
@@ -85,7 +87,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         p.object->SetTranslate(lPos);
         p.object->SetRotation(lRot);
         p.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        p.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        p.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         p.colliderObject = std::make_unique<Object3d>();
         p.colliderObject->Initialize(object3dCommon_);
@@ -123,7 +125,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -162,7 +164,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -207,7 +209,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -227,7 +229,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.bigCannon->baseObject->SetParent(car.object.get());
         car.bigCannon->baseObject->SetTranslate(car.bigCannon->baseLocalPos);
         car.bigCannon->baseObject->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.bigCannon->baseObject->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.bigCannon->baseObject->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         // 砲身 (台座の子オブジェクト)
         car.bigCannon->barrelObject = std::make_unique<Object3d>();
@@ -236,7 +238,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.bigCannon->barrelObject->SetParent(car.bigCannon->baseObject.get());
         car.bigCannon->barrelObject->SetTranslate({ 0.0f, 0.0f, 0.0f });
         car.bigCannon->barrelObject->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.bigCannon->barrelObject->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.bigCannon->barrelObject->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         // 前部サポート砲台 (2基)
         createTurret(car, "Turret_Car3_F1", { -3.8f, 3.8f, 10.5f });
@@ -270,7 +272,7 @@ void ArmoredTrainBoss::Initialize(Object3dCommon* object3dCommon, const Vector3&
         car.object->SetModel(car.modelName);
         car.object->SetScale(car.scale);
         car.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-        car.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+        car.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
         car.colliderObject = std::make_unique<Object3d>();
         car.colliderObject->Initialize(object3dCommon_);
@@ -834,28 +836,28 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                 }
 
                 switch (missileSeqState_) {
-                case BossMissileSequence::IDLE:
+                case BossMissileSequence::kIdle:
                     // 全ミサイル消滅後の待機インターバル（約3秒）
                     missileSeqTimer_ += gameSpeed;
                     if (missileSeqTimer_ >= missileIdleInterval_) {
-                        missileSeqState_ = BossMissileSequence::LOCK_ON;
+                        missileSeqState_ = BossMissileSequence::kLockOn;
                         missileSeqTimer_ = 0.0f;
                     }
                     break;
 
-                case BossMissileSequence::LOCK_ON:
+                case BossMissileSequence::kLockOn:
                     // ロックオンチャージ中（約2.6秒間じっくりHUD警告表示）
                     missileSeqTimer_ += gameSpeed;
                     if (missileSeqTimer_ >= missileLockOnDuration_) {
                         // ロックオン確定！6発連続発射へ移行
-                        missileSeqState_ = BossMissileSequence::FIRING;
+                        missileSeqState_ = BossMissileSequence::kFiring;
                         missileSeqTimer_ = 0.0f;
                         missileFiredCount_ = 0;
                         missileFireIntervalTimer_ = 0.0f; // 即座に1発目を発射
                     }
                     break;
 
-                case BossMissileSequence::FIRING:
+                case BossMissileSequence::kFiring:
                     missileFireIntervalTimer_ -= gameSpeed;
                     if (missileFireIntervalTimer_ <= 0.0f && missileFiredCount_ < 4) {
                         // 生きているポッドから順番に選定して発射
@@ -892,22 +894,22 @@ void ArmoredTrainBoss::ExecuteAttacks(Player* player, std::list<std::unique_ptr<
                         missileFireIntervalTimer_ = 16.0f;
 
                         if (missileFiredCount_ >= 4) {
-                            missileSeqState_ = BossMissileSequence::WAIT_ALL_CLEAR;
+                            missileSeqState_ = BossMissileSequence::kWaitAllClear;
                             missileSeqTimer_ = 0.0f;
                         }
                     }
                     break;
 
-                case BossMissileSequence::WAIT_ALL_CLEAR:
+                case BossMissileSequence::kWaitAllClear:
                     if (activeMissiles == 0) {
-                        missileSeqState_ = BossMissileSequence::IDLE;
+                        missileSeqState_ = BossMissileSequence::kIdle;
                         missileSeqTimer_ = 0.0f;
                     }
                     break;
                 }
             } else {
                 // 全ポッド破壊時はシーケンス停止
-                missileSeqState_ = BossMissileSequence::IDLE;
+                missileSeqState_ = BossMissileSequence::kIdle;
                 missileSeqTimer_ = 0.0f;
             }
         }
@@ -1015,7 +1017,7 @@ void ArmoredTrainBoss::UpdateCriticalGlitchState(float dt) {
                     p.obj->SetColor(p.color);
                     p.obj->SetEnableLighting(false);
                     p.obj->SetEnvironmentCoefficient(0.0f);
-                    p.obj->SetSelectLightings(10); // 純粋自己発光
+                    p.obj->SetSelectLightings(Object3d::LightingMode::kNeonEmissive); // 純粋自己発光
 
                     float sz = 0.45f + (rand() % 10) * 0.06f;
                     p.scale = { sz, sz, sz };
@@ -1115,7 +1117,7 @@ bool ArmoredTrainBoss::CheckCollision(const Sphere& bulletSphere, int* outCarria
 
             if (CollisionMath::IsCollision(bulletSphere, tSphere)) {
                 if (outCarriageIndex) *outCarriageIndex = i;
-                if (outPartType) *outPartType = BossPartType::Turret;
+                if (outPartType) *outPartType = BossPartType::kTurret;
                 if (outPartIndex) *outPartIndex = tIdx;
                 if (outHitPos) *outHitPos = tWorldPos;
                 return true;
@@ -1133,7 +1135,7 @@ bool ArmoredTrainBoss::CheckCollision(const Sphere& bulletSphere, int* outCarria
 
             if (CollisionMath::IsCollision(bulletSphere, pSphere)) {
                 if (outCarriageIndex) *outCarriageIndex = i;
-                if (outPartType) *outPartType = BossPartType::MissilePod;
+                if (outPartType) *outPartType = BossPartType::kMissilePod;
                 if (outPartIndex) *outPartIndex = pIdx;
                 if (outHitPos) *outHitPos = pWorldPos;
                 return true;
@@ -1153,7 +1155,7 @@ bool ArmoredTrainBoss::CheckCollision(const Sphere& bulletSphere, int* outCarria
         OBB enemyOBB = CollisionMath::CreateOBB(colCenter, car.collider.size, rotMat);
         if (CollisionMath::IsCollision(bulletSphere, enemyOBB)) {
             if (outCarriageIndex) *outCarriageIndex = i;
-            if (outPartType) *outPartType = BossPartType::Carriage;
+            if (outPartType) *outPartType = BossPartType::kCarriage;
             if (outPartIndex) *outPartIndex = -1;
             if (outHitPos) *outHitPos = colCenter;
             return true;
@@ -1167,7 +1169,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
 
     float nearestDist = 99999.0f;
     int hitIdx = -1;
-    BossPartType hitType = BossPartType::Carriage;
+    BossPartType hitType = BossPartType::kCarriage;
     int hitPartIdx = -1;
 
     // 1. 各車両の武装パーツ（砲台・ミサイルポッド）
@@ -1186,7 +1188,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
                 if (dist < nearestDist) {
                     nearestDist = dist;
                     hitIdx = i;
-                    hitType = BossPartType::Turret;
+                    hitType = BossPartType::kTurret;
                     hitPartIdx = tIdx;
                 }
             }
@@ -1203,7 +1205,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
                 if (dist < nearestDist) {
                     nearestDist = dist;
                     hitIdx = i;
-                    hitType = BossPartType::MissilePod;
+                    hitType = BossPartType::kMissilePod;
                     hitPartIdx = pIdx;
                 }
             }
@@ -1226,7 +1228,7 @@ bool ArmoredTrainBoss::CheckRaycast(const Ray& ray, float* outDist, int* outCarr
             if (dist < nearestDist) {
                 nearestDist = dist;
                 hitIdx = i;
-                hitType = BossPartType::Carriage;
+                hitType = BossPartType::kCarriage;
                 hitPartIdx = -1;
             }
         }
@@ -1258,7 +1260,7 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
     };
 
     // 1. 砲台の部位破壊処理
-    if (partType == BossPartType::Turret && partIndex >= 0 && partIndex < static_cast<int>(car.turrets.size())) {
+    if (partType == BossPartType::kTurret && partIndex >= 0 && partIndex < static_cast<int>(car.turrets.size())) {
         auto& turret = car.turrets[partIndex];
         if (!turret.isDestroyed) {
             turret.hp -= damage;
@@ -1269,7 +1271,6 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
                 if (turret.object) {
                     turret.object->SetColor({ 0.15f, 0.15f, 0.15f, 1.0f }); // 煤けた黒焦げ
                 }
-                // SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.9f);
                 // 車両本体にも誘爆連鎖ダメージ
                 car.hp = (std::max)(0, car.hp - 3);
             }
@@ -1278,7 +1279,7 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
     }
 
     // 2. ミサイルポッドの部位破壊処理
-    if (partType == BossPartType::MissilePod && partIndex >= 0 && partIndex < static_cast<int>(car.missilePods.size())) {
+    if (partType == BossPartType::kMissilePod && partIndex >= 0 && partIndex < static_cast<int>(car.missilePods.size())) {
         auto& pod = car.missilePods[partIndex];
         if (!pod.isDestroyed) {
             pod.hp -= damage;
@@ -1289,7 +1290,6 @@ void ArmoredTrainBoss::OnDamaged(int carriageIndex, int damage, BossPartType par
                 if (pod.object) {
                     pod.object->SetColor({ 0.15f, 0.15f, 0.15f, 1.0f }); // 煤けた黒焦げ
                 }
-                // SoundManager::GetInstance()->PlaySE("small_explosion.mp3", 0.9f);
                 // 車両本体にも誘爆連鎖ダメージ
                 car.hp = (std::max)(0, car.hp - 4);
             }
@@ -1562,7 +1562,7 @@ void ArmoredTrainBoss::AddTurret(int carriageIndex, const Vector3& localPos, con
     t.object->SetTranslate(localPos);
     t.object->SetRotation(localRot);
     t.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-    t.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+    t.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
     t.colliderObject = std::make_unique<Object3d>();
     t.colliderObject->Initialize(object3dCommon_);
@@ -1603,7 +1603,7 @@ void ArmoredTrainBoss::AddMissilePod(int carriageIndex, const Vector3& localPos,
     p.object->SetTranslate(localPos);
     p.object->SetRotation(localRot);
     p.object->SetEnvironmentTextureIndex(skyboxTexIndex_);
-    p.object->SetSelectLightings(9); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
+    p.object->SetSelectLightings(Object3d::LightingMode::kBossCyber); // サイバー仮想空間 装甲列車ボスシェーダー（case 9）
 
     p.colliderObject = std::make_unique<Object3d>();
     p.colliderObject->Initialize(object3dCommon_);
