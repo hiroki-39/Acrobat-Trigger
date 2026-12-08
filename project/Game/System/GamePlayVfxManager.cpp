@@ -124,14 +124,12 @@ void GamePlayVfxManager::ClearAll()
 	damageSparks_.clear();
 	damagePrismCount_ = 0;
 	damageSparkCount_ = 0;
-	bulletHitSpawnCountThisFrame_ = 0;
 	lowHpPulsePhase_ = 0.0f;
 	hasPrevPlayerPos_ = false;
 }
 
 void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta)
 {
-		bulletHitSpawnCountThisFrame_ = 0;
 		explosionEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		hitEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		dodgeEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
@@ -645,13 +643,8 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 	Object3dCommon* object3dCommon = services ? services->GetObject3dCommon() : nullptr;
 	if (!object3dCommon) return;
 
-	// 拡散弾の同時ヒット時に1フレーム内でObject3dを大量生成するスパイクを防止
-	constexpr int kMaxBulletHitSpawnsPerFrame = 2;
-	if (bulletHitSpawnCountThisFrame_ >= kMaxBulletHitSpawnsPerFrame) return;
-
 	// 連射・拡散ヒット時でも重くならず画面を埋めないよう総数を制限
 	if (voxelHitParticles_.size() > 120) return;
-	++bulletHitSpawnCountThisFrame_;
 
 	Vector3 backDir = { 0.0f, 0.0f, -1.0f };
 	float velLen = bulletVel.Length();

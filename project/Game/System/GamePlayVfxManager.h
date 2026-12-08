@@ -220,5 +220,4 @@ private:
 	float lowHpPulsePhase_ = 0.0f;
 	Vector3 prevPlayerWorldPos_ = { 0.0f, 0.0f, 0.0f };
 	bool hasPrevPlayerPos_ = false;
-	int bulletHitSpawnCountThisFrame_ = 0; // 1フレーム内の着弾ボクセル生成回数上限用カウンタ
 };

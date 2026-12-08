@@ -143,16 +143,10 @@ public://メンバ関数
 	Vector4 GetColor() const;
 
 	// メッシュコリジョン判定
-	bool CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult = nullptr, bool anyHit = false) const;
+	bool CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult = nullptr) const;
 	bool CheckCollisionWithOBB(const OBB& obb, CollisionResult* outResult = nullptr, std::vector<Triangle>* outTestedTriangles = nullptr, std::vector<Triangle>* outHitTriangles = nullptr) const;
 	bool RaycastDown(float x, float z, float startY, float* outGroundY, Vector3* outNormal = nullptr) const;
 	bool HasMeshCollider() const { return hasMeshCollider_; }
-	bool GetMeshBroadAABB(AABB& outAABB) const {
-		EnsureTriangles();
-		if (!hasMeshCollider_) return false;
-		outAABB = broadAABB_;
-		return true;
-	}
 	size_t GetMeshTriangleCount() const { EnsureTriangles(); return triangles_.size(); }
 	void SetCollisionEnabled(bool enable) { isCollisionEnabled_ = enable; }
 	bool IsCollisionEnabled() const { return isCollisionEnabled_; }
@@ -239,15 +233,8 @@ private://メンバ変数
 
 	Transform cameraTransform;
 
-	// メッシュコリジョン用キャッシュデータ（軽量フラットBVHによる高速化）
-	struct MeshBvhNode {
-		AABB bounds{};
-		uint32_t leftFirst = 0; // triCount > 0: triangles_ 開始インデックス / triCount == 0: 左子ノード番号（右子は +1）
-		uint32_t triCount = 0;  // 0 なら内部ノード、1以上なら葉ノードの三角形数
-	};
+	// メッシュコリジョン用キャッシュデータ
 	mutable std::vector<Triangle> triangles_;
-	mutable std::vector<AABB> triAABBs_;
-	mutable std::vector<MeshBvhNode> bvhNodes_;
 	mutable AABB broadAABB_;
 	mutable bool hasMeshCollider_ = false;
 	mutable bool isTrianglesInitialized_ = false;
@@ -255,5 +242,4 @@ private://メンバ変数
 	std::string name_;
 	bool isBackgroundMountain_ = false;
 	void EnsureTriangles() const;
-	void BuildMeshBvh() const;
 };

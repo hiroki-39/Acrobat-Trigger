@@ -560,130 +560,28 @@ void Object3d::EnsureTriangles() const {
 
 		if (!triangles_.empty()) {
 			hasMeshCollider_ = true;
-			BuildMeshBvh();
-		}
-	}
-}
-
-void Object3d::BuildMeshBvh() const {
-	bvhNodes_.clear();
-	triAABBs_.clear();
-	const uint32_t totalTris = static_cast<uint32_t>(triangles_.size());
-	if (totalTris == 0) return;
-
-	auto calcTriAABB = [](const Triangle& tri) -> AABB {
-		AABB b;
-		b.min.x = (std::min)({ tri.p0.x, tri.p1.x, tri.p2.x });
-		b.min.y = (std::min)({ tri.p0.y, tri.p1.y, tri.p2.y });
-		b.min.z = (std::min)({ tri.p0.z, tri.p1.z, tri.p2.z });
-		b.max.x = (std::max)({ tri.p0.x, tri.p1.x, tri.p2.x });
-		b.max.y = (std::max)({ tri.p0.y, tri.p1.y, tri.p2.y });
-		b.max.z = (std::max)({ tri.p0.z, tri.p1.z, tri.p2.z });
-		return b;
-	};
-
-	bvhNodes_.reserve(totalTris * 2);
-
-	// ルートノードを作成
-	MeshBvhNode root{};
-	root.leftFirst = 0;
-	root.triCount = totalTris;
-	bvhNodes_.push_back(root);
-
-	auto updateNodeBounds = [&](uint32_t nodeIdx) {
-		auto& node = bvhNodes_[nodeIdx];
-		node.bounds.min = { 1e9f, 1e9f, 1e9f };
-		node.bounds.max = { -1e9f, -1e9f, -1e9f };
-		for (uint32_t i = 0; i < node.triCount; ++i) {
-			const Triangle& tri = triangles_[node.leftFirst + i];
-			for (const Vector3& p : { tri.p0, tri.p1, tri.p2 }) {
-				node.bounds.min.x = (std::min)(node.bounds.min.x, p.x);
-				node.bounds.min.y = (std::min)(node.bounds.min.y, p.y);
-				node.bounds.min.z = (std::min)(node.bounds.min.z, p.z);
-				node.bounds.max.x = (std::max)(node.bounds.max.x, p.x);
-				node.bounds.max.y = (std::max)(node.bounds.max.y, p.y);
-				node.bounds.max.z = (std::max)(node.bounds.max.z, p.z);
+			broadAABB_.min = { 1e9f, 1e9f, 1e9f };
+			broadAABB_.max = { -1e9f, -1e9f, -1e9f };
+			for (const auto& tri : triangles_) {
+				for (const auto& p : { tri.p0, tri.p1, tri.p2 }) {
+					broadAABB_.min.x = (std::min)(broadAABB_.min.x, p.x);
+					broadAABB_.min.y = (std::min)(broadAABB_.min.y, p.y);
+					broadAABB_.min.z = (std::min)(broadAABB_.min.z, p.z);
+					broadAABB_.max.x = (std::max)(broadAABB_.max.x, p.x);
+					broadAABB_.max.y = (std::max)(broadAABB_.max.y, p.y);
+					broadAABB_.max.z = (std::max)(broadAABB_.max.z, p.z);
+				}
 			}
 		}
-	};
-
-	updateNodeBounds(0);
-	broadAABB_ = bvhNodes_[0].bounds;
-
-	// 反復スタックでBVHを構築（深さ上限でスタックオーバーフローを完全防止）
-	struct BuildTask { uint32_t nodeIdx; uint32_t depth; };
-	std::vector<BuildTask> buildStack;
-	buildStack.reserve(64);
-	buildStack.push_back({ 0, 0 });
-
-	constexpr uint32_t kLeafMaxTris = 8;
-	constexpr uint32_t kMaxDepth = 24;
-
-	while (!buildStack.empty()) {
-		BuildTask task = buildStack.back();
-		buildStack.pop_back();
-
-		const uint32_t first = bvhNodes_[task.nodeIdx].leftFirst;
-		const uint32_t count = bvhNodes_[task.nodeIdx].triCount;
-		if (count <= kLeafMaxTris || task.depth >= kMaxDepth) {
-			continue;
-		}
-
-		// 最も長い軸の中点で分割
-		const AABB& b = bvhNodes_[task.nodeIdx].bounds;
-		float ex = b.max.x - b.min.x;
-		float ey = b.max.y - b.min.y;
-		float ez = b.max.z - b.min.z;
-		int axis = 0;
-		if (ey > ex && ey >= ez) axis = 1;
-		else if (ez > ex && ez > ey) axis = 2;
-
-		float splitPos = (axis == 0) ? (b.min.x + ex * 0.5f)
-			: (axis == 1) ? (b.min.y + ey * 0.5f)
-			: (b.min.z + ez * 0.5f);
-
-		auto beginIt = triangles_.begin() + first;
-		auto endIt = beginIt + count;
-		auto midIt = std::partition(beginIt, endIt, [&](const Triangle& tri) {
-			float c = (axis == 0) ? ((tri.p0.x + tri.p1.x + tri.p2.x) * (1.0f / 3.0f))
-				: (axis == 1) ? ((tri.p0.y + tri.p1.y + tri.p2.y) * (1.0f / 3.0f))
-				: ((tri.p0.z + tri.p1.z + tri.p2.z) * (1.0f / 3.0f));
-			return c < splitPos;
-		});
-
-		uint32_t leftCount = static_cast<uint32_t>(midIt - beginIt);
-		if (leftCount == 0 || leftCount == count) {
-			// 偏りすぎた場合は単純二分割でフォールバック
-			leftCount = count / 2;
-		}
-
-		uint32_t leftChildIdx = static_cast<uint32_t>(bvhNodes_.size());
-		bvhNodes_.push_back(MeshBvhNode{ {}, first, leftCount });
-		bvhNodes_.push_back(MeshBvhNode{ {}, first + leftCount, count - leftCount });
-
-		bvhNodes_[task.nodeIdx].leftFirst = leftChildIdx;
-		bvhNodes_[task.nodeIdx].triCount = 0;
-
-		updateNodeBounds(leftChildIdx);
-		updateNodeBounds(leftChildIdx + 1);
-
-		buildStack.push_back({ leftChildIdx + 1, task.depth + 1 });
-		buildStack.push_back({ leftChildIdx, task.depth + 1 });
-	}
-
-	// 並べ替え完了後の三角形AABBを事前計算してキャッシュ
-	triAABBs_.resize(totalTris);
-	for (uint32_t i = 0; i < totalTris; ++i) {
-		triAABBs_[i] = calcTriAABB(triangles_[i]);
 	}
 }
 
-// 球体 vs メッシュの衝突判定（Broad-Phase → BVH空間分割 → Narrow-Phase）
-// anyHit=true の場合は弾丸判定向けに最初の1ヒットで即座に終了する
-bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult, bool anyHit) const {
+// 球体 vs メッシュの衝突判定（Broad-Phase → Mid-Phase → Narrow-Phase の3段階カリング）
+// 最も深くめり込んでいる三角形の衝突結果（bestResult）を採用することで、安定した押し戻しを行う
+bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult) const {
 	if (!isCollisionEnabled_) return false;
 	EnsureTriangles();
-	if (!hasMeshCollider_ || bvhNodes_.empty()) return false;
+	if (!hasMeshCollider_) return false;
 
 	// 【第1段階: Broad-Phase】オブジェクト全体を包むAABBで瞬時に除外
 	if (!CollisionMath::IsCollision(sphere, broadAABB_)) {
@@ -698,48 +596,29 @@ bool Object3d::CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* o
 	const float sMinZ = sphere.center.z - r;
 	const float sMaxZ = sphere.center.z + r;
 
-	auto overlapSphereAABB = [&](const AABB& aabb) -> bool {
-		return !(aabb.max.x < sMinX || aabb.min.x > sMaxX ||
-			aabb.max.y < sMinY || aabb.min.y > sMaxY ||
-			aabb.max.z < sMinZ || aabb.min.z > sMaxZ);
-	};
-
 	bool hitAny = false;
 	CollisionResult bestResult;
 	bestResult.penetrationDepth = -1.0f;
 
-	// 固定長スタックでBVHを走査（O(log N) で該当箇所のみ判定）
-	uint32_t stack[64];
-	int stackPtr = 0;
-	stack[stackPtr++] = 0;
+	for (const auto& tri : triangles_) {
+		// 三角形のAABBと球のAABBを事前判定（高速距離カリング）
+		float tMinX = (std::min)({ tri.p0.x, tri.p1.x, tri.p2.x });
+		float tMaxX = (std::max)({ tri.p0.x, tri.p1.x, tri.p2.x });
+		if (tMaxX < sMinX || tMinX > sMaxX) continue;
 
-	while (stackPtr > 0) {
-		const MeshBvhNode& node = bvhNodes_[stack[--stackPtr]];
-		if (!overlapSphereAABB(node.bounds)) {
-			continue;
-		}
+		float tMinY = (std::min)({ tri.p0.y, tri.p1.y, tri.p2.y });
+		float tMaxY = (std::max)({ tri.p0.y, tri.p1.y, tri.p2.y });
+		if (tMaxY < sMinY || tMinY > sMaxY) continue;
 
-		if (node.triCount > 0) {
-			const uint32_t end = node.leftFirst + node.triCount;
-			for (uint32_t i = node.leftFirst; i < end; ++i) {
-				if (!overlapSphereAABB(triAABBs_[i])) continue;
+		float tMinZ = (std::min)({ tri.p0.z, tri.p1.z, tri.p2.z });
+		float tMaxZ = (std::max)({ tri.p0.z, tri.p1.z, tri.p2.z });
+		if (tMaxZ < sMinZ || tMinZ > sMaxZ) continue;
 
-				CollisionResult res;
-				if (CollisionMath::IsCollision(sphere, triangles_[i], &res)) {
-					if (anyHit) {
-						if (outResult) *outResult = res;
-						return true;
-					}
-					hitAny = true;
-					if (res.penetrationDepth > bestResult.penetrationDepth) {
-						bestResult = res;
-					}
-				}
-			}
-		} else {
-			if (stackPtr + 2 <= 64) {
-				stack[stackPtr++] = node.leftFirst;
-				stack[stackPtr++] = node.leftFirst + 1;
+		CollisionResult res;
+		if (CollisionMath::IsCollision(sphere, tri, &res)) {
+			hitAny = true;
+			if (res.penetrationDepth > bestResult.penetrationDepth) {
+				bestResult = res;
 			}
 		}
 	}
