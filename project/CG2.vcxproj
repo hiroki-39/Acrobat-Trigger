@@ -183,7 +183,6 @@
     <ClCompile Include="Game\Actor\Weapon\ChargeShotWeapon.cpp" />
     <ClCompile Include="Game\Actor\Weapon\BombWeapon.cpp" />
     <ClCompile Include="Game\Actor\Weapon\SpreadWeapon.cpp" />
-    <ClCompile Include="Game\Actor\Weapon\FunnelWeapon.cpp" />
     <ClCompile Include="Game\Actor\Bullet\PlayerBullet.cpp" />
     <ClCompile Include="Game\Actor\Bullet\PlayerMissile.cpp" />
     <ClCompile Include="Game\Actor\Bullet\EnemyBullet.cpp" />
@@ -300,7 +299,6 @@
     <ClInclude Include="Game\Actor\Weapon\ChargeShotWeapon.h" />
     <ClInclude Include="Game\Actor\Weapon\BombWeapon.h" />
     <ClInclude Include="Game\Actor\Weapon\SpreadWeapon.h" />
-    <ClInclude Include="Game\Actor\Weapon\FunnelWeapon.h" />
     <ClInclude Include="Game\Actor\Bullet\PlayerBullet.h" />
     <ClInclude Include="Game\Actor\Bullet\PlayerMissile.h" />
     <ClInclude Include="Game\Actor\Bullet\EnemyBullet.h" />

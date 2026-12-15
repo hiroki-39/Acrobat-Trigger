@@ -128,10 +128,14 @@ void GamePlayVfxManager::ClearAll()
 	damageSparkCount_ = 0;
 	lowHpPulsePhase_ = 0.0f;
 	hasPrevPlayerPos_ = false;
+	bulletHitSpawnCountThisFrame_ = 0;
 }
 
 void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta)
 {
+		// フレーム開始時に着弾VFX生成カウンタをリセット
+		bulletHitSpawnCountThisFrame_ = 0;
+
 		explosionEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		hitEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		dodgeEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
@@ -647,8 +651,12 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 	Object3dCommon* object3dCommon = services ? services->GetObject3dCommon() : nullptr;
 	if (!object3dCommon) return;
 
-	// 連射・拡散ヒット時でも重くならず画面を埋めないよう総数を制限
-	if (voxelHitParticles_.size() > 120) return;
+	// 拡散弾の同時着弾によるObject3d大量生成スパイクを防ぐため、1フレームあたりの生成回数を制限
+	constexpr int kMaxBulletHitSpawnsPerFrame = 2;
+	constexpr size_t kMaxBulletHitVoxelParticles = 120;
+	if (bulletHitSpawnCountThisFrame_ >= kMaxBulletHitSpawnsPerFrame) return;
+	if (voxelHitParticles_.size() > kMaxBulletHitVoxelParticles) return;
+	++bulletHitSpawnCountThisFrame_;
 
 	Vector3 backDir = { 0.0f, 0.0f, -1.0f };
 	float velLen = bulletVel.Length();

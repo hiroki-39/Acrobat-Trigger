@@ -874,7 +874,7 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
     }
 }
 
-// プレイヤー通常弾（球） vs 地形メッシュ（壁や建物に当たったら弾を消滅させて着弾VFXを出す）
+// プレイヤー通常弾（球） vs 地形メッシュ（移動線分AABBカリング＋BVH anyHit判定）
 void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
 {
     if (!ctx.playerBullets || !ctx.terrainModels) return;
@@ -891,25 +891,46 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
         Vector3 diff = { curr.x - prev.x, curr.y - prev.y, curr.z - prev.z };
         float moveLen = std::sqrt(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
 
+        // 弾の移動線分全体を包むAABBを算出し、無関係な遠方地形を事前カリング
+        const float segMinX = (std::min)(prev.x, curr.x) - bulletRadius;
+        const float segMaxX = (std::max)(prev.x, curr.x) + bulletRadius;
+        const float segMinY = (std::min)(prev.y, curr.y) - bulletRadius;
+        const float segMaxY = (std::max)(prev.y, curr.y) + bulletRadius;
+        const float segMinZ = (std::min)(prev.z, curr.z) - bulletRadius;
+        const float segMaxZ = (std::max)(prev.z, curr.z) + bulletRadius;
+
         // 移動距離が弾の直径を超える場合はサブステップで補間判定し、薄い地形のすり抜けを防止
         int steps = (std::clamp)(static_cast<int>(std::ceil(moveLen / maxStepDist)), 1, kBulletTerrainMaxSteps);
         bool hitTerrain = false;
 
-        for (int s = 1; s <= steps && !hitTerrain; ++s)
+        for (auto& modelObj : *ctx.terrainModels)
         {
-            float t = static_cast<float>(s) / static_cast<float>(steps);
-            Vector3 samplePos = {
-                prev.x + diff.x * t,
-                prev.y + diff.y * t,
-                prev.z + diff.z * t
-            };
-            Sphere bulletSphere = { samplePos, bulletRadius };
+            // コリジョン無効・背景専用の遠景山モデルは判定対象外
+            if (!modelObj || !modelObj->IsCollisionEnabled() || modelObj->IsBackgroundMountain()) continue;
 
-            for (auto& modelObj : *ctx.terrainModels)
+            // 地形全体のBroad-Phase AABBと弾移動線分AABBの交差で高速スキップ
+            AABB terrainAABB{};
+            if (!modelObj->GetMeshBroadAABB(terrainAABB)) continue;
+            if (terrainAABB.max.x < segMinX || terrainAABB.min.x > segMaxX ||
+                terrainAABB.max.y < segMinY || terrainAABB.min.y > segMaxY ||
+                terrainAABB.max.z < segMinZ || terrainAABB.min.z > segMaxZ)
             {
-                if (!modelObj || !modelObj->IsCollisionEnabled()) continue;
+                continue;
+            }
+
+            // 交差した地形に対してのみサブステップ球体判定（anyHit=trueで初撃即終了）
+            for (int s = 1; s <= steps; ++s)
+            {
+                float t = static_cast<float>(s) / static_cast<float>(steps);
+                Vector3 samplePos = {
+                    prev.x + diff.x * t,
+                    prev.y + diff.y * t,
+                    prev.z + diff.z * t
+                };
+                Sphere bulletSphere = { samplePos, bulletRadius };
+
                 CollisionResult colRes;
-                if (modelObj->CheckCollisionWithSphere(bulletSphere, &colRes))
+                if (modelObj->CheckCollisionWithSphere(bulletSphere, &colRes, true))
                 {
                     bullet->OnCollision();
                     if (ctx.onSpawnBulletHit)
@@ -921,6 +942,7 @@ void CollisionManager::CheckPlayerBulletsVsTerrain(CollisionContext& ctx)
                     break;
                 }
             }
+            if (hitTerrain) break;
         }
     }
 }

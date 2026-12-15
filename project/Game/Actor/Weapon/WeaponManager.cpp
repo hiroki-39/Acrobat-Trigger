@@ -4,7 +4,6 @@
 #include "ChargeShotWeapon.h"
 #include "BombWeapon.h"
 #include "SpreadWeapon.h"
-#include "FunnelWeapon.h"
 #include "Game/Actor/Player/Player.h"
 #include "KHEngine/Core/Services/EngineServices.h"
 #include "KHEngine/Input/Input.h"
@@ -25,7 +24,6 @@ void WeaponManager::Initialize(Player* owner, Object3dCommon* object3dCommon) {
     weapons_[MemoryType::kChargeShot] = std::make_unique<ChargeShotWeapon>();
     weapons_[MemoryType::kBomb]        = std::make_unique<BombWeapon>();
     weapons_[MemoryType::kSpread]      = std::make_unique<SpreadWeapon>();
-    weapons_[MemoryType::kFunnel]      = std::make_unique<FunnelWeapon>();
 
     // 共通サイバーVFXシステムの初期化
     cyberVfx_.Initialize(object3dCommon_);
@@ -140,12 +138,6 @@ std::vector<Vector3> WeaponManager::GetFunnelPositions() const {
             return cyberBitWeapon->GetBitPositions();
         }
     }
-    if (currentType_ == MemoryType::kFunnel && currentWeapon_) {
-        auto funnelWeapon = dynamic_cast<FunnelWeapon*>(currentWeapon_);
-        if (funnelWeapon) {
-            return funnelWeapon->GetFunnelPositions();
-        }
-    }
     return {};
 }
 
@@ -155,10 +147,6 @@ void WeaponManager::GetFunnelTrailStates(std::vector<Vector3>& outPositions, std
     if (currentType_ == MemoryType::kCyberBit && currentWeapon_) {
         if (auto* cyberBitWeapon = dynamic_cast<CyberBitWeapon*>(currentWeapon_)) {
             cyberBitWeapon->GetBitTrailStates(outPositions, outIsAttacking);
-        }
-    } else if (currentType_ == MemoryType::kFunnel && currentWeapon_) {
-        if (auto* funnelWeapon = dynamic_cast<FunnelWeapon*>(currentWeapon_)) {
-            funnelWeapon->GetFunnelTrailStates(outPositions, outIsAttacking);
         }
     }
 }

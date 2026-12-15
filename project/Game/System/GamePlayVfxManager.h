@@ -286,4 +286,5 @@ private:
 	float lowHpPulsePhase_ = 0.0f;
 	KHEngine::Vector3 prevPlayerWorldPos_ = { 0.0f, 0.0f, 0.0f };
 	bool hasPrevPlayerPos_ = false;
+	int bulletHitSpawnCountThisFrame_ = 0; // 1フレーム内の着弾VFX生成回数（拡散弾同時着弾のスパイク防止用）
 };
