@@ -30,6 +30,7 @@ void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 	missionStartTextTimer_ = 0.0f;
 	(*ctx.terrainMaterializeProgress) = 0.0f;
 	playerReconstructAlpha_ = 0.0f;
+	hasPlayedStartSe_ = false;
 
 	// 再スタート時に処刑演出およびクリア関連UIテキストを確実にリセット
 	if (ctx.bossFinisherSequence)
@@ -313,6 +314,13 @@ bool OpeningCutsceneSequence::Update(float dt, const OpeningCutsceneContext& ctx
 
 	if (cutsceneTimer_ < kPhase1Duration)
 	{
+		// 地形マテリアライズが実際に動き出した初回フレームでSEを1回再生
+		if (!hasPlayedStartSe_)
+		{
+			hasPlayedStartSe_ = true;
+			SoundManager::GetInstance()->PlaySE("game_start.mp3", 0.9f);
+		}
+
 		// =========================================================================
 		// === Phase 1 (0.0s〜1.70s): 地形マテリアライズ（仮想空間の形成をじっくり見せる） ===
 		// =========================================================================

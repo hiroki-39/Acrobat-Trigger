@@ -11,9 +11,7 @@ enum class MemoryType {
     kChargeShot,   // チャージショット（長押し高威力狙撃弾）
     kBomb,          // 爆弾（画面広範囲・敵弾消去）
     kSpread,        // 拡散弾（多連装スプレッドショット）
-    kFunnel,        // ファンネル（自律追尾・連続射撃端末）
     kCyberBit,     // ビット（サイバー粒子マルチロックオン）
-    kLaserBeam,    // レーザービーム（持続照射スイープビーム）
     kCount
 };
 
@@ -38,14 +36,10 @@ inline const MemoryTypeInfo& GetMemoryTypeInfo(MemoryType type) {
         { "チャージ",   "charge", { 1.0f,  0.95f, 0.15f, 1.0f }, { 1.0f,  0.95f, 0.15f, 1.0f } },
         // BOMB
         { "ボム",       "bomb",   { 1.0f,  0.20f, 0.20f, 1.0f }, { 1.0f,  0.20f, 0.20f, 1.0f } },
-        // SPREAD
-        { "拡散弾",     "spread", { 0.20f, 1.0f,  0.35f, 1.0f }, { 0.20f, 1.0f,  0.35f, 1.0f } },
-        // FUNNEL
-        { "ファンネル", "funnel", { 0.90f, 0.20f, 1.0f,  1.0f }, { 1.0f,  0.65f, 0.12f, 1.0f } },
+        // SPREAD（濃い青）
+        { "拡散弾",     "spread", { 0.08f, 0.28f, 0.92f, 1.0f }, { 0.15f, 0.42f, 1.0f,  1.0f } },
         // CYBER_BIT
         { "ファンネル", "funnel", { 1.0f,  0.65f, 0.12f, 1.0f }, { 1.0f,  0.65f, 0.12f, 1.0f } },
-        // LASER_BEAM
-        { "レーザー",   "laser",  { 0.20f, 0.60f, 1.0f,  1.0f }, { 0.20f, 0.60f, 1.0f,  1.0f } },
     }};
 
     const size_t idx = static_cast<size_t>(type);

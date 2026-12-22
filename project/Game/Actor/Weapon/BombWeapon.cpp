@@ -20,6 +20,11 @@ namespace {
     constexpr const char* kBombFrameModel = "resources/3dModels/bom/bom_1/bom_1.obj";
     constexpr const char* kBombCoreModel  = "resources/3dModels/bom/bom_core/bom_core.obj";
 
+    // ボム飛翔・起爆バランス定数
+    constexpr float kBombSpeed = 7.0f;
+    constexpr float kBombMaxFlightDistance = 160.0f; // 元の2.0倍（約0.38秒飛行・中〜遠距離の敵に届く飛距離）
+    constexpr float kBombArmingTime = 10.0f;         // 誤爆防止セーフティ（約0.17秒後に手動起爆可能）
+
     struct ParticleMatCB {
         Vector4 color;
         int32_t selectLightings;
@@ -871,8 +876,7 @@ void BombWeapon::Attack(Input* input,
             if (len > 0.0001f) { dir.x /= len; dir.y /= len; dir.z /= len; }
             else { dir = forwardVec; }
 
-            float bombSpeed = 7.0f;
-            Vector3 vel = { dir.x * bombSpeed, dir.y * bombSpeed, dir.z * bombSpeed };
+            Vector3 vel = { dir.x * kBombSpeed, dir.y * kBombSpeed, dir.z * kBombSpeed };
 
             slot->isActive = true;
             slot->position = muzzlePos;
@@ -882,7 +886,8 @@ void BombWeapon::Attack(Input* input,
             slot->pulseTimer = 0.0f;
             slot->trailTimer = 0.0f;
             slot->flightDistance = 0.0f;
-            slot->armingTimer = 25.0f;
+            slot->maxFlightDistance = kBombMaxFlightDistance;
+            slot->armingTimer = kBombArmingTime;
             slot->isExploding = false;
             slot->explodeTimer = 0.0f;
             slot->explodeDamageRadius = 45.0f;

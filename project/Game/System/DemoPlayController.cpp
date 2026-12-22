@@ -98,7 +98,6 @@ void DemoPlayController::Update(
 						auto b = std::make_unique<PlayerBullet>();
 						b->Initialize(services->GetObject3dCommon(), pPos, vel, nullptr);
 						bullets.push_back(std::move(b));
-						SoundManager::GetInstance()->PlaySE("shot.wav", 0.5f);
 					}
 				}
 				if (demoBulletSpawned_ && demoSurvivalTimer_ >= 1.5f)

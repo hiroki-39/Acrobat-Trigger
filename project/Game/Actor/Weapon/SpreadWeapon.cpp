@@ -20,17 +20,13 @@ constexpr float kDegToRad = 3.14159265f / 180.0f;
 constexpr Vector3 kSpreadBulletScale = { 1.25f, 1.25f, 10.0f };
 constexpr float kSpreadSeVolume = 0.8f;
 
-// 扇状5方向スプレッドの角度・カラー定義テーブル（データドリブン）
-struct SpreadShotSpec {
-    float angleDeg;
-    Vector4 color;
-};
-constexpr SpreadShotSpec kSpreadShots[kSpreadWayCount] = {
-    {   0.0f, { 0.15f, 0.85f, 1.0f,  1.0f } }, // 中央（0°）：シアンブルー
-    {  -7.0f, { 0.45f, 0.35f, 1.0f,  1.0f } }, // 内側（-7°）：バイオレットブルー
-    {   7.0f, { 0.45f, 0.35f, 1.0f,  1.0f } }, // 内側（+7°）：バイオレットブルー
-    { -14.0f, { 0.85f, 0.08f, 0.92f, 1.0f } }, // 外側（-14°）：ネオンマゼンタ
-    {  14.0f, { 0.85f, 0.08f, 0.92f, 1.0f } }, // 外側（+14°）：ネオンマゼンタ
+// 扇状5方向スプレッドの発射角度テーブル（弾色は視認性重視で通常弾のデフォルト色を使用）
+constexpr float kSpreadShotAnglesDeg[kSpreadWayCount] = {
+    0.0f,   // 中央（0°）
+    -7.0f,  // 内側（-7°）
+    7.0f,   // 内側（+7°）
+    -14.0f, // 外側（-14°）
+    14.0f,  // 外側（+14°）
 };
 } // namespace
 
@@ -104,9 +100,9 @@ void SpreadWeapon::Attack(Input* input,
                 right = { 1.0f, 0.0f, 0.0f };
             }
 
-            // 扇状5方向の射出（データテーブル駆動で角度とカラーを一括適用）
-            for (const auto& shot : kSpreadShots) {
-                float rad = shot.angleDeg * kDegToRad;
+            // 扇状5方向の射出（弾色は通常弾と同じデフォルト色を使用）
+            for (float angleDeg : kSpreadShotAnglesDeg) {
+                float rad = angleDeg * kDegToRad;
                 float cosA = std::cosf(rad);
                 float sinA = std::sinf(rad);
 
@@ -126,7 +122,6 @@ void SpreadWeapon::Attack(Input* input,
                 auto bullet = std::make_unique<PlayerBullet>();
                 bullet->Initialize(object3dCommon_, muzzlePos, vel, parentCamera, nullptr);
                 bullet->SetDamage(kSpreadBulletDamage);
-                bullet->SetBulletColor(shot.color);
                 bullet->SetBulletScale(kSpreadBulletScale);
                 bullets.push_back(std::move(bullet));
             }
@@ -135,7 +130,7 @@ void SpreadWeapon::Attack(Input* input,
                 GetVfxSystem()->TriggerSpreadMuzzle(muzzlePos);
             }
 
-            SoundManager::GetInstance()->PlaySE("shot.mp3", kSpreadSeVolume);
+            SoundManager::GetInstance()->PlaySE("player_shot_Spread.mp3", kSpreadSeVolume);
         }
     }
 }

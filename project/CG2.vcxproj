@@ -183,7 +183,6 @@
     <ClCompile Include="Game\Actor\Weapon\ChargeShotWeapon.cpp" />
     <ClCompile Include="Game\Actor\Weapon\BombWeapon.cpp" />
     <ClCompile Include="Game\Actor\Weapon\SpreadWeapon.cpp" />
-    <ClCompile Include="Game\Actor\Weapon\FunnelWeapon.cpp" />
     <ClCompile Include="Game\Actor\Bullet\PlayerBullet.cpp" />
     <ClCompile Include="Game\Actor\Bullet\PlayerMissile.cpp" />
     <ClCompile Include="Game\Actor\Bullet\EnemyBullet.cpp" />
@@ -202,6 +201,7 @@
     <ClCompile Include="Game\System\CollisionManager.cpp" />
     <ClCompile Include="Game\System\BossBattleController.cpp" />
     <ClCompile Include="Game\System\GamePlayHUD.cpp" />
+    <ClCompile Include="Game\System\ReticleHUDRenderer.cpp" />
     <ClCompile Include="Game\System\GamePlayVfxManager.cpp" />
     <ClCompile Include="Game\System\PlayerThrusterVfx.cpp" />
     <ClCompile Include="Game\System\WeaponPurgeVfx.cpp" />
@@ -300,7 +300,6 @@
     <ClInclude Include="Game\Actor\Weapon\ChargeShotWeapon.h" />
     <ClInclude Include="Game\Actor\Weapon\BombWeapon.h" />
     <ClInclude Include="Game\Actor\Weapon\SpreadWeapon.h" />
-    <ClInclude Include="Game\Actor\Weapon\FunnelWeapon.h" />
     <ClInclude Include="Game\Actor\Bullet\PlayerBullet.h" />
     <ClInclude Include="Game\Actor\Bullet\PlayerMissile.h" />
     <ClInclude Include="Game\Actor\Bullet\EnemyBullet.h" />
@@ -317,6 +316,7 @@
     <ClInclude Include="Game\System\CollisionManager.h" />
     <ClInclude Include="Game\System\BossBattleController.h" />
     <ClInclude Include="Game\System\GamePlayHUD.h" />
+    <ClInclude Include="Game\System\ReticleHUDRenderer.h" />
     <ClInclude Include="Game\System\GamePlayVfxManager.h" />
     <ClInclude Include="Game\System\PlayerThrusterVfx.h" />
     <ClInclude Include="Game\System\WeaponPurgeVfx.h" />

@@ -404,8 +404,14 @@ namespace KHEngine
 		/// <returns>取得した色。</returns>
 		Vector4 GetColor() const;
 
-		// メッシュコリジョン判定
-		bool CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult = nullptr) const;
+		/// <summary>
+		/// 球体とメッシュコライダーの衝突判定を行う（軽量BVHによる高速化対応）。
+		/// </summary>
+		/// <param name="sphere">判定対象の球体</param>
+		/// <param name="outResult">衝突結果の出力先（省略可）</param>
+		/// <param name="anyHit">trueの場合は最初にヒットした時点で即座に返す</param>
+		/// <returns>衝突している場合はtrue、それ以外はfalse。</returns>
+		bool CheckCollisionWithSphere(const Sphere& sphere, CollisionResult* outResult = nullptr, bool anyHit = false) const;
 
 		/// <summary>
 		/// 衝突WithOBBの判定を行う。
@@ -433,6 +439,18 @@ namespace KHEngine
 		/// </summary>
 		/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 		bool HasMeshCollider() const { return hasMeshCollider_; }
+
+		/// <summary>
+		/// メッシュ全体を包むワールド空間AABB（Broad-Phase用）を取得する。
+		/// </summary>
+		/// <param name="outAABB">取得したAABBの出力先</param>
+		/// <returns>メッシュコライダーが存在する場合はtrue、それ以外はfalse。</returns>
+		bool GetMeshBroadAABB(AABB& outAABB) const {
+			EnsureTriangles();
+			if (!hasMeshCollider_) return false;
+			outAABB = broadAABB_;
+			return true;
+		}
 
 		/// <summary>
 		/// メッシュTriangle個数を取得する。
@@ -554,8 +572,19 @@ namespace KHEngine
 
 		Transform cameraTransform_;
 
-		// メッシュコリジョン用キャッシュデータ
+		/// <summary>
+		/// メッシュコリジョン高速化用の軽量フラットBVHノード構造体。
+		/// </summary>
+		struct MeshBvhNode {
+			AABB bounds{};
+			uint32_t leftFirst = 0; // triCount > 0: triangles_ 開始インデックス / triCount == 0: 左子ノード番号（右子は +1）
+			uint32_t triCount = 0;  // 0 なら内部ノード、1以上なら葉ノードの三角形数
+		};
+
+		// メッシュコリジョン用キャッシュデータ（軽量フラットBVHによる高速化）
 		mutable std::vector<Triangle> triangles_;
+		mutable std::vector<AABB> triAABBs_;
+		mutable std::vector<MeshBvhNode> bvhNodes_;
 		mutable AABB broadAABB_;
 		mutable bool hasMeshCollider_ = false;
 		mutable bool isTrianglesInitialized_ = false;
@@ -567,6 +596,11 @@ namespace KHEngine
 		/// Trianglesの保証を行う。
 		/// </summary>
 		void EnsureTriangles() const;
+
+		/// <summary>
+		/// 三角形リストから軽量フラットBVHと各三角形AABBを構築する。
+		/// </summary>
+		void BuildMeshBvh() const;
 	};
 
 } // namespace KHEngine
