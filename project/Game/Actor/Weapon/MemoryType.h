@@ -36,8 +36,8 @@ inline const MemoryTypeInfo& GetMemoryTypeInfo(MemoryType type) {
         { "チャージ",   "charge", { 1.0f,  0.95f, 0.15f, 1.0f }, { 1.0f,  0.95f, 0.15f, 1.0f } },
         // BOMB
         { "ボム",       "bomb",   { 1.0f,  0.20f, 0.20f, 1.0f }, { 1.0f,  0.20f, 0.20f, 1.0f } },
-        // SPREAD
-        { "拡散弾",     "spread", { 0.20f, 1.0f,  0.35f, 1.0f }, { 0.20f, 1.0f,  0.35f, 1.0f } },
+        // SPREAD（濃い青）
+        { "拡散弾",     "spread", { 0.08f, 0.28f, 0.92f, 1.0f }, { 0.15f, 0.42f, 1.0f,  1.0f } },
         // CYBER_BIT
         { "ファンネル", "funnel", { 1.0f,  0.65f, 0.12f, 1.0f }, { 1.0f,  0.65f, 0.12f, 1.0f } },
     }};

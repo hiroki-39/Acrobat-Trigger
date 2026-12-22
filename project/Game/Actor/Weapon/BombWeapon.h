@@ -34,7 +34,7 @@ public:
         float pulseTimer = 0.0f;
         float trailTimer = 0.0f;
         float flightDistance = 0.0f;
-        float maxFlightDistance = 80.0f;
+        float maxFlightDistance = 160.0f;
         float armingTimer = 0.0f; // 誤爆防止セーフティタイマー
         bool isExploding = false;
         float explodeTimer = 0.0f;

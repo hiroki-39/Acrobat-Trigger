@@ -375,6 +375,7 @@ private:
     bool hasResolvedFrontCam_ = false;
     float chosenCamSide_ = 1.0f;
     bool hasDissolveStarted_ = false;
+    bool hasPlayedWinSe_ = false;
     float dissolveTimer_ = 0.0f;
     float voxelSpawnAccum_ = 0.0f;
 

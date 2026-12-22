@@ -568,7 +568,7 @@ void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
                             ctx.player->SetPowerUpLevel(newPowerUpLevel);
                         }
                     }
-                    SoundManager::GetInstance()->PlaySE("powerup.mp3", 0.9f);
+                    SoundManager::GetInstance()->PlaySE("ring_PowerUp.mp3", 0.9f);
 
                     if (ctx.onSpawnRingPass)
                     {
@@ -578,7 +578,7 @@ void CollisionManager::CheckEnhanceRingsVsPlayer(CollisionContext& ctx)
                 else if ((*it)->GetType() == RingType::kHeal)
                 {
                     ctx.player->Heal(3000);
-                    SoundManager::GetInstance()->PlaySE("powerup.mp3", 0.8f);
+                    SoundManager::GetInstance()->PlaySE("ring_Heal.mp3", 0.8f);
 
                     if (ctx.onSpawnRingPass)
                     {

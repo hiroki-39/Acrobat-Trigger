@@ -205,6 +205,9 @@ void GamePlayHUD::UpdateBars(float dt, Player* player)
 		{
 			boostBarBgSprite_->Update();
 		}
+
+		// 武器別照準レンダラーの切替検知・アニメーション更新
+		reticleRenderer_.Update(dt, player->GetEquippedMemoryType());
 }
 
 void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher, int score, bool isCutscene, bool isGameOver, bool isClear, float cutsceneTimer)
@@ -424,13 +427,15 @@ void GamePlayHUD::DrawOverlayUI(bool isPlayingPhase, bool isFinisherMovie, Playe
 		}
 		*/
 
-		// 2. ダブルレティクル【スターフォックス風デュアル・スクエア・レティクル】
-		// ① 手前照準（インナー四角フレーム / 自機銃口HUD）
-		// 自機機首の正面方向に完全同期し、自機の主翼ロール角に合わせてフレームがリアルタイムに傾く！
+		// 2. 武器種別対応ダブルレティクル（手前照準：自機ロール連動 / 奥照準：ターゲット枠）
+		ReticleHUDRenderer::DrawParams reticleParams;
+		reticleParams.drawList = drawList;
+		reticleParams.weaponType = player->GetEquippedMemoryType();
+		reticleParams.isLocked = player->IsTargetInReticle();
+		reticleParams.scale = scale;
+
 		if (okShip || okStart)
 		{
-			// 自機のZ軸回転（ロール角・主翼傾き）を画面上の角度として直接算出！
-			// 自機が右に30度傾いたら（右バンク）、右翼が下がり左翼が上がるため dy > 0 となり、手前レティクルも右に30度傾く！
 			float rollAngle = 0.0f;
 			if (okLeft && okRight)
 			{
@@ -443,129 +448,18 @@ void GamePlayHUD::DrawOverlayUI(bool isPlayingPhase, bool isFinisherMovie, Playe
 				rollAngle = player->GetFinalBank();
 			}
 
-			float cosR = std::cos(rollAngle);
-			float sinR = std::sin(rollAngle);
-			// 画面上での自機ローカル基底ベクトル: u=(cos, sin), v=(-sin, cos)
-			ImVec2 axisU(cosR, sinR);
-			ImVec2 axisV(-sinR, cosR);
-
-			float innerSize = 21.0f * scale;      // インナーフレーム半幅（奥照準28.0fに対して程よいサイズ感）
-			float cornerLen = 8.5f * scale;       // L字の角の長さ（四角枠としてしっかり視認できる長さ）
-			float stroke = 2.4f * scale;          // 線の太さ
-			float shadowStroke = stroke + 2.6f;   // 黒縁アウトライン太さ（背景遮断用）
-
-			// 2つの照準の色を統一（通常時: 純白ホワイト + 黒縁アウトライン、ロック時: 高輝度ゴールド）
-			bool isLocked = player->IsTargetInReticle();
-			ImU32 innerColor = isLocked ? IM_COL32(255, 230, 45, 255) : IM_COL32(255, 255, 255, 255);
-			ImU32 shadowColor = IM_COL32(0, 0, 0, 230);
-
-			// Position front reticle firmly in front of ship in 3D space (Z+14m)
-			ImVec2 c = okStart ? ptStart : (okShip ? ptShip : ptEnd);
-
-			// コーナーブラケット描画ヘルパーラムダ（回転対応）
-			auto DrawRotatedCorner = [&](float uDist, float vDist, float du, float dv, ImU32 col, float th) {
-				ImVec2 cornerPos(c.x + axisU.x * uDist + axisV.x * vDist, c.y + axisU.y * uDist + axisV.y * vDist);
-				ImVec2 armU(cornerPos.x + axisU.x * du, cornerPos.y + axisU.y * du);
-				ImVec2 armV(cornerPos.x + axisV.x * dv, cornerPos.y + axisV.y * dv);
-				drawList->AddLine(cornerPos, armU, col, th);
-				drawList->AddLine(cornerPos, armV, col, th);
-			};
-
-			// 四隅のL字ブラケット [ ] （極太黒アウトライン付きでシアン背景・オーロラでも完全視認）
-			for (int pass = 0; pass < 2; ++pass)
-			{
-				ImU32 col = (pass == 0) ? shadowColor : innerColor;
-				float th = (pass == 0) ? shadowStroke : stroke;
-
-				// 左上
-				DrawRotatedCorner(-innerSize, -innerSize, cornerLen, cornerLen, col, th);
-				// 右上
-				DrawRotatedCorner(innerSize, -innerSize, -cornerLen, cornerLen, col, th);
-				// 左下
-				DrawRotatedCorner(-innerSize, innerSize, cornerLen, -cornerLen, col, th);
-				// 右下
-				DrawRotatedCorner(innerSize, innerSize, -cornerLen, -cornerLen, col, th);
-			}
-
-			// 中心精密クロスヘア & 銃口ドット（自機正面の射線中心、自機ロール連動）
-			float crossLen = 4.0f * scale;
-			for (int pass = 0; pass < 2; ++pass)
-			{
-				ImU32 col = (pass == 0) ? shadowColor : innerColor;
-				float th = (pass == 0) ? stroke + 2.0f : stroke * 0.85f;
-
-				ImVec2 uA(c.x - axisU.x * crossLen, c.y - axisU.y * crossLen);
-				ImVec2 uB(c.x + axisU.x * crossLen, c.y + axisU.y * crossLen);
-				ImVec2 vA(c.x - axisV.x * crossLen, c.y - axisV.y * crossLen);
-				ImVec2 vB(c.x + axisV.x * crossLen, c.y + axisV.y * crossLen);
-				drawList->AddLine(uA, uB, col, th);
-				drawList->AddLine(vA, vB, col, th);
-			}
-			drawList->AddCircleFilled(c, 2.5f * scale, shadowColor);
-			drawList->AddCircleFilled(c, 1.4f * scale, innerColor);
+			reticleParams.hasFrontPos = true;
+			reticleParams.frontPos = okStart ? ptStart : (okShip ? ptShip : ptEnd);
+			reticleParams.rollAngle = rollAngle;
 		}
 
-		// ② 奥照準（アウター四角フレーム / ターゲット枠） 2D UIスクリーン描画
-		// PosTarget3D = PosShip + (DirAim * DistFar)
-		// PosScreen2D = WorldToScreen(PosTarget3D)
-		// UI描画のため地形による遮蔽（Z埋もれ）が発生せず、常にシャープにターゲットを捕捉
 		if (okEnd)
 		{
-			bool isLocked = player->IsTargetInReticle();
-			float reticleBaseSize = 28.0f * scale; // 基準サイズ（UI解像度スケール対応）
-			float cornerLen = 10.0f * scale;       // L字の角の長さ
-			float stroke = 2.4f * scale;          // 線の太さ
-			float shadowStroke = stroke + 2.4f;   // 黒縁シャドウの太さ
-
-			// 手前照準と同一の白色（ロック時は揃ってゴールド）で統一
-			ImU32 frameColor = isLocked ? IM_COL32(255, 230, 45, 255) : IM_COL32(255, 255, 255, 255);
-			ImU32 shadowColor = IM_COL32(0, 0, 0, 230);
-
-			if (isLocked)
-			{
-				reticleBaseSize *= 0.88f; // スナップ収縮
-			}
-
-			float halfW = reticleBaseSize;
-			float halfH = reticleBaseSize;
-			ImVec2 c = ptEnd; // 奥照準の2D画面座標
-
-			// コーナーブラケット描画ヘルパーラムダ
-			auto DrawCorner = [&](float x, float y, float dx, float dy, ImU32 col, float th) {
-				drawList->AddLine(ImVec2(x, y), ImVec2(x + dx, y), col, th);
-				drawList->AddLine(ImVec2(x, y), ImVec2(x, y + dy), col, th);
-			};
-
-			// 四隅のL字ブラケット [ ] （黒アウトライン付きで雪原や空でも背景同化を完全防止）
-			for (int pass = 0; pass < 2; ++pass)
-			{
-				ImU32 col = (pass == 0) ? shadowColor : frameColor;
-				float th = (pass == 0) ? shadowStroke : stroke;
-
-				// 左上
-				DrawCorner(c.x - halfW, c.y - halfH, cornerLen, cornerLen, col, th);
-				// 右上
-				DrawCorner(c.x + halfW, c.y - halfH, -cornerLen, cornerLen, col, th);
-				// 左下
-				DrawCorner(c.x - halfW, c.y + halfH, cornerLen, -cornerLen, col, th);
-				// 右下
-				DrawCorner(c.x + halfW, c.y + halfH, -cornerLen, -cornerLen, col, th);
-			}
-
-			// 中央精密クロスヘア（十字マーク）
-			float crossSize = 5.0f * scale;
-			drawList->AddLine(ImVec2(c.x - crossSize, c.y), ImVec2(c.x + crossSize, c.y), shadowColor, stroke + 2.0f);
-			drawList->AddLine(ImVec2(c.x, c.y - crossSize), ImVec2(c.x, c.y + crossSize), shadowColor, stroke + 2.0f);
-			drawList->AddLine(ImVec2(c.x - crossSize, c.y), ImVec2(c.x + crossSize, c.y), frameColor, stroke);
-			drawList->AddLine(ImVec2(c.x, c.y - crossSize), ImVec2(c.x, c.y + crossSize), frameColor, stroke);
-
-			// 敵ロックオン時のサークルインジケーター演出
-			if (isLocked)
-			{
-				float ringRadius = halfW * 1.35f;
-				drawList->AddCircle(c, ringRadius, IM_COL32(255, 210, 35, 120), 24, 1.8f * scale);
-			}
+			reticleParams.hasFarPos = true;
+			reticleParams.farPos = ptEnd;
 		}
+
+		reticleRenderer_.Draw(reticleParams);
 
 		// =========================================================================
 		// 【2D ロックオン HUD レティクル】

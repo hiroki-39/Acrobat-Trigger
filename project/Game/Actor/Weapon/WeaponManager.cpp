@@ -97,8 +97,6 @@ bool WeaponManager::EquipWeapon(MemoryType type) {
         // unique_ptr の所有権は weapons_ マップに残したまま、生ポインタで現在の戦略(Strategy)を差し替える
         currentWeapon_ = it->second.get();
         currentWeapon_->Reset();
-        // 装備SE再生
-        SoundManager::GetInstance()->PlaySE("shot.mp3", 0.6f);
         return true;
     }
     return false;
@@ -116,8 +114,6 @@ void WeaponManager::PurgeMemory(WeaponPurgeReason reason) {
         if (reason != WeaponPurgeReason::kSilentReset && reason != WeaponPurgeReason::kNone) {
             pendingPurgeEvents_.push_back({ previousType, reason });
         }
-        // パージSE再生
-        SoundManager::GetInstance()->PlaySE("shot.mp3", 0.4f);
     }
 }
 

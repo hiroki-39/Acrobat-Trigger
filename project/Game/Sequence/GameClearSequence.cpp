@@ -181,7 +181,7 @@ void GameClearSequence::Update(float dt, const GameClearContext& ctx)
 		{
 			clearStep_ = Step::kResultPanel;
 			clearTimer_ = 0.0f;
-			SoundManager::GetInstance()->PlaySE("select.mp3", 0.75f);
+			SoundManager::GetInstance()->PlaySE("resart.mp3", 0.85f);
 		}
 		break;
 	}

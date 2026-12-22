@@ -247,9 +247,6 @@ void BossFinisherSequence::StartSequence(ArmoredTrainBoss* boss, Player* player)
         camera_->SetFovY(defaultCameraFov_);
     }
 
-    // SE再生（警報・警告音）
-    SoundManager::GetInstance()->PlaySE("Alarm01.wav", 0.9f);
-
     // UIテキストエディタ一括管理: 処刑警告・操作ガイドを表示（エディタで編集・保存された文言と色を保持）
     if (auto textMgr = UITextManager::GetInstance()) {
         textMgr->SetVisible("ExecuteCritical", true, "GAMEPLAY");
@@ -404,7 +401,6 @@ void BossFinisherSequence::UpdatePhase1Transition(float dt, ArmoredTrainBoss* bo
         if (t >= 0.99f || (redMemoryPos_ - targetPos).Length() < 3.0f) {
             isRedMemoryAbsorbed_ = true;
             SoundManager::GetInstance()->PlaySE("button.mp3", 0.9f);
-            SoundManager::GetInstance()->PlaySE("Alarm01.wav", 0.6f);
 
             // 自機の武器UIをオーバーライド
             player->SetReticleColor({ 1.0f, 0.1f, 0.4f, 1.0f }); // 処刑マゼンタ
@@ -1006,6 +1002,7 @@ void BossFinisherSequence::UpdatePhase4DataCollapse(float dt, ArmoredTrainBoss* 
             ChangePhaseState(std::make_unique<Phase5MissionAccomplishedState>());
             phaseTimer_ = 0.0f;
             hasDissolveStarted_ = false;
+            hasPlayedWinSe_ = false;
             dissolveTimer_ = 0.0f;
             voxelSpawnAccum_ = 0.0f;
             wingTrailParticles_.clear();
@@ -1021,6 +1018,13 @@ void BossFinisherSequence::UpdatePhase5MissionAccomplished(float dt, ArmoredTrai
     // ・プレイヤーが2車両目の後半を通り過ぎたタイミングでボス全車両の消滅が一斉に始まる
     // ・消滅中は上から細かいデジタル粒子・ボクセルブロックが上方向へ立ち昇る
     // =========================================================================
+    // 機体が上空へ上昇開始（3.50s）する少し前に勝利SEを1回再生
+    constexpr float kWinSeTriggerTime = 2.80f;
+    constexpr float kWinSeVolume = 0.9f;
+    if (!hasPlayedWinSe_ && phaseTimer_ >= kWinSeTriggerTime) {
+        hasPlayedWinSe_ = true;
+        SoundManager::GetInstance()->PlaySE("boss_destroy_win.mp3", kWinSeVolume);
+    }
     if (railCam_ && player && boss) {
         player->SetVisible(true);
         // まず回転を0に戻した状態でレールアンカーの純粋なワールド基底ベクトルを取得
