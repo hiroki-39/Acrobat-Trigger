@@ -1,4 +1,5 @@
 #pragma once
+#include "Game/System/ReticleHUDRenderer.h"
 #include "KHEngine/Graphics/2d/Sprite.h"
 #include "KHEngine/Math/Vector3.h"
 #include "KHEngine/Math/Vector4.h"
@@ -128,4 +129,5 @@ private:
 
 	std::vector<ScorePopup> scorePopups_;
 	float overheatBlinkTimer_ = 0.0f;
+	ReticleHUDRenderer reticleRenderer_;
 };

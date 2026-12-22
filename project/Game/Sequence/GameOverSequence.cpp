@@ -551,7 +551,6 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 					else if (gameOverSelectedOption_ == MenuOption::kTitle)
 					{
 						SoundManager::GetInstance()->StopBGM();
-						SoundManager::GetInstance()->PlaySE("button");
 						sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::kCrtOff);
 					}
 				}

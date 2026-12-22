@@ -82,10 +82,9 @@ void ChargeShotWeapon::Update(float gameSpeed, const std::list<std::unique_ptr<E
         Vector3 muzzlePos = { playerPos.x + forwardVec.x * 2.8f, playerPos.y + forwardVec.y * 2.8f, playerPos.z + forwardVec.z * 2.8f };
         float chargeRatio = std::clamp(chargeTimer_ / maxChargeTime_, 0.0f, 1.0f);
 
-        // フルチャージ達成時のワンショット通知SE
+        // フルチャージ達成フラグ更新
         if (chargeRatio >= 0.95f && !hasPlayedMaxChargeSE_) {
             hasPlayedMaxChargeSE_ = true;
-            SoundManager::GetInstance()->PlaySE("shot.mp3", 0.9f);
         }
 
         // コアとオーラの脈動アニメーション
@@ -184,7 +183,6 @@ void ChargeShotWeapon::Attack(Input* input,
                         bullet->SetPenetrating(true, kHalfChargePenetration);
                         bullet->SetBulletScale(kHalfChargeScale);
                         bullet->SetBulletColor(kHalfChargeColor);
-                        SoundManager::GetInstance()->PlaySE("shot.mp3", kHalfChargeSeVolume);
                     }
 
                     bullets.push_back(std::move(bullet));

@@ -115,7 +115,7 @@ void NormalWeapon::Attack(Input* input,
         }
 
         // 通常ショットSE再生
-        SoundManager::GetInstance()->PlaySE("player_shot.mp3", kNormalShotSeVolume);
+        SoundManager::GetInstance()->PlaySE("player_shot_Normal.mp3", kNormalShotSeVolume);
     }
 }
 

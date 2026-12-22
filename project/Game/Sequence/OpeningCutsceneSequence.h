@@ -114,4 +114,5 @@ private:
 	float cutsceneTimer_ = 0.0f;
 	float missionStartTextTimer_ = 0.0f;
 	float playerReconstructAlpha_ = 1.0f;
+	bool hasPlayedStartSe_ = false;
 };

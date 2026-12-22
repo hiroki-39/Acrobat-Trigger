@@ -296,6 +296,7 @@ void BossBattleController::StartWarningSequence(const BossBattleContext& ctx)
 	bossRemainingTime_ = bossTimeLimit_;
 	bossTimeOverTimer_ = 0.0f;
 	isBossTimeOverFired_ = false;
+	SoundManager::GetInstance()->PlaySE("boss_alert.mp3", 0.9f);
 	if (ctx.railCameraController)
 	{
 		ctx.railCameraController->SetBaseSpeed(50.0f);
@@ -355,13 +356,6 @@ void BossBattleController::WarningAlertState::Update(BossBattleController& ctrl,
 	ctrl.bossWarningTimer_ += dt;
 	ctrl.bossWarningSirenTimer_ += dt;
 
-	// 0.85秒ごとにサイレンSEを反復再生
-	if (ctrl.bossWarningSirenTimer_ >= 0.85f && ctrl.bossWarningTimer_ < kBossWarningDuration - 0.4f)
-	{
-		ctrl.bossWarningSirenTimer_ = 0.0f;
-		SoundManager::GetInstance()->PlaySE("Alarm01.wav", 0.85f);
-	}
-
 	// 警告時間終了 -> ボス戦開始！
 	if (ctrl.bossWarningTimer_ >= kBossWarningDuration)
 	{
@@ -417,17 +411,6 @@ void BossBattleController::BattleState::Update(BossBattleController& ctrl, float
 	ctrl.bossRemainingTime_ -= dt;
 	(*ctx.bossElapsedTime) += dt;
 
-	if (ctrl.bossRemainingTime_ <= 10.0f && ctrl.bossRemainingTime_ > 0.0f)
-	{
-		static float lowTimeAlarmTimer = 0.0f;
-		lowTimeAlarmTimer += dt;
-		if (lowTimeAlarmTimer >= 1.0f)
-		{
-			lowTimeAlarmTimer = 0.0f;
-			SoundManager::GetInstance()->PlaySE("Alarm01.wav", 0.65f);
-		}
-	}
-
 	if (ctx.armoredTrainBoss)
 	{
 		float currentHpRate = ctx.armoredTrainBoss->GetTotalHpRate();
@@ -463,7 +446,7 @@ void BossBattleController::BattleState::Update(BossBattleController& ctrl, float
 		ctrl.bossTimeOverTimer_ = 0.0f;
 		ctrl.isBossTimeOverFired_ = false;
 		(*ctx.cameraShakeTimer) = 0.8f;
-		SoundManager::GetInstance()->PlaySE("Alarm01.wav", 1.0f);
+		SoundManager::GetInstance()->PlaySE("boss_win.mp3", 1.0f);
 		ctrl.ChangeState(std::make_unique<TimeOverAttackState>());
 	}
 }
