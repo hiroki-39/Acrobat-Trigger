@@ -182,6 +182,7 @@ void GamePlayScene::Initialize()
 	StartOpeningCutscene();
 	SoundManager::GetInstance()->PlayBGM("gameplayBGM.mp3", 0.125f, true);
 	hud_.RegisterDefaultTexts();
+	pauseMenu_.RegisterDefaultTexts();
 
 	// ボス撃破フィニッシャー演出シーケンスと各種VFX連携コールバックを構築
 	bossFinisherSequence_ = std::make_unique<BossFinisherSequence>();
@@ -458,7 +459,7 @@ void GamePlayScene::Update()
 	float unscaledGameSpeed = baseGameSpeed_;
 		if (pauseMenu_.IsPaused())
 		{
-			pauseMenu_.Update(GetSceneManager());
+			pauseMenu_.Update(dt, GetSceneManager());
 		}
 		else if (isPlaying_)
 		{

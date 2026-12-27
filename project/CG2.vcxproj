@@ -275,6 +275,7 @@
     <ClCompile Include="KHEngine\Scene\LevelLoader.cpp" />
     <ClCompile Include="KHEngine\Graphics\Transition\TransitionRenderer.cpp" />
     <ClCompile Include="KHEngine\UI\UITextManager.cpp" />
+    <ClCompile Include="KHEngine\UI\UITextEditorUI.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Game\Scene\GamePlayScene.h" />
@@ -388,6 +389,7 @@
     <ClInclude Include="KHEngine\Scene\LevelLoader.h" />
     <ClInclude Include="KHEngine\Graphics\Transition\TransitionRenderer.h" />
     <ClInclude Include="KHEngine\UI\UITextManager.h" />
+    <ClInclude Include="KHEngine\UI\UITextEditorUI.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj">

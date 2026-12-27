@@ -840,7 +840,7 @@ void TitleScene::TriggerStartTransition(bool isPreview)
     }
 
     // 決定SE再生
-    SoundManager::GetInstance()->PlaySE("select.mp3", 0.95f);
+    SoundManager::GetInstance()->PlaySE("select_button.mp3", 0.95f);
 }
 
 void TitleScene::Update()

@@ -43,6 +43,22 @@ void OpeningCutsceneSequence::Start(const OpeningCutsceneContext& ctx)
 		textMgr->SetVisible("ExecuteGuide", false, "GAMEPLAY");
 		textMgr->SetVisible("MissionAccomplishedTitle", false, "GAMEPLAY");
 		textMgr->SetVisible("MissionAccomplishedSub", false, "GAMEPLAY");
+
+		// スキップ案内テキストを未登録時のみエディタへ登録（開始演出フォルダ）
+		if (!textMgr->HasTextItem("CutsceneSkip", "GAMEPLAY"))
+		{
+			UITextItem skipItem;
+			skipItem.id = "CutsceneSkip";
+			skipItem.group = "開始演出";
+			skipItem.text = "[SPACE] SKIP";
+			skipItem.position = { 1140.0f, 620.0f };
+			skipItem.fontSize = 16.0f;
+			skipItem.fontType = ImGuiManager::FontType::kJapaneseMplus;
+			skipItem.color = { 0.78f, 0.78f, 0.78f, 0.71f };
+			skipItem.align = UITextAlign::kLeft;
+			skipItem.isVisible = false;
+			textMgr->RegisterText(skipItem, "GAMEPLAY");
+		}
 	}
 
 	// ポリゴン破片モデルのロード
@@ -739,11 +755,27 @@ void OpeningCutsceneSequence::DrawUI(bool isCutscenePhase, bool isPlayingPhase)
 		drawList->AddRectFilled(ImVec2(viewPos.x, viewPos.y + screenH - barHeight), ImVec2(viewPos.x + screenW, viewPos.y + screenH), IM_COL32(0, 0, 0, 255));
 	}
 
-	// カットシーン中のみスキップ案内（ゲーム画面右下）
+	// カットシーン中のみスキップ案内（テキストエディタの CutsceneSkip と連携）
 	if (isCutscenePhase)
 	{
-		const char* skipText = "[SPACE] SKIP";
-		drawList->AddText(ImVec2(viewPos.x + screenW - 140.0f * scale, viewPos.y + screenH - barHeight - 30.0f * scale), IM_COL32(200, 200, 200, 180), skipText);
+		auto* skipMgr = UITextManager::GetInstance();
+		const UITextItem* skipItem = skipMgr ? skipMgr->GetTextItem("CutsceneSkip", "GAMEPLAY") : nullptr;
+		const char* skipText = (skipItem && !skipItem->text.empty()) ? skipItem->text.c_str() : "[SPACE] SKIP";
+		float skipSize = skipItem ? (skipItem->fontSize * scale) : (16.0f * scale);
+		auto* imguiMgr = EngineServices::GetInstance()->GetImGuiManager();
+		ImFont* skipFont = (skipItem && imguiMgr) ? imguiMgr->GetFont(skipItem->fontType) : ImGui::GetFont();
+		if (!skipFont) skipFont = ImGui::GetFont();
+		ImU32 skipCol = skipItem
+			? IM_COL32(
+				static_cast<int>(std::clamp(skipItem->color.x, 0.0f, 1.0f) * 255.0f),
+				static_cast<int>(std::clamp(skipItem->color.y, 0.0f, 1.0f) * 255.0f),
+				static_cast<int>(std::clamp(skipItem->color.z, 0.0f, 1.0f) * 255.0f),
+				static_cast<int>(std::clamp(skipItem->color.w, 0.0f, 1.0f) * 255.0f))
+			: IM_COL32(200, 200, 200, 180);
+		ImVec2 skipPos = skipItem
+			? ImVec2(viewPos.x + skipItem->position.x * (screenW / 1280.0f), viewPos.y + skipItem->position.y * (screenH / 720.0f))
+			: ImVec2(viewPos.x + screenW - 140.0f * scale, viewPos.y + screenH - barHeight - 30.0f * scale);
+		drawList->AddText(skipFont, skipSize, skipPos, skipCol, skipText);
 
 		// サイバーHUDステータス表示（左下レターボックス上）
 		char statusBuf[64];

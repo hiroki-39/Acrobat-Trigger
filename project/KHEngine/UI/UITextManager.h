@@ -21,6 +21,7 @@ enum class UITextAlign
 struct UITextItem
 {
 	std::string id;                                     // 一意な識別キー (例: "Score")
+	std::string group;                                  // エディタ整理用フォルダ名 (例: "通常HUD", "ボス戦")
 	std::string text;                                   // 表示文字列
 	Vector2 position = { 0.0f, 0.0f };                  // 基準解像度 (1280x720) 上の座標
 	float fontSize = 24.0f;                             // フォントサイズ (px)
@@ -140,11 +141,23 @@ public:
 	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool HasLoadedFromFile() const { return hasLoadedFromFile_; }
 
+	/// <summary>
+	/// IDとシーン名から既定のフォルダ（グループ）名を自動推定する
+	/// </summary>
+	static std::string InferDefaultGroup(const std::string& id, const std::string& sceneName);
+
 #ifdef USE_IMGUI
 	/// <summary>
 	/// ImGui インスペクター用エディタGUI
 	/// </summary>
 	void DrawImGuiEditor();
+
+	// UITextEditorUI 連携用アクセサ
+	SceneTextContainer& GetEditingSceneContainer() { return GetOrCreateScene(editingScene_); }
+	std::vector<std::string>& GetKnownScenes() { return knownScenes_; }
+	bool& GetFollowActiveSceneRef() { return followActiveScene_; }
+	bool& GetShowGizmoRef() { return showGizmo_; }
+	int& GetSelectedItemIndexRef() { return selectedItemIndex_; }
 
 	/// <summary>
 	/// 指定領域 (ビューポート等) 内へのテキスト描画

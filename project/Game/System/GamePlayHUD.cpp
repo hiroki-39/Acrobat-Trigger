@@ -658,7 +658,7 @@ void GamePlayHUD::RegisterDefaultTexts()
 			bossTimer.text = "TIME LIMIT";
 			bossTimer.position = { 640.0f, 85.0f };
 			bossTimer.fontSize = 28.0f;
-			bossTimer.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+			bossTimer.fontType = ImGuiManager::FontType::kJapaneseMplus;
 			bossTimer.color = { 0.0f, 0.92f, 0.84f, 1.0f };
 			bossTimer.hasOutline = true;
 			bossTimer.outlineThickness = 2.2f;

@@ -545,12 +545,14 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 						}
 						gameOverShards_.clear();
 
-						// BGM停止
+						// BGM停止・決定SE再生
 						SoundManager::GetInstance()->StopBGM();
+						SoundManager::GetInstance()->PlaySE("select_button.mp3", 0.7f);
 					}
 					else if (gameOverSelectedOption_ == MenuOption::kTitle)
 					{
 						SoundManager::GetInstance()->StopBGM();
+						SoundManager::GetInstance()->PlaySE("select_button.mp3", 0.7f);
 						sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::kCrtOff);
 					}
 				}
@@ -630,7 +632,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 						gameOverShards_.clear();
 
 						SoundManager::GetInstance()->StopBGM();
-						SoundManager::GetInstance()->PlaySE("button.mp3", 0.7f);
+						SoundManager::GetInstance()->PlaySE("select_button.mp3", 0.7f);
 
 						ctx.demoController->SetDeathLoopCount(1); // 次回はタイトルへ
 						ctx.demoController->ResetCycle();
@@ -678,7 +680,7 @@ void GameOverSequence::Update(float dt, const GameOverContext& ctx)
 						}
 
 						SoundManager::GetInstance()->StopBGM();
-						SoundManager::GetInstance()->PlaySE("button.mp3", 0.7f);
+						SoundManager::GetInstance()->PlaySE("select_button.mp3", 0.7f);
 						sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::kCrtOff);
 
 						ctx.demoController->SetDeathLoopCount(0); // 次回はリトライから
@@ -862,7 +864,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 
 		// 上下のサイバーステータステキスト（マイクロフォント）
 		auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
-		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : ImGui::GetFont();
+		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : ImGui::GetFont();
 		if (!fontMono) fontMono = ImGui::GetFont();
 		float subFontSize = 11.0f * scale;
 		drawList->AddText(fontMono, subFontSize, ImVec2(viewPos.x + 35.0f * scale, topY + 4.0f * scale), frameGlowCol, "SYSTEM CORE: OFFLINE // EMERGENCY RECOVERY PROTOCOL");
@@ -878,7 +880,7 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 		auto textMgr = UITextManager::GetInstance();
 		float elapsedUI = debugPreviewGameOverUI_ ? 10.0f : (gameOverTimer_ - 2.30f);
 
-		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : ImGui::GetFont();
+		ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : ImGui::GetFont();
 		if (!fontMono) fontMono = ImGui::GetFont();
 
 		// 中央ホログラムコンソールパネルおよびタイトルのフェード（0.0s〜0.4s）
@@ -1143,12 +1145,34 @@ void GameOverSequence::DrawUI(bool isGameOverPhase, SceneManager* sceneManager)
 				renderTextItem(titleNavItem, itemAlpha, isSelected ? 1.08f : 1.0f, titleStr, isSelected);
 			}
 
-			const char* navText = "[W / S] SELECT      [SPACE] DECIDE";
-			float navFontSize = 17.0f * scale;
-			ImVec2 navSize = fontMono->CalcTextSizeA(navFontSize, FLT_MAX, -1.0f, navText);
-			ImVec2 navPos(viewPos.x + (screenW - navSize.x) * 0.5f, viewPos.y + screenH * 0.80f);
-			drawList->AddText(fontMono, navFontSize, ImVec2(navPos.x + 1.5f, navPos.y + 1.5f), IM_COL32(0, 0, 0, static_cast<int>(180.0f * optAlpha)), navText);
-			drawList->AddText(fontMono, navFontSize, navPos, IM_COL32(110, 220, 245, static_cast<int>(220.0f * optAlpha)), navText);
+			if (textMgr && !textMgr->HasTextItem("GameOverNavGuide", "GAMEPLAY"))
+			{
+				UITextItem navItem;
+				navItem.id = "GameOverNavGuide";
+				navItem.group = "ゲームオーバー";
+				navItem.text = "[W / S] SELECT      [SPACE] DECIDE";
+				navItem.position = { 640.0f, 576.0f };
+				navItem.fontSize = 17.0f;
+				navItem.fontType = ImGuiManager::FontType::kJapaneseMplus;
+				navItem.color = { 0.43f, 0.86f, 0.96f, 0.86f };
+				navItem.align = UITextAlign::kCenter;
+				navItem.isVisible = false;
+				textMgr->RegisterText(navItem, "GAMEPLAY");
+			}
+			const UITextItem* navGuideItem = textMgr ? textMgr->GetTextItem("GameOverNavGuide", "GAMEPLAY") : nullptr;
+			if (navGuideItem)
+			{
+				renderTextItem(navGuideItem, optAlpha, 1.0f, navGuideItem->text, false);
+			}
+			else
+			{
+				const char* navText = "[W / S] SELECT      [SPACE] DECIDE";
+				float navFontSize = 17.0f * scale;
+				ImVec2 navSize = fontMono->CalcTextSizeA(navFontSize, FLT_MAX, -1.0f, navText);
+				ImVec2 navPos(viewPos.x + (screenW - navSize.x) * 0.5f, viewPos.y + screenH * 0.80f);
+				drawList->AddText(fontMono, navFontSize, ImVec2(navPos.x + 1.5f, navPos.y + 1.5f), IM_COL32(0, 0, 0, static_cast<int>(180.0f * optAlpha)), navText);
+				drawList->AddText(fontMono, navFontSize, navPos, IM_COL32(110, 220, 245, static_cast<int>(220.0f * optAlpha)), navText);
+			}
 		}
 	}
 

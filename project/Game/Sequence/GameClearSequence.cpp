@@ -209,7 +209,7 @@ void GameClearSequence::Update(float dt, const GameClearContext& ctx)
 				if (isDemoAutoReturn || (input && (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) || input->TriggerPadButton(XINPUT_GAMEPAD_A))))
 				{
 					SoundManager::GetInstance()->StopBGM();
-					SoundManager::GetInstance()->PlaySE("button.mp3", 0.7f);
+					SoundManager::GetInstance()->PlaySE("select_button.mp3", 0.7f);
 					sceneManager->ChangeScene("TITLE", 0.90f, { 0.0f, 0.0f, 0.0f, 1.0f }, TransitionType::kCrtOff);
 				}
 			}
@@ -303,7 +303,7 @@ void GameClearSequence::DrawUI(bool isClearPhase, const GameClearContext& ctx)
 	auto imguiManager = EngineServices::GetInstance()->GetImGuiManager();
 	ImFont* fontMplus = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : ImGui::GetFont();
 	if (!fontMplus) fontMplus = ImGui::GetFont();
-	ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : fontMplus;
+	ImFont* fontMono = imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : fontMplus;
 	if (!fontMono) fontMono = fontMplus;
 
 	if (clearStep_ == Step::kShowUi)

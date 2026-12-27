@@ -910,7 +910,6 @@ void BombWeapon::Attack(Input* input,
             }
 
             TriggerMuzzleFlash(muzzlePos);
-            SoundManager::GetInstance()->PlaySE("launcher.mp3", 0.9f);
         }
     }
 }
