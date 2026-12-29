@@ -280,7 +280,15 @@ void GamePlayHUD::UpdateHudTexts(Player* player, BossFinisherSequence* finisher,
 				{
 					int currentAmmo = player->GetWeaponAmmo();
 					int maxAmmo = player->GetWeaponMaxAmmo();
-					snprintf(weaponStr, sizeof(weaponStr), "%s: %d/%d", memInfo.displayName, currentAmmo, maxAmmo);
+					if (player->HasPendingMemory())
+					{
+						const MemoryTypeInfo& pendingInfo = GetMemoryTypeInfo(player->GetPendingMemoryType());
+						snprintf(weaponStr, sizeof(weaponStr), "%s: %d/%d [待機:%s]", memInfo.displayName, currentAmmo, maxAmmo, pendingInfo.displayName);
+					}
+					else
+					{
+						snprintf(weaponStr, sizeof(weaponStr), "%s: %d/%d", memInfo.displayName, currentAmmo, maxAmmo);
+					}
 					weaponColor = memInfo.hudColor;
 				}
 				else if (player->HasPendingMemory())

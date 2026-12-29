@@ -36,6 +36,7 @@ struct EnemyPresetData
 	std::string formationType = "NONE";         // "NONE", "LINE_H", "LINE_V", "V_SHAPE", "BOX", "CIRCLE"
 	int formationCount = 1;                     // 編隊の機体数
 	float formationSpacing = 12.0f;             // 機体間隔
+	bool isLeader = false;                      // 単体・固定砲台等をリーダー機（メモリ確定ドロップ対象）にするか
 };
 
 /**

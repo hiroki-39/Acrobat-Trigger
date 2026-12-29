@@ -396,6 +396,7 @@ void Enemy::OnCollision(float damage) {
     
     if (hp_ <= 0.0f) {
         isDead_ = true;
+        wasDefeatedByPlayer_ = true;
         isDissolving_ = true;
         dissolveTimer_ = 0.0f;
     }
@@ -405,8 +406,31 @@ void Enemy::Kill() {
     if (isDead_) return;
     hp_ = 0;
     isDead_ = true;
+    wasDefeatedByPlayer_ = true;
     isDissolving_ = true;
     dissolveTimer_ = 0.0f;
+}
+
+void Enemy::SetFormationInfo(int formationId, bool isLeader) {
+    formationId_ = formationId;
+    isFormationLeader_ = isLeader;
+    if (isLeader) {
+        // リーダー機は視覚的に判別しやすいようゴールド強調カラー＋1.25倍サイズへ
+        constexpr float kLeaderScaleMul = 1.25f;
+        color_ = { 1.0f, 0.85f, 0.25f, 1.0f };
+        if (object_) {
+            Vector3 s = object_->GetScale();
+            object_->SetScale({ s.x * kLeaderScaleMul, s.y * kLeaderScaleMul, s.z * kLeaderScaleMul });
+            object_->SetColor(color_);
+            object_->Update();
+        }
+        collider_.radius *= kLeaderScaleMul;
+        collider_.size = {
+            collider_.size.x * kLeaderScaleMul,
+            collider_.size.y * kLeaderScaleMul,
+            collider_.size.z * kLeaderScaleMul
+        };
+    }
 }
 
 bool Enemy::CheckCollision(const Sphere& bulletSphere) const {

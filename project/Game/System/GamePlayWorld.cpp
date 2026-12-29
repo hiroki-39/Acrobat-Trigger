@@ -258,18 +258,41 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 			ctx.hud->AddScorePopup(pos, addScore, 0.65f);
 		};
 
-		// 撃破エフェクト（ディゾルブ）完了後にメモリをドロップ
-		colCtx.onEnemyDissolveFinished = [ctx, this](const Vector3& pos) {
+		// 撃破エフェクト（ディゾルブ）完了後：リーダー機撃破で1個＋艦隊全滅ボーナスで1個確定ドロップ
+		colCtx.onEnemyDissolveFinished = [ctx, this](const Vector3& pos, bool isLeader, bool isFormationWipedOut) {
+			if (!isLeader && !isFormationWipedOut)
+			{
+				return;
+			}
 			static std::mt19937 memRng(1337);
-			std::uniform_real_distribution<float> memDist(0.0f, 1.0f);
-			if (memDist(memRng) < 0.40f) {
-				const MemoryType kDropTypes[] = {
-					MemoryType::kCyberBit,
-					MemoryType::kBomb,
-					MemoryType::kSpread,
-				};
-				std::uniform_int_distribution<size_t> typeDist(0, 2);
-				SpawnMemoryItem(pos, kDropTypes[typeDist(memRng)], (*ctx.memoryItems));
+			static int sLastDropIdx = -1;
+			const MemoryType kDropTypes[] = {
+				MemoryType::kCyberBit,
+				MemoryType::kBomb,
+				MemoryType::kSpread,
+			};
+			auto pickNextMemoryType = [&]() -> MemoryType {
+				std::uniform_int_distribution<int> typeDist(0, 2);
+				int idx = typeDist(memRng);
+				if (idx == sLastDropIdx)
+				{
+					idx = (idx + 1) % 3;
+				}
+				sLastDropIdx = idx;
+				return kDropTypes[idx];
+			};
+
+			if (isLeader)
+			{
+				SpawnMemoryItem(pos, pickNextMemoryType(), (*ctx.memoryItems));
+			}
+			if (isFormationWipedOut)
+			{
+				constexpr int kFormationWipeBonusScore = 500;
+				(*ctx.score) += kFormationWipeBonusScore;
+				ctx.hud->AddScorePopup({ pos.x, pos.y + 3.0f, pos.z }, kFormationWipeBonusScore, 0.9f);
+				Vector3 bonusPos = isLeader ? Vector3{ pos.x + 4.0f, pos.y + 1.5f, pos.z } : pos;
+				SpawnMemoryItem(bonusPos, pickNextMemoryType(), (*ctx.memoryItems));
 			}
 		};
 

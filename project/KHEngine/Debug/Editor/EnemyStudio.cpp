@@ -751,6 +751,13 @@ void EnemyStudio::DrawControlWindow() {
                     ImGui::SliderInt("機体数 (Count)", &preset->formationCount, 1, 10);
                     ImGui::DragFloat("機体間隔 (Spacing)", &preset->formationSpacing, 0.5f, 1.0f, 50.0f);
                 }
+
+                // リーダー機設定（編隊2機以上は先頭機が自動リーダー、単体敵・固定砲台はここで自由にON/OFF可能）
+                if (preset->formationType != "NONE" && preset->formationCount >= 2) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f), "※ 2機以上の編隊は先頭機が自動でリーダー機になります");
+                } else {
+                    ImGui::Checkbox("リーダー機にする (メモリ確定ドロップ)", &preset->isLeader);
+                }
             }
         }
 

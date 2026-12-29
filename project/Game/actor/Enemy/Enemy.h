@@ -254,6 +254,26 @@ public:
 	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool CheckRaycast(const KHEngine::Ray& ray, float* outDist) const;
 
+	/// <summary>
+	/// 所属艦隊IDおよびリーダー機設定を適用する（リーダー機はサイズ・カラーを強調）
+	/// </summary>
+	void SetFormationInfo(int formationId, bool isLeader);
+
+	/// <summary>
+	/// 所属艦隊IDを取得する（-1は単体）
+	/// </summary>
+	int GetFormationId() const { return formationId_; }
+
+	/// <summary>
+	/// リーダー機（メモリ確定ドロップ対象）かどうかを判定する
+	/// </summary>
+	bool IsFormationLeader() const { return isFormationLeader_; }
+
+	/// <summary>
+	/// プレイヤーの攻撃によって撃破されたかどうかを判定する（画面外逃亡による消滅と区別）
+	/// </summary>
+	bool WasDefeatedByPlayer() const { return wasDefeatedByPlayer_; }
+
 private:
 	std::unique_ptr<KHEngine::Object3d> object_;
 	std::unique_ptr<KHEngine::Object3d> colliderObject_; // デバッグ描画用オブジェクト
@@ -299,6 +319,8 @@ private:
 	float maxY_ = 1000.0f;
 	float minY_ = -1000.0f;
 	int formationId_ = -1;
+	bool isFormationLeader_ = false;
+	bool wasDefeatedByPlayer_ = false;
 	float invincibilityTimer_ = 0.0f;
 	float attackTimer_ = 0.0f;
 	KHEngine::Vector3 dashVelocity_ = { 0.0f, 0.0f, 0.0f };

@@ -303,6 +303,7 @@ bool EnemyPresetManager::LoadPresets(const std::string& filePath) {
             if (item.contains("formationType")) data.formationType = item["formationType"].get<std::string>();
             if (item.contains("formationCount")) data.formationCount = item["formationCount"].get<int>();
             if (item.contains("formationSpacing")) data.formationSpacing = item["formationSpacing"].get<float>();
+            if (item.contains("isLeader")) data.isLeader = item["isLeader"].get<bool>();
 
             presets_[key] = data;
         }
@@ -349,6 +350,7 @@ bool EnemyPresetManager::SavePresets(const std::string& filePath) {
             item["formationType"] = data.formationType;
             item["formationCount"] = data.formationCount;
             item["formationSpacing"] = data.formationSpacing;
+            item["isLeader"] = data.isLeader;
 
             presetsObj[key] = item;
         }
