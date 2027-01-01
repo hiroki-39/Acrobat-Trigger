@@ -27,6 +27,7 @@
             "formationType": "NONE",
             "hp": 50,
             "isHomingBullet": false,
+            "isLeader": false,
             "modelName": "cube.obj",
             "modelPosOffset": [
                 0.0,
@@ -69,6 +70,7 @@
             "formationType": "NONE",
             "hp": 30,
             "isHomingBullet": true,
+            "isLeader": false,
             "modelName": "cube.obj",
             "modelPosOffset": [
                 0.0,
@@ -111,6 +113,7 @@
             "formationType": "NONE",
             "hp": 30,
             "isHomingBullet": false,
+            "isLeader": false,
             "modelName": "cube.obj",
             "modelPosOffset": [
                 0.0,
@@ -126,9 +129,9 @@
             ],
             "shootInterval": 80.0
         },
-        "HOMING": {
-            "behavior": "HOVER_SHOOT",
-            "bulletSpeed": 1.399999976158142,
+        "FIGHTER_ASSAULT": {
+            "behavior": "PATH_ASSAULT",
+            "bulletSpeed": 2.0,
             "colliderCenter": [
                 0.0,
                 0.0,
@@ -142,144 +145,62 @@
             ],
             "colliderType": "SPHERE",
             "color": [
-                0.800000011920929,
-                0.20000000298023224,
                 1.0,
+                0.3499999940395355,
+                0.3499999940395355,
                 1.0
             ],
-            "displayName": "誘導弾エネミー (HOMING)",
-            "formationCount": 1,
-            "formationSpacing": 10.0,
-            "formationType": "NONE",
-            "hp": 3,
-            "isHomingBullet": true,
-            "modelName": "suzanne.obj",
-            "modelPosOffset": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "moveAmplitude": 8.0,
-            "moveSpeed": 0.6000000238418579,
-            "scale": [
-                2.5,
-                2.5,
-                2.5
-            ],
-            "shootInterval": 160.0
-        },
-        "PATROL_H": {
-            "behavior": "PATROL_H",
-            "bulletSpeed": 1.7999999523162842,
-            "colliderCenter": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "colliderRadius": 3.8,
-            "colliderSize": [
-                2.0,
-                2.0,
-                2.0
-            ],
-            "colliderType": "SPHERE",
-            "color": [
-                0.20000000298023224,
-                0.800000011920929,
-                1.0,
-                1.0
-            ],
-            "displayName": "左右往復エネミー (PATROL_H)",
-            "formationCount": 4,
-            "formationSpacing": 10.0,
-            "formationType": "LINE_H",
-            "hp": 1,
-            "isHomingBullet": false,
-            "modelName": "enemy.obj",
-            "modelPosOffset": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "moveAmplitude": 33.5,
-            "moveSpeed": 0.5,
-            "scale": [
-                4.8,
-                4.8,
-                4.8
-            ],
-            "shootInterval": 120.0
-        },
-        "PATROL_V": {
-            "behavior": "PATROL_V",
-            "bulletSpeed": 1.7999999523162842,
-            "colliderCenter": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "colliderRadius": 4.8,
-            "colliderSize": [
-                2.0,
-                2.0,
-                2.0
-            ],
-            "colliderType": "SPHERE",
-            "color": [
-                0.4000000059604645,
-                1.0,
-                0.4000000059604645,
-                1.0
-            ],
-            "displayName": "上下往復エネミー (PATROL_V)",
+            "displayName": "高速強襲編隊 (FIGHTER_ASSAULT)",
             "formationCount": 3,
             "formationSpacing": 10.0,
-            "formationType": "LINE_H",
-            "hp": 1,
-            "isHomingBullet": false,
-            "modelName": "enemy.obj",
-            "modelPosOffset": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "moveAmplitude": 3.0,
-            "moveSpeed": 0.5,
-            "scale": [
-                4.8,
-                4.8,
-                4.8
-            ],
-            "shootInterval": 120.0
-        },
-        "RUSHER": {
-            "behavior": "STRAIGHT",
-            "bulletSpeed": 2.0,
-            "colliderCenter": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "colliderRadius": 3.8,
-            "colliderSize": [
-                2.0,
-                2.0,
-                2.0
-            ],
-            "colliderType": "SPHERE",
-            "color": [
-                1.0,
-                0.4000000059604645,
-                0.4000000059604645,
-                1.0
-            ],
-            "displayName": "突撃型エネミー (RUSHER)",
-            "formationCount": 3,
-            "formationSpacing": 12.0,
             "formationType": "V_SHAPE",
             "hp": 1,
             "isHomingBullet": false,
-            "modelName": "suzanne.obj",
+            "isLeader": false,
+            "modelName": "enemy.obj",
+            "modelPosOffset": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "moveAmplitude": 10.0,
+            "moveSpeed": 1.149999976158142,
+            "scale": [
+                4.800000190734863,
+                4.800000190734863,
+                4.800000190734863
+            ],
+            "shootInterval": 100.0
+        },
+        "FIGHTER_LINE": {
+            "behavior": "PATH",
+            "bulletSpeed": 1.7999999523162842,
+            "colliderCenter": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "colliderRadius": 4.199999809265137,
+            "colliderSize": [
+                2.0,
+                2.0,
+                2.0
+            ],
+            "colliderType": "SPHERE",
+            "color": [
+                0.3499999940395355,
+                1.0,
+                0.44999998807907104,
+                1.0
+            ],
+            "displayName": "横隊並走編隊 (FIGHTER_LINE)",
+            "formationCount": 2,
+            "formationSpacing": 13.5,
+            "formationType": "LINE_H",
+            "hp": 1,
+            "isHomingBullet": false,
+            "isLeader": false,
+            "modelName": "enemy.obj",
             "modelPosOffset": [
                 0.0,
                 0.0,
@@ -288,14 +209,57 @@
             "moveAmplitude": 10.0,
             "moveSpeed": 1.0,
             "scale": [
-                2.2,
-                2.2,
-                2.2
+                4.800000190734863,
+                4.800000190734863,
+                4.800000190734863
             ],
-            "shootInterval": 0.0
+            "shootInterval": 120.0
         },
-        "SHOOTER": {
-            "behavior": "SIN_WAVE",
+        "FIGHTER_SPIRAL": {
+            "behavior": "PATH_SPIRAL",
+            "bulletSpeed": 1.600000023841858,
+            "colliderCenter": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "colliderRadius": 4.0,
+            "colliderSize": [
+                2.0,
+                2.0,
+                2.0
+            ],
+            "colliderType": "SPHERE",
+            "color": [
+                0.8500000238418579,
+                0.3499999940395355,
+                1.0,
+                1.0
+            ],
+            "displayName": "らせん遊撃編隊 (FIGHTER_SPIRAL)",
+            "formationCount": 4,
+            "formationSpacing": 10.0,
+            "formationType": "TRAIN",
+            "hp": 2,
+            "isHomingBullet": false,
+            "isLeader": false,
+            "modelName": "enemy.obj",
+            "modelPosOffset": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "moveAmplitude": 10.0,
+            "moveSpeed": 1.0,
+            "scale": [
+                4.800000190734863,
+                4.800000190734863,
+                4.800000190734863
+            ],
+            "shootInterval": 135.0
+        },
+        "FIGHTER_SPREAD": {
+            "behavior": "PATH_SPREAD_BREAK",
             "bulletSpeed": 1.7999999523162842,
             "colliderCenter": [
                 0.0,
@@ -310,29 +274,73 @@
             ],
             "colliderType": "SPHERE",
             "color": [
+                0.3499999940395355,
+                0.6499999761581421,
                 1.0,
-                0.800000011920929,
-                0.20000000298023224,
                 1.0
             ],
-            "displayName": "射撃型エネミー (SHOOTER)",
-            "formationCount": 3,
-            "formationSpacing": 14.0,
-            "formationType": "LINE_H",
-            "hp": 2,
+            "displayName": "V字展開・散開編隊 (FIGHTER_SPREAD)",
+            "formationCount": 5,
+            "formationSpacing": 16.5,
+            "formationType": "V_SHAPE",
+            "hp": 1,
             "isHomingBullet": false,
-            "modelName": "suzanne.obj",
+            "isLeader": false,
+            "modelName": "enemy.obj",
             "modelPosOffset": [
                 0.0,
                 0.0,
                 0.0
             ],
-            "moveAmplitude": 12.0,
-            "moveSpeed": 0.800000011920929,
+            "moveAmplitude": 10.0,
+            "moveSpeed": 1.0,
             "scale": [
-                2.4,
-                2.4,
-                2.4
+                4.800000190734863,
+                4.800000190734863,
+                4.800000190734863
+            ],
+            "shootInterval": 120.0
+        },
+        "FIGHTER_TRAIN": {
+            "behavior": "PATH",
+            "bulletSpeed": 1.7999999523162842,
+            "colliderCenter": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "colliderRadius": 4.0,
+            "colliderSize": [
+                3.0,
+                3.0,
+                3.0
+            ],
+            "colliderType": "BOX",
+            "color": [
+                0.20000000298023224,
+                0.8500000238418579,
+                1.0,
+                1.0
+            ],
+            "displayName": "直列編隊・トレイン (FIGHTER_TRAIN)",
+            "formationCount": 5,
+            "formationSpacing": 10.0,
+            "formationType": "TRAIN",
+            "hp": 1,
+            "isHomingBullet": false,
+            "isLeader": false,
+            "modelName": "enemy.obj",
+            "modelPosOffset": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "moveAmplitude": 10.0,
+            "moveSpeed": 1.0,
+            "scale": [
+                3.0,
+                3.0,
+                3.0
             ],
             "shootInterval": 120.0
         },
@@ -357,12 +365,13 @@
                 1.0,
                 1.0
             ],
-            "displayName": "地上砲台 (TURRET)",
+            "displayName": "地上固定砲台 (TURRET)",
             "formationCount": 1,
             "formationSpacing": 10.0,
             "formationType": "NONE",
             "hp": 1,
             "isHomingBullet": false,
+            "isLeader": false,
             "modelName": "fixedTurret.obj",
             "modelPosOffset": [
                 0.0,

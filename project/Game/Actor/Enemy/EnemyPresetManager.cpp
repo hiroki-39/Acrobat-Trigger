@@ -368,27 +368,23 @@ bool EnemyPresetManager::SavePresets(const std::string& filePath) {
 }
 
 std::string EnemyPresetManager::ResolveTypeAlias(const std::string& typeName) const {
-    if (typeName.empty()) return "RUSHER";
+    if (typeName.empty()) return "FIGHTER_TRAIN";
 
-    // 突撃型
+    // 旧プリセット名・日本語別名を新しい整理済みタイプへ自動フォールバック解決
     if (typeName == "RUSHER" || typeName == "突撃型" || typeName == "突進" || typeName == "突進エネミー" || typeName == "突撃型エネミー") {
-        return "RUSHER";
+        return "FIGHTER_ASSAULT";
     }
-    // 左右往復型
     if (typeName == "PATROL_H" || typeName == "左右往復" || typeName == "左右移動" || typeName == "水平往復" || typeName == "左右パトロール" || typeName == "左右往復エネミー") {
-        return "PATROL_H";
+        return "FIGHTER_SPREAD";
     }
-    // 上下往復型
     if (typeName == "PATROL_V" || typeName == "上下往復" || typeName == "上下移動" || typeName == "垂直往復" || typeName == "上下パトロール" || typeName == "上下往復エネミー") {
-        return "PATROL_V";
+        return "FIGHTER_LINE";
     }
-    // 射撃型
     if (typeName == "SHOOTER" || typeName == "射撃型" || typeName == "射撃" || typeName == "射撃エネミー" || typeName == "射撃型エネミー") {
-        return "SHOOTER";
+        return "FIGHTER_TRAIN";
     }
-    // 誘導弾型
     if (typeName == "HOMING" || typeName == "誘導弾型" || typeName == "誘導弾" || typeName == "ホーミング" || typeName == "誘導弾エネミー") {
-        return "HOMING";
+        return "FIGHTER_SPIRAL";
     }
     // 固定砲台
     if (typeName == "TURRET" || typeName == "固定砲台" || typeName == "地上砲台" || typeName == "砲台") {
@@ -484,7 +480,12 @@ std::vector<Vector3> EnemyPresetManager::CalculateFormationOffsets(const std::st
 
     offsets.resize(count);
 
-    if (formationType == "LINE_H") {
+    if (formationType == "TRAIN") {
+        // 前後直列・トレイン編隊 (先頭が原点、後方へ1列に並ぶ)
+        for (int i = 0; i < count; ++i) {
+            offsets[i] = { 0.0f, 0.0f, -static_cast<float>(i) * spacing };
+        }
+    } else if (formationType == "LINE_H") {
         // 水平横一列 (X方向に対称展開)
         float totalWidth = (count - 1) * spacing;
         float startX = -totalWidth * 0.5f;

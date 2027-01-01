@@ -7,6 +7,133 @@ import gpu_extras.batch
 import copy
 import mathutils
 import json
+import os
+
+# =============================================================================
+# EnemyStudio プリセット (enemy_presets.json) 自動同期キャッシュ
+# =============================================================================
+_ENEMY_PRESET_ENUM_ITEMS = []
+_ENEMY_PRESET_META = {}
+_ENEMY_PRESET_MTIME = -1.0
+_ENEMY_PRESET_LOADED_PATH = ""
+
+_FALLBACK_ENEMY_PRESET_ITEMS = [
+    ('FIGHTER_TRAIN', "直列編隊・トレイン (FIGHTER_TRAIN)", "行動: PATH / 陣形: NONE x5"),
+    ('FIGHTER_SPREAD', "V字展開・散開編隊 (FIGHTER_SPREAD)", "行動: PATH_SPREAD_BREAK / 陣形: V_SHAPE x5"),
+    ('FIGHTER_LINE', "横隊並走編隊 (FIGHTER_LINE)", "行動: PATH / 陣形: LINE_H x4"),
+    ('FIGHTER_ASSAULT', "高速強襲編隊 (FIGHTER_ASSAULT)", "行動: PATH_ASSAULT / 陣形: V_SHAPE x3"),
+    ('FIGHTER_SPIRAL', "らせん遊撃編隊 (FIGHTER_SPIRAL)", "行動: PATH_SPIRAL / 陣形: NONE x4"),
+    ('TURRET', "地上固定砲台 (TURRET)", "行動: TURRET / 陣形: NONE x1"),
+    ('ARMORED_TRAIN_LOCO', "装甲列車・機関車 (先頭車両)", "中ボス・装甲列車の先頭車両"),
+    ('ARMORED_TRAIN_TURRET', "装甲列車・旋回砲塔車", "装甲列車の旋回砲塔車"),
+    ('ARMORED_TRAIN_MISSILE', "装甲列車・ミサイルコンテナ車", "装甲列車のミサイル車"),
+]
+
+def _find_enemy_presets_json():
+    """開いている .blend ファイル周辺または既知のプロジェクトパスから enemy_presets.json を探索する"""
+    rel_candidates = [
+        os.path.join("resources", "json", "enemy", "enemy_presets.json"),
+        os.path.join("project", "resources", "json", "enemy", "enemy_presets.json"),
+    ]
+    blend_path = getattr(bpy.data, "filepath", "")
+    if blend_path:
+        cur_dir = os.path.dirname(os.path.abspath(blend_path))
+        for _ in range(6):
+            for rel in rel_candidates:
+                cand = os.path.join(cur_dir, rel)
+                if os.path.isfile(cand):
+                    return cand
+            parent = os.path.dirname(cur_dir)
+            if parent == cur_dir:
+                break
+            cur_dir = parent
+
+    # 既知のプロジェクト絶対パス（フォールバック）
+    fallback_path = r"c:\Users\k024g\Lesson\2025A\CG2\CG2\project\resources\json\enemy\enemy_presets.json"
+    if os.path.isfile(fallback_path):
+        return fallback_path
+    return ""
+
+def _load_enemy_presets_if_needed(force=False):
+    """enemy_presets.json の更新時刻を確認し、変更時のみ安全に再読み込みする"""
+    global _ENEMY_PRESET_ENUM_ITEMS, _ENEMY_PRESET_META, _ENEMY_PRESET_MTIME, _ENEMY_PRESET_LOADED_PATH
+    path = _find_enemy_presets_json()
+    if not path:
+        if not _ENEMY_PRESET_ENUM_ITEMS:
+            _ENEMY_PRESET_ENUM_ITEMS = list(_FALLBACK_ENEMY_PRESET_ITEMS)
+            _ENEMY_PRESET_META = {}
+            _ENEMY_PRESET_LOADED_PATH = ""
+        return
+
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        mtime = -1.0
+
+    if (not force) and _ENEMY_PRESET_ENUM_ITEMS and path == _ENEMY_PRESET_LOADED_PATH and mtime == _ENEMY_PRESET_MTIME:
+        return
+
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        presets = data.get("presets", {})
+        items = []
+        meta = {}
+        # 戦闘機(FIGHTER_*) -> 固定砲台・その他雑魚 -> ボス(ARMORED_TRAIN_*) の順に並べて選びやすくする
+        def _preset_sort_key(k):
+            if k.startswith("FIGHTER_"):
+                return (0, k)
+            if k.startswith("ARMORED_TRAIN_"):
+                return (2, k)
+            return (1, k)
+        sorted_keys = sorted(presets.keys(), key=_preset_sort_key)
+        for key in sorted_keys:
+            p = presets[key]
+            disp = str(p.get("displayName", key))
+            behavior = str(p.get("behavior", ""))
+            form_type = str(p.get("formationType", "NONE"))
+            form_count = int(p.get("formationCount", 1))
+            label = f"{disp} ({key})" if disp != key else key
+            desc = f"行動: {behavior} / 陣形: {form_type} x{form_count}"
+            items.append((key, label, desc))
+            meta[key] = {
+                "displayName": disp,
+                "behavior": behavior,
+                "formationType": form_type,
+                "formationCount": form_count,
+                "hp": p.get("hp", 0),
+                "isLeader": bool(p.get("isLeader", False)),
+            }
+        if items:
+            _ENEMY_PRESET_ENUM_ITEMS = items
+            _ENEMY_PRESET_META = meta
+            _ENEMY_PRESET_MTIME = mtime
+            _ENEMY_PRESET_LOADED_PATH = path
+        elif not _ENEMY_PRESET_ENUM_ITEMS:
+            _ENEMY_PRESET_ENUM_ITEMS = list(_FALLBACK_ENEMY_PRESET_ITEMS)
+    except Exception as e:
+        print(f"[LevelEditor] enemy_presets.json 読み込み失敗: {e}")
+        if not _ENEMY_PRESET_ENUM_ITEMS:
+            _ENEMY_PRESET_ENUM_ITEMS = list(_FALLBACK_ENEMY_PRESET_ITEMS)
+
+def _get_enemy_preset_items(self, context):
+    """Blender EnumProperty 用の動的アイテムコールバック"""
+    _load_enemy_presets_if_needed(force=False)
+    return _ENEMY_PRESET_ENUM_ITEMS if _ENEMY_PRESET_ENUM_ITEMS else _FALLBACK_ENEMY_PRESET_ITEMS
+
+class MYADDON_OT_reload_enemy_presets(bpy.types.Operator):
+    bl_idname = "myaddon.reload_enemy_presets"
+    bl_label = "プリセット再読込 (EnemyStudio同期)"
+    bl_description = "ゲーム側の EnemyStudio で保存した enemy_presets.json を手動で再読み込みします"
+
+    def execute(self, context):
+        _load_enemy_presets_if_needed(force=True)
+        count = len(_ENEMY_PRESET_ENUM_ITEMS)
+        if _ENEMY_PRESET_LOADED_PATH:
+            self.report({'INFO'}, f"EnemyStudio プリセット {count} 件を読み込みました")
+        else:
+            self.report({'WARNING'}, "enemy_presets.json が見つかりません（既定リストを使用中）")
+        return {'FINISHED'}
 
 bl_info = {
     "name": "レベルエディタ",
@@ -944,6 +1071,16 @@ class OBJECT_PT_enemy_settings(bpy.types.Panel):
         self.layout.prop(obj, "is_enemy_flag")
         if obj.is_enemy_flag:
             self.layout.prop(obj, "enemy_type", text="敵タイプ")
+            self.layout.operator(MYADDON_OT_reload_enemy_presets.bl_idname, text="EnemyStudio プリセット再読込", icon='FILE_REFRESH')
+
+            # 選択中プリセットの概要を EnemyStudio (enemy_presets.json) からそのまま表示
+            meta = _ENEMY_PRESET_META.get(obj.enemy_type)
+            if meta:
+                info_box = self.layout.box()
+                info_col = info_box.column(align=True)
+                info_col.label(text=f"行動: {meta['behavior']}", icon='ANIM')
+                info_col.label(text=f"陣形: {meta['formationType']} (機数: {meta['formationCount']})")
+                info_col.label(text=f"HP: {meta['hp']}" + ("  [★リーダー]" if meta['isLeader'] else ""))
 
             # プレイヤー行動範囲の情報とステータス
             box_range = self.layout.box()
@@ -1063,15 +1200,16 @@ class OBJECT_PT_rail_settings(bpy.types.Panel):
         else:
             box.label(text="※チェックOFF: 行動範囲トンネルは非表示になります (敵レール用)", icon='HIDE_OFF')
 
-        # ボスレール設定セクション
+        # ボスレール設定セクション（draw内でのID書き込み禁止のため、プロパティ存在時のみスライダーを表示）
         box_boss = layout.box()
-        box_boss.label(text="【ボス戦トリガー設定 (Boss Spawn Settings)】", icon='PIN')
-        if "spawn_progress" not in obj:
-            obj["spawn_progress"] = 0.60
-        box_boss.prop(obj, '["spawn_progress"]', text="出現進行度 (0.0〜1.0)", slider=True)
+        box_boss.label(text="【ボス戦トリガー設定 (Boss Spawn Settings)】", icon='PINNED')
+        if "spawn_progress" in obj:
+            box_boss.prop(obj, '["spawn_progress"]', text="出現進行度 (0.0〜1.0)", slider=True)
+            prog_val = float(obj.get("spawn_progress", 0.60))
+            box_boss.label(text=f"※プレイヤー進行度 {prog_val*100:.1f}% 到達でボス戦が開始します", icon='INFO')
+        else:
+            box_boss.label(text="※敵レール用の場合は設定不要です（ボスレール時のみ下のボタンで計算）", icon='INFO')
         box_boss.operator(MYADDON_OT_calc_boss_spawn_progress.bl_idname, text="本線レールから出現位置を自動計算", icon='AUTO')
-        prog_val = float(obj.get("spawn_progress", 0.60))
-        box_boss.label(text=f"※プレイヤー進行度 {prog_val*100:.1f}% 到達でボス戦が開始します", icon='INFO')
 
 #オペレータ　シーン出力
 class MYADDON_OT_export_scene(bpy.types.Operator, bpy_extras.io_utils.ExportHelper):
@@ -1642,6 +1780,7 @@ classes  = (
     OBJECT_PT_collider,
     MYADDON_OT_add_destructible,
     OBJECT_PT_destructible,
+    MYADDON_OT_reload_enemy_presets,
     OBJECT_PT_enemy_settings,
     OBJECT_PT_rail_settings,
 )
@@ -1665,23 +1804,13 @@ def register():
     for cls in classes:
         bpy.utils.register_class(cls)
     
-    # プロパティの登録（敵設定はゲーム側のEnemyStudioと連携するため、タイプのみ指定）
+    # プロパティの登録（敵設定はゲーム側のEnemyStudioと自動同期するため、enemy_presets.json から動的取得）
+    _load_enemy_presets_if_needed(force=True)
     bpy.types.Object.is_enemy_flag = bpy.props.BoolProperty(name="敵として配置 (Is Enemy)", default=False)
     bpy.types.Object.enemy_type = bpy.props.EnumProperty(
-        items=[
-            ('PATROL_H', "左右往復エネミー (PATROL_H)", "左右に行き来して攻撃する敵"),
-            ('PATROL_V', "上下往復エネミー (PATROL_V)", "上下に行き来して攻撃する敵"),
-            ('RUSHER', "突撃型エネミー (RUSHER)", "突進タイプの小型敵"),
-            ('SHOOTER', "射撃型エネミー (SHOOTER)", "弾を発射する敵"),
-            ('HOMING', "誘導弾エネミー (HOMING)", "ホーミング弾を撃つ敵"),
-            ('TURRET', "地上砲台 (TURRET)", "地上に設置される固定砲台"),
-            ('ARMORED_TRAIN_LOCO', "ボス: 装甲列車 (機関車)", "中ボス・装甲列車の先頭車両"),
-            ('ARMORED_TRAIN_TURRET', "ボス: 装甲列車 (砲塔車)", "装甲列車の旋回砲塔車"),
-            ('ARMORED_TRAIN_MISSILE', "ボス: 装甲列車 (ミサイル車)", "装甲列車のミサイル車"),
-        ],
+        items=_get_enemy_preset_items,
         name="敵タイプ",
-        description="ゲーム側エディタで設定した敵プリセットと紐付けられます",
-        default='PATROL_H'
+        description="ゲーム側の EnemyStudio (enemy_presets.json) で作成した敵プリセットと自動同期されます",
     )
     bpy.types.Scene.show_player_move_range = bpy.props.BoolProperty(name="プレイヤー行動範囲を表示", default=True)
     bpy.types.Object.show_player_range = bpy.props.BoolProperty(

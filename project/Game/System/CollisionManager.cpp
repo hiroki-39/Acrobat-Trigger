@@ -154,10 +154,15 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
             if (!(*it)->IsDeathRewardGiven())
             {
                 (*it)->MarkDeathRewardGiven();
-                Vector3 deadPos = (*it)->GetVisualPosition();
-                if (ctx.score) *ctx.score += 100;
-                if (ctx.onEnemyKilled) ctx.onEnemyKilled(deadPos, 100);
-                if (ctx.onSpawnEnemyDissolve) ctx.onSpawnEnemyDissolve(deadPos);
+                // プレイヤーに撃破された敵のみスコア・撃破数・ディゾルブ演出を付与する
+                // （画面外やレール終端で自然消滅した敵は演出・SEなしで即座に消去する）
+                if ((*it)->WasDefeatedByPlayer())
+                {
+                    Vector3 deadPos = (*it)->GetVisualPosition();
+                    if (ctx.score) *ctx.score += 100;
+                    if (ctx.onEnemyKilled) ctx.onEnemyKilled(deadPos, 100);
+                    if (ctx.onSpawnEnemyDissolve) ctx.onSpawnEnemyDissolve(deadPos);
+                }
             }
             if ((*it)->IsReadyToErase())
             {

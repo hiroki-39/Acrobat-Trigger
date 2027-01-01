@@ -144,7 +144,11 @@ static void CreateObjectFromNode(const LevelObjectData& node, const Object3d* pa
 			enemy->SetSpawnProgress(node.spawnProgress);
 			enemy->SetSpawnDelay(static_cast<float>(i * node.spawnInterval));
 			bool isLeader = (spawnCount >= 2) ? (i == 0) : presetSingleLeader;
-			enemy->SetFormationInfo(formationId, isLeader);
+			enemy->SetFormationInfo(formationId, isLeader, i);
+			if (i < static_cast<int>(offsets.size()))
+			{
+				enemy->SetFormationOffset(offsets[i]);
+			}
 
 			if (!node.texturePath.empty())
 			{
@@ -355,7 +359,11 @@ static void LoadEnemiesOnlyFromNode(const LevelObjectData& node, Object3dCommon*
 			enemy->SetSpawnProgress(node.spawnProgress);
 			enemy->SetSpawnDelay(static_cast<float>(i * node.spawnInterval));
 			bool isLeader = (spawnCount >= 2) ? (i == 0) : presetSingleLeader;
-			enemy->SetFormationInfo(formationId, isLeader);
+			enemy->SetFormationInfo(formationId, isLeader, i);
+			if (i < static_cast<int>(offsets.size()))
+			{
+				enemy->SetFormationOffset(offsets[i]);
+			}
 
 			if (!node.texturePath.empty())
 			{

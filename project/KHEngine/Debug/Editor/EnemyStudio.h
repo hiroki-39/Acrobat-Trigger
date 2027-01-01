@@ -179,7 +179,7 @@ private:
     Vector4 backgroundColor_ = { 0.10f, 0.12f, 0.16f, 1.0f };
     bool showPlayer_ = true;
     Vector3 playerPosition_ = { 0.0f, 0.0f, -15.0f }; // 敵の手前に配置
-    bool showCollider_ = false; // 当たり判定ブロック（デフォルト非表示）
+    bool showCollider_ = true;  // 当たり判定の枠（デフォルト表示）
     bool showFormation_ = true;
     bool showGrid_ = true;
     float gridSize_ = 30.0f;

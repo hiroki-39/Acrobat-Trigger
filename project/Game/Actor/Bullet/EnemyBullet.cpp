@@ -26,7 +26,12 @@ void EnemyBullet::Initialize(Object3dCommon* object3dCommon, const Vector3& posi
     object_->SetModel("beam_enemy.obj"); // 敵弾専用ビームモデルを使用
     object_->SetSelectLightings(Object3d::LightingMode::kBeamPlasma); // ビーム発光モード（中心ハイライト + 外縁プラズマ）
     object_->SetEnableLighting(false); // 自発光
-    object_->SetColor({ 1.0f, 0.92f, 0.08f, 1.0f }); // 鮮烈な発光イエロービーム（ボスのバイオレット装甲や背景に対して視認性を大幅向上）
+    // 誘導弾（弧を描くカーブ弾）は鮮やかなオレンジレッド、通常弾はイエローで視認区別する
+    if (isHoming_) {
+        object_->SetColor({ 1.0f, 0.34f, 0.12f, 1.0f });
+    } else {
+        object_->SetColor({ 1.0f, 0.92f, 0.08f, 1.0f });
+    }
     object_->SetTranslate(position);
     object_->SetRotation(rotation_);
     object_->SetScale({ 0.6f, 0.6f, 4.2f }); // プレイヤー弾より少し太めで視認性の高いシャープなレーザー形状
@@ -54,24 +59,28 @@ void EnemyBullet::Update(float gameSpeed) {
         };
 
         float length = std::sqrt(toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z);
-        if (length > 0.0f) {
+        // 一定距離まで迫ったら誘導を切って直進させる（回避後に背後からしつこく追尾しない公平設計）
+        constexpr float kHomingStopDistance = 28.0f;
+        if (length < kHomingStopDistance) {
+            isHoming_ = false;
+        } else if (length > 0.0f) {
             toTarget.x /= length;
             toTarget.y /= length;
             toTarget.z /= length;
-        }
 
-        float speed = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
+            float speed = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
 
-        float homingStrength = 0.08f * gameSpeed; // プレイヤーのホーミングより少し弱めにする
-        velocity_.x += (toTarget.x * speed - velocity_.x) * homingStrength;
-        velocity_.y += (toTarget.y * speed - velocity_.y) * homingStrength;
-        velocity_.z += (toTarget.z * speed - velocity_.z) * homingStrength;
+            float homingStrength = 0.085f * gameSpeed;
+            velocity_.x += (toTarget.x * speed - velocity_.x) * homingStrength;
+            velocity_.y += (toTarget.y * speed - velocity_.y) * homingStrength;
+            velocity_.z += (toTarget.z * speed - velocity_.z) * homingStrength;
 
-        float newLength = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
-        if (newLength > 0.0f) {
-            velocity_.x = (velocity_.x / newLength) * speed;
-            velocity_.y = (velocity_.y / newLength) * speed;
-            velocity_.z = (velocity_.z / newLength) * speed;
+            float newLength = std::sqrt(velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
+            if (newLength > 0.0f) {
+                velocity_.x = (velocity_.x / newLength) * speed;
+                velocity_.y = (velocity_.y / newLength) * speed;
+                velocity_.z = (velocity_.z / newLength) * speed;
+            }
         }
     }
 
