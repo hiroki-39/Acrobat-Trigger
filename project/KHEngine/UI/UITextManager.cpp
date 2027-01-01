@@ -1,4 +1,5 @@
 ﻿#include "UITextManager.h"
+#include "UITextEditorUI.h"
 #include "KHEngine/Core/Services/EngineServices.h"
 #include "KHEngine/Scene/SceneManager.h"
 #include "externals/nlohmann/json.hpp"
@@ -88,7 +89,7 @@ void UITextManager::SetupDefaultScenes()
 		startPrompt.text = "PRESS SPACE TO START";
 		startPrompt.position = { 640.0f, 520.0f };
 		startPrompt.fontSize = 24.0f;
-		startPrompt.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		startPrompt.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		startPrompt.color = { 0.3f, 0.85f, 1.0f, 1.0f };
 		startPrompt.hasOutline = true;
 		startPrompt.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -107,7 +108,7 @@ void UITextManager::SetupDefaultScenes()
 		scoreItem.text = "SCORE: 000000";
 		scoreItem.position = { 40.0f, 30.0f };
 		scoreItem.fontSize = 28.0f;
-		scoreItem.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		scoreItem.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		scoreItem.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		scoreItem.hasOutline = true;
 		scoreItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -124,7 +125,7 @@ void UITextManager::SetupDefaultScenes()
 		lockOnItem.text = "LOCK ON: 0 / 4";
 		lockOnItem.position = { 40.0f, 65.0f };
 		lockOnItem.fontSize = 22.0f;
-		lockOnItem.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		lockOnItem.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		lockOnItem.color = { 0.2f, 0.9f, 1.0f, 1.0f };
 		lockOnItem.hasOutline = true;
 		lockOnItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -170,7 +171,7 @@ void UITextManager::SetupDefaultScenes()
 		readyItem.text = "READY...";
 		readyItem.position = { 640.0f, 280.0f };
 		readyItem.fontSize = 42.0f;
-		readyItem.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
+		readyItem.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		readyItem.color = { 1.0f, 0.9f, 0.3f, 1.0f };
 		readyItem.hasOutline = true;
 		readyItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -188,7 +189,7 @@ void UITextManager::SetupDefaultScenes()
 		missionStartItem.text = "MISSION START!";
 		missionStartItem.position = { 640.0f, 270.0f };
 		missionStartItem.fontSize = 56.0f;
-		missionStartItem.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
+		missionStartItem.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		missionStartItem.color = { 0.24f, 1.0f, 0.55f, 1.0f };
 		missionStartItem.hasOutline = true;
 		missionStartItem.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -206,7 +207,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverTitle.text = "GAME OVER";
 		gameOverTitle.position = { 640.0f, 275.0f };
 		gameOverTitle.fontSize = 64.0f;
-		gameOverTitle.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
+		gameOverTitle.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		gameOverTitle.color = { 0.20f, 0.98f, 1.00f, 1.0f };
 		gameOverTitle.hasOutline = true;
 		gameOverTitle.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -229,7 +230,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverRetry.text = "RETRY MISSION";
 		gameOverRetry.position = { 640.0f, 420.0f };
 		gameOverRetry.fontSize = 28.0f;
-		gameOverRetry.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		gameOverRetry.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		gameOverRetry.color = { 1.0f, 0.9f, 0.6f, 1.0f };
 		gameOverRetry.hasOutline = true;
 		gameOverRetry.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -247,7 +248,7 @@ void UITextManager::SetupDefaultScenes()
 		gameOverTitleNav.text = "RETURN TO TITLE";
 		gameOverTitleNav.position = { 640.0f, 470.0f };
 		gameOverTitleNav.fontSize = 24.0f;
-		gameOverTitleNav.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		gameOverTitleNav.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		gameOverTitleNav.color = { 0.7f, 0.75f, 0.8f, 1.0f };
 		gameOverTitleNav.hasOutline = true;
 		gameOverTitleNav.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -265,7 +266,7 @@ void UITextManager::SetupDefaultScenes()
 		clearTitle.text = "MISSION COMPLETE";
 		clearTitle.position = { 640.0f, 260.0f };
 		clearTitle.fontSize = 54.0f;
-		clearTitle.fontType = ImGuiManager::FontType::kEnglishFiraMonoLarge;
+		clearTitle.fontType = ImGuiManager::FontType::kJapaneseMplusLarge;
 		clearTitle.color = { 1.0f, 0.85f, 0.2f, 1.0f };
 		clearTitle.hasOutline = true;
 		clearTitle.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -283,7 +284,7 @@ void UITextManager::SetupDefaultScenes()
 		clearScore.text = "SCORE: 000000";
 		clearScore.position = { 640.0f, 360.0f };
 		clearScore.fontSize = 32.0f;
-		clearScore.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		clearScore.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		clearScore.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		clearScore.hasOutline = true;
 		clearScore.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -301,7 +302,7 @@ void UITextManager::SetupDefaultScenes()
 		clearReturn.text = "PRESS SPACE TO RETURN TO TITLE";
 		clearReturn.position = { 640.0f, 520.0f };
 		clearReturn.fontSize = 24.0f;
-		clearReturn.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		clearReturn.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		clearReturn.color = { 0.85f, 0.9f, 0.95f, 1.0f };
 		clearReturn.hasOutline = true;
 		clearReturn.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -341,7 +342,7 @@ void UITextManager::SetupDefaultScenes()
 		clearReturn.text = "PRESS SPACE TO RETURN TO TITLE";
 		clearReturn.position = { 640.0f, 520.0f };
 		clearReturn.fontSize = 24.0f;
-		clearReturn.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		clearReturn.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		clearReturn.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		clearReturn.hasOutline = true;
 		clearReturn.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -382,7 +383,7 @@ void UITextManager::SetupDefaultScenes()
 		overRetry.text = "PRESS SPACE TO RETRY";
 		overRetry.position = { 640.0f, 520.0f };
 		overRetry.fontSize = 24.0f;
-		overRetry.fontType = ImGuiManager::FontType::kEnglishFiraMono;
+		overRetry.fontType = ImGuiManager::FontType::kJapaneseMplus;
 		overRetry.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		overRetry.hasOutline = true;
 		overRetry.outlineColor = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -393,19 +394,46 @@ void UITextManager::SetupDefaultScenes()
 	}
 }
 
+std::string UITextManager::InferDefaultGroup(const std::string& id, const std::string& sceneName)
+{
+	if (sceneName == "TITLE") return "タイトル";
+	if (sceneName == "GAMECLEAR") return "クリア画面";
+	if (sceneName == "GAMEOVER") return "ゲームオーバー画面";
+
+	// GAMEPLAY 等の用途別自動分類
+	if (id.rfind("Pause", 0) == 0) return "ポーズメニュー";
+	if (id.rfind("Cutscene", 0) == 0) return "開始演出";
+	if (id.rfind("Boss", 0) == 0) return "ボス戦";
+	if (id.rfind("Execute", 0) == 0 || id.rfind("Clear", 0) == 0 || id.rfind("MissionAccomplished", 0) == 0) return "処刑・クリア演出";
+	if (id.rfind("GameOver", 0) == 0) return "ゲームオーバー";
+	if (id.rfind("Operation", 0) == 0 || id == "operetion") return "操作ガイド";
+	if (id == "Score" || id == "LockOn" || id == "PlayerHP" || id == "MissionAlert") return "通常HUD";
+	return "その他";
+}
+
 void UITextManager::RegisterText(const UITextItem& item, const std::string& sceneName)
 {
-	auto& scene = GetOrCreateScene(sceneName);
+	const std::string targetScene = sceneName.empty() ? currentScene_ : sceneName;
+	auto& scene = GetOrCreateScene(targetScene);
 	auto it = scene.itemMap.find(item.id);
 	if (it != scene.itemMap.end())
 	{
 		scene.items[it->second].text = item.text;
+		if (scene.items[it->second].group.empty())
+		{
+			scene.items[it->second].group = item.group.empty() ? InferDefaultGroup(item.id, targetScene) : item.group;
+		}
 		return;
 	}
 
+	UITextItem stored = item;
+	if (stored.group.empty())
+	{
+		stored.group = InferDefaultGroup(stored.id, targetScene);
+	}
 	size_t newIndex = scene.items.size();
-	scene.items.push_back(item);
-	scene.itemMap[item.id] = newIndex;
+	scene.items.push_back(stored);
+	scene.itemMap[stored.id] = newIndex;
 }
 
 void UITextManager::SetText(const std::string& id, const std::string& text, const std::string& sceneName)
@@ -497,6 +525,7 @@ void UITextManager::SaveSettings()
 			{
 				nlohmann::json j;
 				j["id"] = item.id;
+				j["group"] = item.group.empty() ? InferDefaultGroup(item.id, sName) : item.group;
 				j["text"] = item.text;
 				j["posX"] = item.position.x;
 				j["posY"] = item.position.y;
@@ -552,7 +581,7 @@ void UITextManager::LoadSettings()
 		file >> root;
 		file.close();
 
-		auto parseItemArray = [](const nlohmann::json& arr, SceneTextContainer& dest) {
+		auto parseItemArray = [](const nlohmann::json& arr, SceneTextContainer& dest, const std::string& sName) {
 			dest.items.clear();
 			dest.itemMap.clear();
 			for (const auto& j : arr)
@@ -562,6 +591,11 @@ void UITextManager::LoadSettings()
 
 				UITextItem item;
 				item.id = id;
+				item.group = j.value("group", "");
+				if (item.group.empty())
+				{
+					item.group = InferDefaultGroup(id, sName);
+				}
 				item.text = j.value("text", "");
 				item.position.x = j.value("posX", 0.0f);
 				item.position.y = j.value("posY", 0.0f);
@@ -617,7 +651,7 @@ void UITextManager::LoadSettings()
 				if (arr.is_array())
 				{
 					auto& sceneData = GetOrCreateScene(sName);
-					parseItemArray(arr, sceneData);
+					parseItemArray(arr, sceneData, sName);
 				}
 			}
 		}
@@ -626,7 +660,7 @@ void UITextManager::LoadSettings()
 		{
 			hasLoadedFromFile_ = true;
 			auto& sceneData = GetOrCreateScene("GAMEPLAY");
-			parseItemArray(root["items"], sceneData);
+			parseItemArray(root["items"], sceneData, "GAMEPLAY");
 		}
 	}
 	catch (...)
@@ -637,243 +671,7 @@ void UITextManager::LoadSettings()
 #ifdef USE_IMGUI
 void UITextManager::DrawImGuiEditor()
 {
-	ImGui::TextColored(ImVec4(0.2f, 0.8f, 1.0f, 1.0f), "■ UIテキスト配置エディタ (シーン別)");
-	ImGui::Separator();
-
-	// 編集対象シーン選択
-	ImGui::Text("編集対象シーン:");
-	ImGui::SameLine();
-
-	std::vector<const char*> sceneNamePtrs;
-	int currentSceneIdx = -1;
-	for (size_t i = 0; i < knownScenes_.size(); ++i)
-	{
-		sceneNamePtrs.push_back(knownScenes_[i].c_str());
-		if (knownScenes_[i] == editingScene_)
-		{
-			currentSceneIdx = static_cast<int>(i);
-		}
-	}
-
-	if (currentSceneIdx == -1)
-	{
-		knownScenes_.push_back(editingScene_);
-		sceneNamePtrs.push_back(editingScene_.c_str());
-		currentSceneIdx = static_cast<int>(knownScenes_.size() - 1);
-	}
-
-	if (ImGui::Combo("##SelectEditingScene", &currentSceneIdx, sceneNamePtrs.data(), static_cast<int>(sceneNamePtrs.size())))
-	{
-		SetEditingScene(knownScenes_[currentSceneIdx]);
-	}
-
-	ImGui::SameLine();
-	ImGui::Checkbox("実行中シーンに自動追従", &followActiveScene_);
-
-	ImGui::Spacing();
-
-	// 保存 & 読み込みボタン
-	if (ImGui::Button("設定を保存 (Save JSON)", ImVec2(160, 26)))
-	{
-		SaveSettings();
-	}
-	ImGui::SameLine();
-	if (ImGui::Button("設定を再読込 (Reload)", ImVec2(140, 26)))
-	{
-		LoadSettings();
-	}
-	ImGui::SameLine();
-	ImGui::Checkbox("選択枠を表示", &showGizmo_);
-	ImGui::SameLine();
-	ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "(配置変更は自動保存されます)");
-
-	ImGui::Spacing();
-
-	// アイテム新規追加
-	static char newIdBuffer[64] = "";
-	ImGui::InputTextWithHint("##NewTextID", "新規登録ID (例: StageName)", newIdBuffer, sizeof(newIdBuffer));
-	ImGui::SameLine();
-	if (ImGui::Button("追加 (Add)") && strlen(newIdBuffer) > 0)
-	{
-		std::string newId = newIdBuffer;
-		auto& scene = GetOrCreateScene(editingScene_);
-		if (scene.itemMap.find(newId) == scene.itemMap.end())
-		{
-			UITextItem newItem;
-			newItem.id = newId;
-			newItem.text = newId;
-			newItem.position = { 640.0f, 360.0f };
-			RegisterText(newItem, editingScene_);
-			newIdBuffer[0] = '\0';
-			selectedItemIndex_ = static_cast<int>(scene.items.size() - 1);
-			SaveSettings();
-		}
-	}
-
-	ImGui::Separator();
-
-	auto& scene = GetOrCreateScene(editingScene_);
-	if (scene.items.empty())
-	{
-		ImGui::TextDisabled("シーン「%s」に登録されているUIテキストがありません。", editingScene_.c_str());
-		return;
-	}
-
-	if (selectedItemIndex_ >= static_cast<int>(scene.items.size()))
-	{
-		selectedItemIndex_ = 0;
-	}
-
-	// リスト表示とプロパティ
-	ImGui::Columns(2, "UITextColumns", true);
-	static bool setColWidth = true;
-	if (setColWidth)
-	{
-		ImGui::SetColumnWidth(0, 160.0f);
-		setColWidth = false;
-	}
-
-	// 左カラム: アイテムリスト
-	ImGui::BeginChild("TextItemList", ImVec2(0, 280), true);
-	for (int i = 0; i < static_cast<int>(scene.items.size()); ++i)
-	{
-		std::string label = scene.items[i].id;
-		if (!scene.items[i].isVisible)
-		{
-			label += " (非表示)";
-		}
-		if (ImGui::Selectable(label.c_str(), selectedItemIndex_ == i))
-		{
-			selectedItemIndex_ = i;
-		}
-	}
-	ImGui::EndChild();
-
-	ImGui::NextColumn();
-
-	// 右カラム: 選択中アイテムの編集
-	if (selectedItemIndex_ >= 0 && selectedItemIndex_ < static_cast<int>(scene.items.size()))
-	{
-		auto& item = scene.items[selectedItemIndex_];
-
-		ImGui::BeginChild("TextItemProps", ImVec2(0, 280), false);
-		ImGui::Text("ID: %s (シーン: %s)", item.id.c_str(), editingScene_.c_str());
-		ImGui::SameLine();
-		if (ImGui::Button("削除 (Delete)") && scene.items.size() > 1)
-		{
-			scene.items.erase(scene.items.begin() + selectedItemIndex_);
-			scene.itemMap.clear();
-			for (size_t k = 0; k < scene.items.size(); ++k)
-			{
-				scene.itemMap[scene.items[k].id] = k;
-			}
-			selectedItemIndex_ = 0;
-			SaveSettings();
-			ImGui::EndChild();
-			ImGui::Columns(1);
-			return;
-		}
-
-		bool isChanged = false;
-		if (ImGui::Checkbox("表示 (Visible)", &item.isVisible)) isChanged = true;
-
-		// 表示文字列
-		char textBuf[256];
-		strncpy_s(textBuf, item.text.c_str(), sizeof(textBuf));
-		if (ImGui::InputText("表示文字列", textBuf, sizeof(textBuf)))
-		{
-			item.text = textBuf;
-			isChanged = true;
-		}
-
-		// 座標ドラッグ (1280x720 基準)
-		if (ImGui::DragFloat2("座標 (X, Y)", &item.position.x, 1.0f, 0.0f, 1280.0f, "%.1f")) isChanged = true;
-
-		// 位置プリセットボタン
-		ImGui::TextDisabled("プリセット位置:");
-		ImGui::SameLine();
-		if (ImGui::SmallButton("左上")) { item.position = { 40.0f, 30.0f }; item.align = UITextAlign::kLeft; isChanged = true; }
-		ImGui::SameLine();
-		if (ImGui::SmallButton("右上")) { item.position = { 1240.0f, 30.0f }; item.align = UITextAlign::kRight; isChanged = true; }
-		ImGui::SameLine();
-		if (ImGui::SmallButton("中央")) { item.position = { 640.0f, 360.0f }; item.align = UITextAlign::kCenter; isChanged = true; }
-		ImGui::SameLine();
-		if (ImGui::SmallButton("下中央")) { item.position = { 640.0f, 650.0f }; item.align = UITextAlign::kCenter; isChanged = true; }
-
-		// 揃え
-		int alignInt = static_cast<int>(item.align);
-		const char* alignNames[] = { "左揃え (Left)", "中央揃え (Center)", "右揃え (Right)" };
-		if (ImGui::Combo("テキスト揃え", &alignInt, alignNames, IM_ARRAYSIZE(alignNames)))
-		{
-			item.align = static_cast<UITextAlign>(alignInt);
-			isChanged = true;
-		}
-
-		// フォント選択
-		int fontInt = static_cast<int>(item.fontType);
-		const char* fontNames[] = {
-			"デフォルト (YuGoth 14px)",
-			"日本語 MPLUS (24px)",
-			"日本語 MPLUS 大 (48px)",
-			"等幅英数 FiraMono (24px)",
-			"等幅英数 FiraMono 大 (48px)"
-		};
-		if (ImGui::Combo("フォント", &fontInt, fontNames, IM_ARRAYSIZE(fontNames)))
-		{
-			item.fontType = static_cast<ImGuiManager::FontType>(fontInt);
-			isChanged = true;
-		}
-
-		// サイズ
-		if (ImGui::SliderFloat("フォントサイズ (px)", &item.fontSize, 10.0f, 100.0f, "%.1f")) isChanged = true;
-
-		// 文字色
-		if (ImGui::ColorEdit4("文字色 (Color)", &item.color.x)) isChanged = true;
-
-		// 縁取り (アウトライン)
-		if (ImGui::CollapsingHeader("縁取り設定 (Outline)", ImGuiTreeNodeFlags_DefaultOpen))
-		{
-			if (ImGui::Checkbox("縁取りを有効化", &item.hasOutline)) isChanged = true;
-			if (item.hasOutline)
-			{
-				if (ImGui::SliderFloat("縁取り太さ", &item.outlineThickness, 0.5f, 5.0f, "%.1f")) isChanged = true;
-				if (ImGui::ColorEdit4("縁取り色", &item.outlineColor.x)) isChanged = true;
-			}
-		}
-
-		// ドロップシャドウ
-		if (ImGui::CollapsingHeader("影設定 (Shadow)"))
-		{
-			if (ImGui::Checkbox("影を有効化", &item.hasShadow)) isChanged = true;
-			if (item.hasShadow)
-			{
-				if (ImGui::DragFloat2("影オフセット", &item.shadowOffset.x, 0.5f, -20.0f, 20.0f, "%.1f")) isChanged = true;
-				if (ImGui::ColorEdit4("影の色", &item.shadowColor.x)) isChanged = true;
-			}
-		}
-
-		// 下線 (アンダーバー)
-		if (ImGui::CollapsingHeader("下線設定 (Underline)", item.hasUnderline ? ImGuiTreeNodeFlags_DefaultOpen : 0))
-		{
-			if (ImGui::Checkbox("下線を有効化", &item.hasUnderline)) isChanged = true;
-			if (item.hasUnderline)
-			{
-				if (ImGui::SliderFloat("下線の長さ (幅)", &item.underlineWidth, 10.0f, 1280.0f, "%.1f")) isChanged = true;
-				if (ImGui::SliderFloat("下線の太さ", &item.underlineThickness, 0.5f, 20.0f, "%.1f")) isChanged = true;
-				if (ImGui::DragFloat("Yオフセット (上下位置)", &item.underlineOffsetY, 0.5f, -100.0f, 200.0f, "%.1f")) isChanged = true;
-				if (ImGui::ColorEdit4("下線の色", &item.underlineColor.x)) isChanged = true;
-			}
-			}
-
-		if (isChanged)
-		{
-			SaveSettings();
-		}
-
-		ImGui::EndChild();
-	}
-
-	ImGui::Columns(1);
+	UITextEditorUI::Draw(*this);
 }
 
 void UITextManager::Draw(ImDrawList* drawList, const ImVec2& screenOffset, const ImVec2& screenSize)

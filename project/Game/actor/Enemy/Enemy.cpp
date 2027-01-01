@@ -1,4 +1,5 @@
 #include "Enemy.h"
+#include "EnemyBehaviors.h"
 #include "KHEngine/Graphics/3d/Model/ModelManager.h"
 #include "KHEngine/Graphics/Resource/Texture/TextureManager.h"
 #include "Game/Actor/Player/Player.h"
@@ -21,136 +22,11 @@ void IEnemyBehavior::LookAtPlayer(Object3d* object, const Vector3& pos, const Ve
 namespace {
 
 // 敵行動・演出の共通定数群
-constexpr float kDespawnBehindCameraZ = 30.0f;
-constexpr float kDefaultPatrolHorizontalAmp = 15.0f;
-constexpr float kDefaultPatrolVerticalAmp = 8.0f;
-constexpr float kDefaultHoverAmp = 8.0f;
-constexpr float kDefaultSinWaveAmp = 12.0f;
-constexpr float kWaveFreqScale = 0.04f;
-constexpr float kHoverFreqX = 0.03f;
-constexpr float kHoverFreqY = 0.06f;
-constexpr float kHoverAmpScaleX = 0.3f;
-constexpr float kHoverAmpScaleY = 0.2f;
-constexpr float kStraightSpeedScale = 0.7f;
-constexpr float kTurretAimLerp = 0.1f;
 constexpr float kDefaultSpawnDistance = 800.0f;
 constexpr float kDamageFlashFrames = 6.0f;
+constexpr float kShootTelegraphFrames = 21.0f; // 発射約0.35秒前から赤オレンジに脈動発光
+constexpr float kMinShootForwardDist = 8.0f;   // カメラ後方待機・追い抜き前は無効射撃しない
 constexpr Vector4 kEnemyDamageFlashColor = { 2.0f, 2.0f, 2.0f, 1.0f };
-
-class PathBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        if (ctx.movePath && ctx.movePath->IsValid()) {
-            ctx.pathProgress += (ctx.moveSpeed * 0.5f * ctx.gameSpeed) / ctx.movePath->GetTotalLength();
-            if (ctx.pathProgress > 1.0f) {
-                ctx.isDead = true;
-            } else {
-                ctx.position = ctx.movePath->GetPosition(ctx.pathProgress);
-                Vector3 forward = ctx.movePath->GetForward(ctx.pathProgress);
-                float yaw = std::atan2(forward.x, forward.z);
-                float pitch = std::asin(std::clamp(-forward.y, -1.0f, 1.0f));
-                if (ctx.object) ctx.object->SetRotation({ pitch, yaw, 0.0f });
-            }
-        }
-    }
-};
-
-class PatrolHorizontalBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultPatrolHorizontalAmp;
-        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * ctx.moveSpeed * kWaveFreqScale) * amp;
-        ctx.position.y = ctx.spawnPos.y;
-        ctx.position.z = ctx.spawnPos.z;
-        LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
-    }
-};
-
-class PatrolVerticalBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultPatrolVerticalAmp;
-        ctx.position.x = ctx.spawnPos.x;
-        ctx.position.y = ctx.spawnPos.y + std::sin(ctx.activeTimer * ctx.moveSpeed * kWaveFreqScale) * amp;
-        ctx.position.z = ctx.spawnPos.z;
-        LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
-    }
-};
-
-class HoverShootBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultHoverAmp;
-        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * kHoverFreqX) * (amp * kHoverAmpScaleX);
-        ctx.position.y = ctx.spawnPos.y + std::sin(ctx.activeTimer * kHoverFreqY) * (amp * kHoverAmpScaleY);
-        ctx.position.z = ctx.spawnPos.z;
-        LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
-    }
-};
-
-class SinWaveBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        float amp = (ctx.moveAmplitude > 0.0f) ? ctx.moveAmplitude : kDefaultSinWaveAmp;
-        ctx.position.z -= ctx.moveSpeed * 0.5f * ctx.gameSpeed;
-        ctx.position.x = ctx.spawnPos.x + std::sin(ctx.activeTimer * kWaveFreqScale) * amp;
-        LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
-    }
-};
-
-class StraightBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        ctx.position.z -= ctx.moveSpeed * kStraightSpeedScale * ctx.gameSpeed;
-        LookAtPlayer(ctx.object, ctx.position, ctx.playerWorldPos);
-        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
-    }
-};
-
-class TurretBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        if (!ctx.object) return;
-        Vector3 rot = ctx.object->GetRotation();
-        Vector3 toPlayer = { ctx.playerWorldPos.x - ctx.position.x, ctx.playerWorldPos.y - ctx.position.y, ctx.playerWorldPos.z - ctx.position.z };
-        float yaw = std::atan2(toPlayer.x, toPlayer.z);
-        float distXZ = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
-        float pitch = std::asin(std::clamp(-toPlayer.y / (std::max)(1.0f, std::sqrt(distXZ * distXZ + toPlayer.y * toPlayer.y)), -1.0f, 1.0f));
-        rot.y += (yaw - rot.y) * kTurretAimLerp;
-        rot.x += (pitch - rot.x) * kTurretAimLerp;
-        ctx.object->SetRotation(rot);
-        if (ctx.position.z < ctx.cameraPos.z - kDespawnBehindCameraZ) ctx.isDead = true;
-    }
-    bool ShouldClampHeight() const override { return false; }
-};
-
-class FallbackBehavior final : public IEnemyBehavior {
-public:
-    void Update(Context& ctx) override {
-        ctx.position.z -= ctx.moveSpeed * 0.5f * ctx.gameSpeed;
-        if (ctx.object) {
-            Vector3 toPlayer = { ctx.playerWorldPos.x - ctx.position.x, ctx.playerWorldPos.y - ctx.position.y, ctx.playerWorldPos.z - ctx.position.z };
-            float yaw = std::atan2(toPlayer.x, toPlayer.z);
-            ctx.object->SetRotation({ 0.0f, yaw, 0.0f });
-        }
-        if (ctx.position.z < ctx.cameraPos.z - 30.0f) ctx.isDead = true;
-    }
-};
-
-std::unique_ptr<IEnemyBehavior> CreateEnemyBehavior(const std::string& behavior) {
-    if (behavior == "PATH") return std::make_unique<PathBehavior>();
-    if (behavior == "PATROL_H") return std::make_unique<PatrolHorizontalBehavior>();
-    if (behavior == "PATROL_V") return std::make_unique<PatrolVerticalBehavior>();
-    if (behavior == "HOVER_SHOOT" || behavior == "HOVER") return std::make_unique<HoverShootBehavior>();
-    if (behavior == "SIN_WAVE") return std::make_unique<SinWaveBehavior>();
-    if (behavior == "STRAIGHT") return std::make_unique<StraightBehavior>();
-    if (behavior == "TURRET" || behavior == "STAY") return std::make_unique<TurretBehavior>();
-    return std::make_unique<FallbackBehavior>();
-}
 
 } // namespace
 
@@ -271,6 +147,21 @@ void Enemy::SetMovePath(std::unique_ptr<Rail> path) {
     movePath_ = std::move(path);
     pathProgress_ = 0.0f;
     if (movePath_ && movePath_->IsValid()) {
+        // プリセットで PATH_* 系（PATH_SPREAD_BREAK / PATH_ASSAULT / PATH_SPIRAL 等）が指定されていれば尊重し、
+        // それ以外の行動パターンなら既定のレール飛行(PATH)へ自動切り替え
+        if (behavior_ != "PATH" && behavior_.rfind("PATH_", 0) != 0) {
+            behavior_ = "PATH";
+        }
+        behaviorStrategy_.reset();
+
+        // 横・縦方向への広がりが無い直列編隊（NONE / TRAIN）のみ、1機あたり約0.3秒の時間差トレイン発進を自動適用
+        const float lateralOffLenSq = formationOffset_.x * formationOffset_.x + formationOffset_.y * formationOffset_.y;
+        const bool hasLateralFormation = (lateralOffLenSq > 0.01f);
+        if (!hasLateralFormation && formationIndex_ > 0 && spawnDelay_ <= 0.0f) {
+            constexpr float kAutoPathTrainDelayFrames = 18.0f;
+            spawnDelay_ = static_cast<float>(formationIndex_) * kAutoPathTrainDelayFrames;
+        }
+
         position_ = movePath_->GetPosition(0.0f);
         spawnPos_ = position_;
         if (object_) {
@@ -311,10 +202,15 @@ void Enemy::Update(const Vector3& cameraPos, const Vector3& cameraForward, Playe
         object_->SetColor(color_);
     }
 
+    if (!behaviorStrategy_) {
+        behaviorStrategy_ = CreateEnemyBehavior(behavior_);
+    }
+
     if (!isActive_) {
         // アクティブ化判定: プレイヤー（またはカメラ）との距離が一定以内になったら動き出す
         float distance = std::sqrt((position_.x - playerWorldPos.x)*(position_.x - playerWorldPos.x) + (position_.z - playerWorldPos.z)*(position_.z - playerWorldPos.z));
-        float distThreshold = (spawnDist_ > 0.0f) ? spawnDist_ : kDefaultSpawnDistance;
+        float behaviorDist = behaviorStrategy_ ? behaviorStrategy_->GetActivationDistance() : -1.0f;
+        float distThreshold = (behaviorDist > 0.0f) ? behaviorDist : ((spawnDist_ > 0.0f) ? spawnDist_ : kDefaultSpawnDistance);
         if (distance < distThreshold) {
             isActive_ = true;
         } else {
@@ -332,15 +228,15 @@ void Enemy::Update(const Vector3& cameraPos, const Vector3& cameraForward, Playe
     activeTimer_ += gameSpeed;
 
     // --- 行動パターンの実行（ポリモーフィズム） ---
-    if (!behaviorStrategy_) {
-        behaviorStrategy_ = CreateEnemyBehavior(behavior_);
-    }
     IEnemyBehavior::Context behaviorCtx{
         position_, spawnPos_, object_.get(), movePath_.get(), pathProgress_,
         moveSpeed_, moveAmplitude_, activeTimer_, isDead_,
-        playerWorldPos, cameraPos, gameSpeed
+        playerWorldPos, cameraPos, cameraForward, gameSpeed, formationIndex_, formationOffset_,
+        justDamaged_, justFired_
     };
     behaviorStrategy_->Update(behaviorCtx);
+    justDamaged_ = false;
+    justFired_ = false;
 
     // 高さの制限（クランプ：明示的に制限が設定されている移動敵のみ適用）
     if (hasHeightLimit_ && behaviorStrategy_->ShouldClampHeight()) {
@@ -348,21 +244,93 @@ void Enemy::Update(const Vector3& cameraPos, const Vector3& cameraForward, Playe
         if (position_.y < minY_) position_.y = minY_;
     }
 
-    // 弾の発射処理
-    if (shootInterval_ > 0.0f && isActive_ && !isDead_) {
+    // 弾の発射処理および射撃予兆（発射0.35秒前から赤〜高輝度オレンジへ脈動発光）
+    Vector3 relFromCam = { position_.x - cameraPos.x, position_.y - cameraPos.y, position_.z - cameraPos.z };
+    float forwardDist = relFromCam.x * cameraForward.x + relFromCam.y * cameraForward.y + relFromCam.z * cameraForward.z;
+    bool inFrontOfCamera = (forwardDist >= kMinShootForwardDist);
+
+    if (shootInterval_ > 0.0f && isActive_ && !isDead_ && inFrontOfCamera) {
         attackTimer_ += gameSpeed;
+
+        // 射撃予兆（テレグラフ）：被弾白フラッシュ中でなければ赤〜オレンジへ点滅発光
+        float remainToFire = shootInterval_ - attackTimer_;
+        if (invincibilityTimer_ <= 0.0f && remainToFire > 0.0f && remainToFire <= kShootTelegraphFrames) {
+            float chargeRatio = 1.0f - (remainToFire / kShootTelegraphFrames);
+            float pulse = 0.5f + 0.5f * std::sin(chargeRatio * 22.0f);
+            Vector4 telegraphCol = {
+                color_.x + (2.4f - color_.x) * (0.55f + 0.45f * pulse),
+                color_.y * (1.0f - 0.65f * chargeRatio) + 0.35f * pulse,
+                color_.z * (1.0f - 0.85f * chargeRatio),
+                color_.w
+            };
+            object_->SetColor(telegraphCol);
+        }
+
+        auto fireBullet = [&]() {
+            auto bullet = std::make_unique<EnemyBullet>();
+            // リーダー機・らせん遊撃隊・誘導弾設定は「弧を描いて回り込むカーブ誘導弾」を発射
+            const bool useArcHoming = isHomingBullet_ || isFormationLeader_ || (behavior_ == "PATH_SPIRAL");
+            Vector3 toPlayer = { playerWorldPos.x - position_.x, playerWorldPos.y - position_.y, playerWorldPos.z - position_.z };
+            float len = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y + toPlayer.z * toPlayer.z);
+            if (len > 0.0001f) {
+                toPlayer = { toPlayer.x / len, toPlayer.y / len, toPlayer.z / len };
+            } else {
+                toPlayer = { 0.0f, 0.0f, -1.0f };
+            }
+
+            Vector3 launchDir = toPlayer;
+            if (useArcHoming) {
+                // 後続機と重ならないよう左右交互＋斜め上へ膨らませてからプレイヤーへ弧を描いて向かう
+                Vector3 worldUp = { 0.0f, 1.0f, 0.0f };
+                Vector3 side = {
+                    worldUp.y * toPlayer.z - worldUp.z * toPlayer.y,
+                    worldUp.z * toPlayer.x - worldUp.x * toPlayer.z,
+                    worldUp.x * toPlayer.y - worldUp.y * toPlayer.x
+                };
+                float sideLen = std::sqrt(side.x * side.x + side.y * side.y + side.z * side.z);
+                if (sideLen > 0.0001f) {
+                    side = { side.x / sideLen, side.y / sideLen, side.z / sideLen };
+                } else {
+                    side = { 1.0f, 0.0f, 0.0f };
+                }
+                float arcSign = ((shotSequenceCount_ + formationIndex_) % 2 == 0) ? 1.0f : -1.0f;
+                constexpr float kArcSideBias = 0.68f;
+                constexpr float kArcUpBias = 0.42f;
+                launchDir = {
+                    toPlayer.x + side.x * (arcSign * kArcSideBias),
+                    toPlayer.y + kArcUpBias,
+                    toPlayer.z + side.z * (arcSign * kArcSideBias)
+                };
+                float lLen = std::sqrt(launchDir.x * launchDir.x + launchDir.y * launchDir.y + launchDir.z * launchDir.z);
+                if (lLen > 0.0001f) {
+                    launchDir = { launchDir.x / lLen, launchDir.y / lLen, launchDir.z / lLen };
+                }
+            }
+
+            Vector3 velocity = { launchDir.x * bulletSpeed_, launchDir.y * bulletSpeed_, launchDir.z * bulletSpeed_ };
+            bullet->Initialize(object3dCommon_, position_, velocity, useArcHoming, player);
+            enemyBullets.push_back(std::move(bullet));
+            ++shotSequenceCount_;
+        };
+
+        // 強襲隊(PATH_ASSAULT)の2連バースト追撃処理
+        if (pendingBurstShots_ > 0) {
+            burstCooldown_ -= gameSpeed;
+            if (burstCooldown_ <= 0.0f) {
+                fireBullet();
+                --pendingBurstShots_;
+                burstCooldown_ = 10.0f;
+            }
+        }
+
         if (attackTimer_ >= shootInterval_) {
             attackTimer_ = 0.0f;
-            auto bullet = std::make_unique<EnemyBullet>();
-            bool isHoming = isHomingBullet_;
-            Vector3 toPlayer = { playerWorldPos.x - position_.x, playerWorldPos.y - position_.y, playerWorldPos.z - position_.z };
-            float len = std::sqrt(toPlayer.x*toPlayer.x + toPlayer.y*toPlayer.y + toPlayer.z*toPlayer.z);
-            if (len > 0.0f) {
-                toPlayer = { toPlayer.x/len, toPlayer.y/len, toPlayer.z/len };
+            fireBullet();
+            justFired_ = true;
+            if (behavior_ == "PATH_ASSAULT") {
+                pendingBurstShots_ = 1;
+                burstCooldown_ = 10.0f;
             }
-            Vector3 velocity = { toPlayer.x * bulletSpeed_, toPlayer.y * bulletSpeed_, toPlayer.z * bulletSpeed_ };
-            bullet->Initialize(object3dCommon_, position_, velocity, isHoming, player);
-            enemyBullets.push_back(std::move(bullet));
         }
     }
 
@@ -378,7 +346,7 @@ void Enemy::Update(const Vector3& cameraPos, const Vector3& cameraForward, Playe
 }
 
 void Enemy::Draw() {
-    if ((!isDead_ || isDissolving_) && isActive_ && object_) {
+    if ((!isDead_ || isDissolving_) && isActive_ && spawnDelay_ <= 0.0f && object_) {
         object_->Draw();
     }
 }
@@ -393,9 +361,11 @@ void Enemy::OnCollision(float damage) {
     if (isDead_) return;
     hp_ -= damage;
     invincibilityTimer_ = kDamageFlashFrames; // 被弾フラッシュ演出用タイマー（約0.1秒）
+    justDamaged_ = true;
     
     if (hp_ <= 0.0f) {
         isDead_ = true;
+        wasDefeatedByPlayer_ = true;
         isDissolving_ = true;
         dissolveTimer_ = 0.0f;
     }
@@ -405,8 +375,32 @@ void Enemy::Kill() {
     if (isDead_) return;
     hp_ = 0;
     isDead_ = true;
+    wasDefeatedByPlayer_ = true;
     isDissolving_ = true;
     dissolveTimer_ = 0.0f;
+}
+
+void Enemy::SetFormationInfo(int formationId, bool isLeader, int formationIndex) {
+    formationId_ = formationId;
+    formationIndex_ = formationIndex;
+    isFormationLeader_ = isLeader;
+    if (isLeader) {
+        // リーダー機は視覚的に判別しやすいようゴールド強調カラー＋1.25倍サイズへ
+        constexpr float kLeaderScaleMul = 1.25f;
+        color_ = { 1.0f, 0.85f, 0.25f, 1.0f };
+        if (object_) {
+            Vector3 s = object_->GetScale();
+            object_->SetScale({ s.x * kLeaderScaleMul, s.y * kLeaderScaleMul, s.z * kLeaderScaleMul });
+            object_->SetColor(color_);
+            object_->Update();
+        }
+        collider_.radius *= kLeaderScaleMul;
+        collider_.size = {
+            collider_.size.x * kLeaderScaleMul,
+            collider_.size.y * kLeaderScaleMul,
+            collider_.size.z * kLeaderScaleMul
+        };
+    }
 }
 
 bool Enemy::CheckCollision(const Sphere& bulletSphere) const {

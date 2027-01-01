@@ -957,7 +957,7 @@ void BossBattleController::DrawUI(bool isStartCutscene, bool isGameOver, bool is
 
 			// フォントサイズは設定ファイルから取得（デフォルト 28px で大きく見やすい！）
 			float tFontSize = (timerItem ? timerItem->fontSize : 28.0f) * scale;
-			ImFont* timerFont = (timerItem && imguiManager) ? imguiManager->GetFont(timerItem->fontType) : (imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kEnglishFiraMono) : fontMplus);
+			ImFont* timerFont = (timerItem && imguiManager) ? imguiManager->GetFont(timerItem->fontType) : (imguiManager ? imguiManager->GetFont(ImGuiManager::FontType::kJapaneseMplus) : fontMplus);
 			if (!timerFont) timerFont = fontMplus;
 
 			ImVec2 tSize = timerFont->CalcTextSizeA(tFontSize, FLT_MAX, -1.0f, fullTimerStr.c_str());

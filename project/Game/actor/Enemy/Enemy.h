@@ -29,7 +29,12 @@ public:
 		bool& isDead;
 		const KHEngine::Vector3& playerWorldPos;
 		const KHEngine::Vector3& cameraPos;
+		const KHEngine::Vector3& cameraForward;
 		float gameSpeed;
+		int formationIndex;
+		const KHEngine::Vector3& formationOffset;
+		bool justDamaged;
+		bool justFired;
 	};
 
 	/// <summary>
@@ -48,6 +53,12 @@ public:
 	/// </summary>
 	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	virtual bool ShouldClampHeight() const { return true; }
+
+	/// <summary>
+	/// 行動パターン固有のアクティブ化距離を取得する（0以下なら既定の spawnDist_ を使用）
+	/// カメラローカル曲線飛行（SF_*）は800m先の編隊が一斉集合しないよう近めの距離で起動する
+	/// </summary>
+	virtual float GetActivationDistance() const { return -1.0f; }
 
 protected:
 	/// <summary>
@@ -254,6 +265,31 @@ public:
 	/// <returns>条件を満たす場合はtrue、それ以外はfalse。</returns>
 	bool CheckRaycast(const KHEngine::Ray& ray, float* outDist) const;
 
+	/// <summary>
+	/// 所属艦隊ID・リーダー機設定・編隊内インデックスを適用する（リーダー機はサイズ・カラーを強調）
+	/// </summary>
+	void SetFormationInfo(int formationId, bool isLeader, int formationIndex = 0);
+
+	/// <summary>
+	/// 編隊内のローカル陣形オフセット（V字・横隊・円陣等）を設定する
+	/// </summary>
+	void SetFormationOffset(const KHEngine::Vector3& offset) { formationOffset_ = offset; }
+
+	/// <summary>
+	/// 所属艦隊IDを取得する（-1は単体）
+	/// </summary>
+	int GetFormationId() const { return formationId_; }
+
+	/// <summary>
+	/// リーダー機（メモリ確定ドロップ対象）かどうかを判定する
+	/// </summary>
+	bool IsFormationLeader() const { return isFormationLeader_; }
+
+	/// <summary>
+	/// プレイヤーの攻撃によって撃破されたかどうかを判定する（画面外逃亡による消滅と区別）
+	/// </summary>
+	bool WasDefeatedByPlayer() const { return wasDefeatedByPlayer_; }
+
 private:
 	std::unique_ptr<KHEngine::Object3d> object_;
 	std::unique_ptr<KHEngine::Object3d> colliderObject_; // デバッグ描画用オブジェクト
@@ -299,8 +335,17 @@ private:
 	float maxY_ = 1000.0f;
 	float minY_ = -1000.0f;
 	int formationId_ = -1;
+	int formationIndex_ = 0;
+	KHEngine::Vector3 formationOffset_ = { 0.0f, 0.0f, 0.0f };
+	bool isFormationLeader_ = false;
+	bool wasDefeatedByPlayer_ = false;
 	float invincibilityTimer_ = 0.0f;
 	float attackTimer_ = 0.0f;
+	bool justDamaged_ = false;
+	bool justFired_ = false;
+	int pendingBurstShots_ = 0;
+	float burstCooldown_ = 0.0f;
+	int shotSequenceCount_ = 0;
 	KHEngine::Vector3 dashVelocity_ = { 0.0f, 0.0f, 0.0f };
 	KHEngine::Vector4 color_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 	KHEngine::Vector3 rotation_ = { 0.0f, 3.14159265f, 0.0f };

@@ -154,16 +154,58 @@ void CollisionManager::CheckPlayerAttacksVsEnemies(CollisionContext& ctx)
             if (!(*it)->IsDeathRewardGiven())
             {
                 (*it)->MarkDeathRewardGiven();
-                Vector3 deadPos = (*it)->GetVisualPosition();
-                if (ctx.score) *ctx.score += 100;
-                if (ctx.onEnemyKilled) ctx.onEnemyKilled(deadPos, 100);
-                if (ctx.onSpawnEnemyDissolve) ctx.onSpawnEnemyDissolve(deadPos);
+                // プレイヤーに撃破された敵のみスコア・撃破数・ディゾルブ演出を付与する
+                // （画面外やレール終端で自然消滅した敵は演出・SEなしで即座に消去する）
+                if ((*it)->WasDefeatedByPlayer())
+                {
+                    Vector3 deadPos = (*it)->GetVisualPosition();
+                    if (ctx.score) *ctx.score += 100;
+                    if (ctx.onEnemyKilled) ctx.onEnemyKilled(deadPos, 100);
+                    if (ctx.onSpawnEnemyDissolve) ctx.onSpawnEnemyDissolve(deadPos);
+                }
             }
             if ((*it)->IsReadyToErase())
             {
-                if (ctx.onEnemyDissolveFinished)
+                static std::vector<int> sEscapedFormationIds;
+                const int fId = (*it)->GetFormationId();
+                const bool defeated = (*it)->WasDefeatedByPlayer();
+
+                if (!defeated)
                 {
-                    ctx.onEnemyDissolveFinished((*it)->GetVisualPosition());
+                    // 画面外へ逃亡して消滅した敵がいる艦隊は全滅ボーナス対象外にする
+                    if (fId > 0 && std::find(sEscapedFormationIds.begin(), sEscapedFormationIds.end(), fId) == sEscapedFormationIds.end())
+                    {
+                        if (sEscapedFormationIds.size() > 256)
+                        {
+                            sEscapedFormationIds.erase(sEscapedFormationIds.begin());
+                        }
+                        sEscapedFormationIds.push_back(fId);
+                    }
+                }
+                else if (ctx.onEnemyDissolveFinished)
+                {
+                    const bool isLeader = (*it)->IsFormationLeader();
+                    bool isFormationWipedOut = false;
+
+                    if (fId > 0)
+                    {
+                        bool hasEscaped = (std::find(sEscapedFormationIds.begin(), sEscapedFormationIds.end(), fId) != sEscapedFormationIds.end());
+                        if (!hasEscaped)
+                        {
+                            bool hasRemainingAlly = false;
+                            for (const auto& other : (*ctx.enemies))
+                            {
+                                if (other.get() != (*it).get() && other->GetFormationId() == fId)
+                                {
+                                    hasRemainingAlly = true;
+                                    break;
+                                }
+                            }
+                            isFormationWipedOut = !hasRemainingAlly;
+                        }
+                    }
+
+                    ctx.onEnemyDissolveFinished((*it)->GetVisualPosition(), isLeader, isFormationWipedOut);
                 }
                 it = ctx.enemies->erase(it);
             }

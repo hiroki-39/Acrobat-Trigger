@@ -463,6 +463,19 @@ void PlayerModularParts::EquipMemory(Player& player, MemoryType type) {
         return;
     }
 
+    // すでに特殊武器を装備中の場合：
+    // ・同じ種類のメモリ -> 残弾を満タンへ補充
+    // ・別種類のメモリ   -> 強制上書きせず「待機スロット（pendingMemoryType_）」に1枠ストック
+    const MemoryType currentType = player.weaponManager_.GetCurrentType();
+    if (currentType != MemoryType::kNone) {
+        if (currentType == type) {
+            player.weaponManager_.EquipWeapon(type);
+        } else {
+            player.pendingMemoryType_ = type;
+        }
+        return;
+    }
+
     player.pendingMemoryType_ = MemoryType::kNone;
     player.weaponManager_.EquipWeapon(type);
     StartWeaponTransformAnim(player, type);
@@ -492,6 +505,17 @@ void PlayerModularParts::ProcessWeaponPurgeEvents(Player& player) {
         player.weaponTransformAnim_.hasSwitchedModel = false;
         player.weaponTransformAnim_.isRevert = false;
         SyncWeaponPartModels(player);
+        return;
+    }
+
+    // 待機スロットに次のメモリがストックされている場合（かつ翼が健全）は、
+    // 通常弾へ戻さずそのまま待機武器へ自動換装する
+    if (player.pendingMemoryType_ != MemoryType::kNone && !player.HasBrokenWing() &&
+        (lastEv.reason == WeaponPurgeReason::kDepleted || lastEv.reason == WeaponPurgeReason::kManualPurge)) {
+        MemoryType nextType = player.pendingMemoryType_;
+        player.pendingMemoryType_ = MemoryType::kNone;
+        player.weaponManager_.EquipWeapon(nextType);
+        StartWeaponTransformAnim(player, nextType);
         return;
     }
 

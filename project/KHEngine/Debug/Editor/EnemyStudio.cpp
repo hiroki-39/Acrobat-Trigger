@@ -43,11 +43,15 @@ void EnemyStudio::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager, Ob
     colliderSphereObj_->Initialize(object3dCommon_);
     colliderSphereObj_->SetModel("collider_sphere_enemy.obj");
     colliderSphereObj_->GetModel()->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });
+    colliderSphereObj_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });
+    colliderSphereObj_->SetEnvironmentCoefficient(0.0f);
 
     colliderBoxObj_ = std::make_unique<Object3d>();
     colliderBoxObj_->Initialize(object3dCommon_);
     colliderBoxObj_->SetModel("collider_cube_enemy.obj");
     colliderBoxObj_->GetModel()->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });
+    colliderBoxObj_->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });
+    colliderBoxObj_->SetEnvironmentCoefficient(0.0f);
 
     // 5. 陣形用エネミーオブジェクト群の初期化（最大10機）
     enemyObjs_.resize(10);
@@ -189,16 +193,41 @@ void EnemyStudio::Update(float dt) {
         previewAnimTimer_ += dt;
     }
 
-    // カメラ座標計算 (オービット)
+    // カメラ座標計算 (注視点＝グリッド原点を中心に正確に見つめるオービット)
     float cosPitch = std::cos(cameraPitch_);
+    float sinPitch = std::sin(cameraPitch_);
+    float cosYaw = std::cos(cameraYaw_);
+    float sinYaw = std::sin(cameraYaw_);
+    Vector3 camForward = {
+        sinYaw * cosPitch,
+        -sinPitch,
+        cosYaw * cosPitch
+    };
     Vector3 camPos = {
-        cameraTarget_.x + cameraDistance_ * cosPitch * std::sin(cameraYaw_),
-        cameraTarget_.y + cameraDistance_ * std::sin(cameraPitch_),
-        cameraTarget_.z - cameraDistance_ * cosPitch * std::cos(cameraYaw_)
+        cameraTarget_.x - camForward.x * cameraDistance_,
+        cameraTarget_.y - camForward.y * cameraDistance_,
+        cameraTarget_.z - camForward.z * cameraDistance_
     };
     camera_.SetTranslate(camPos);
     camera_.SetRotation({ cameraPitch_, cameraYaw_, 0.0f });
     camera_.Update();
+
+    // Update内の全Object3d(敵・プレイヤー・コライダー)が必ずプレビューカメラでWVP計算されるよう切り替え＆復元
+    struct ScopedDefaultCamera {
+        Object3dCommon* common = nullptr;
+        Camera* prev = nullptr;
+        ScopedDefaultCamera(Object3dCommon* c, Camera* next) : common(c) {
+            if (common) {
+                prev = common->GetDefaultCamera();
+                common->SetDefaultCamera(next);
+            }
+        }
+        ~ScopedDefaultCamera() {
+            if (common) {
+                common->SetDefaultCamera(prev);
+            }
+        }
+    } scopedCamera(object3dCommon_, &camera_);
 
     // プレイヤーオブジェクトの更新
     if (playerObj_) {
@@ -341,7 +370,8 @@ void EnemyStudio::Render() {
 
     srvManager_->PreDraw();
 
-    // 3. カメラセット
+    // 3. カメラセット（描画終了時に元のカメラへ戻す）
+    Camera* prevDefaultCamera = object3dCommon_->GetDefaultCamera();
     object3dCommon_->SetDefaultCamera(&camera_);
 
     // 4. 通常モデル描画
@@ -385,6 +415,7 @@ void EnemyStudio::Render() {
     }
 
     // 6. バリア遷移: SRV へ
+    object3dCommon_->SetDefaultCamera(prevDefaultCamera);
     if (currentResourceState_ != D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE) {
         D3D12_RESOURCE_BARRIER barrier{};
         barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -428,16 +459,16 @@ void EnemyStudio::HandleCameraInput(float contentWidth, float contentHeight) {
     bool isCtrl = io.KeyCtrl;
     bool isAlt = io.KeyAlt;
 
-    // カメラの各方向ベクトル（ワールド座標）を精密計算
+    // カメラの各方向ベクトル（左手座標系ワールド基底）を精密計算
     float cosYaw = std::cos(cameraYaw_);
     float sinYaw = std::sin(cameraYaw_);
     float cosPitch = std::cos(cameraPitch_);
     float sinPitch = std::sin(cameraPitch_);
 
-    // 画面右方向 (Right)
-    Vector3 camRight = { cosYaw, 0.0f, sinYaw };
-    // 画面上方向 (Up)
-    Vector3 camUp = { -sinPitch * sinYaw, cosPitch, sinPitch * cosYaw };
+    // 画面右方向 (Right = Cross(worldUp, camForward))
+    Vector3 camRight = { cosYaw, 0.0f, -sinYaw };
+    // 画面上方向 (Up = Cross(camForward, camRight))
+    Vector3 camUp = { sinYaw * sinPitch, cosPitch, cosYaw * sinPitch };
 
     // --- 1. パン（平行移動）：中ボタンドラッグ または Shift + 右ドラッグ または Alt + 中ドラッグ ---
     bool isPanDragging = ImGui::IsMouseDragging(ImGuiMouseButton_Middle) ||
@@ -454,9 +485,9 @@ void EnemyStudio::HandleCameraInput(float contentWidth, float contentHeight) {
         cameraTarget_.y -= (camRight.y * delta.x - camUp.y * delta.y) * panFactor;
         cameraTarget_.z -= (camRight.z * delta.x - camUp.z * delta.y) * panFactor;
     }
-    // --- 2. オービット回転：右ボタンドラッグ（Shiftなし） または Alt + 左ドラッグ ---
+    // --- 2. オービット回転：右ボタンドラッグ（Shiftなし） または 左ボタンドラッグ（グリッド原点中心） ---
     else if ((!isShift && ImGui::IsMouseDragging(ImGuiMouseButton_Right)) ||
-             (isAlt && ImGui::IsMouseDragging(ImGuiMouseButton_Left))) {
+             ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
         ImVec2 delta = io.MouseDelta;
         float rotSpeed = 0.0055f;
         cameraYaw_ += delta.x * rotSpeed;
@@ -666,15 +697,14 @@ void EnemyStudio::DrawControlWindow() {
                     const char* label;
                 };
                 const BehaviorOption behaviors[] = {
-                    { "PATROL_H", "左右往復 (PATROL_H)" },
-                    { "PATROL_V", "上下往復 (PATROL_V)" },
-                    { "HOVER_SHOOT", "滞空浮遊射撃 (HOVER_SHOOT)" },
-                    { "SIN_WAVE", "蛇行前進 (SIN_WAVE)" },
-                    { "STRAIGHT", "直進突撃 (STRAIGHT)" },
-                    { "TURRET", "固定砲台 (TURRET)" },
-                    { "TRAIN_LOCO", "装甲列車・機関車" },
-                    { "TRAIN_TURRET", "装甲列車・砲塔車" },
-                    { "TRAIN_MISSILE", "装甲列車・ミサイル車" }
+                    { "PATH",              "★レール飛行・標準並走 (PATH)" },
+                    { "PATH_SPREAD_BREAK", "★レール飛行・展開＆左右散開 (PATH_SPREAD_BREAK)" },
+                    { "PATH_ASSAULT",      "★レール飛行・高速強襲 (PATH_ASSAULT)" },
+                    { "PATH_SPIRAL",       "★レール飛行・らせん旋回 (PATH_SPIRAL)" },
+                    { "TURRET",            "★地上固定砲台 (TURRET)" },
+                    { "TRAIN_LOCO",        "ボス: 装甲列車・機関車" },
+                    { "TRAIN_TURRET",      "ボス: 装甲列車・砲塔車" },
+                    { "TRAIN_MISSILE",     "ボス: 装甲列車・ミサイル車" }
                 };
                 int currentBehaviorIdx = 0;
                 for (int i = 0; i < IM_ARRAYSIZE(behaviors); ++i) {
@@ -694,9 +724,11 @@ void EnemyStudio::DrawControlWindow() {
                     ImGui::EndCombo();
                 }
 
-                // 往復やサイン波、滞空などの場合に移動幅を設定可能に
+                // 往復・サイン波・滞空・スターフォックス流曲線飛行の場合に移動幅を設定可能に
                 if (preset->behavior == "PATROL_H" || preset->behavior == "PATROL_V" ||
-                    preset->behavior == "SIN_WAVE" || preset->behavior == "HOVER_SHOOT" || preset->behavior == "HOVER") {
+                    preset->behavior == "SIN_WAVE" || preset->behavior == "HOVER_SHOOT" || preset->behavior == "HOVER" ||
+                    preset->behavior == "SF_REAR_OVERTAKE" || preset->behavior == "SF_CROSS_SWEEP" ||
+                    preset->behavior == "SF_TOP_DIVE" || preset->behavior == "SF_ESCORT_WAVE") {
                     ImGui::DragFloat("移動幅 (Amplitude / Range)", &preset->moveAmplitude, 0.5f, 1.0f, 100.0f, "%.1f m");
                 }
 
@@ -708,6 +740,7 @@ void EnemyStudio::DrawControlWindow() {
             // 3. 当たり判定（コライダー）設定 ★ゲーム側で設定可能！
             if (ImGui::CollapsingHeader("当たり判定・コライダー (Collider)", ImGuiTreeNodeFlags_DefaultOpen)) {
                 ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "★ゲーム側オーサリング: リアルタイムにコライダーを調整");
+                ImGui::Checkbox("当たり判定の枠を表示", &showCollider_);
 
                 int colType = (preset->colliderType == "BOX") ? 1 : 0;
                 if (ImGui::RadioButton("球体 (SPHERE)", &colType, 0)) {
@@ -735,21 +768,50 @@ void EnemyStudio::DrawControlWindow() {
 
             // 4. 陣形（Formation）設定
             if (ImGui::CollapsingHeader("陣形・編隊設定 (Formation)", ImGuiTreeNodeFlags_DefaultOpen)) {
-                const char* formations[] = { "NONE", "LINE_H", "LINE_V", "V_SHAPE", "BOX", "CIRCLE" };
+                struct FormationOption {
+                    const char* key;
+                    const char* label;
+                };
+                const FormationOption formations[] = {
+                    { "NONE",    "単体 (NONE)" },
+                    { "TRAIN",   "前後直列・トレイン (TRAIN)" },
+                    { "LINE_H",  "横一列 (LINE_H)" },
+                    { "LINE_V",  "上下一列 (LINE_V)" },
+                    { "V_SHAPE", "V字編隊 (V_SHAPE)" },
+                    { "BOX",     "四角格子 (BOX)" },
+                    { "CIRCLE",  "円陣 (CIRCLE)" }
+                };
                 int currentFormIdx = 0;
                 for (int i = 0; i < IM_ARRAYSIZE(formations); ++i) {
-                    if (preset->formationType == formations[i]) {
+                    if (preset->formationType == formations[i].key) {
                         currentFormIdx = i;
                         break;
                     }
                 }
-                if (ImGui::Combo("陣形タイプ", &currentFormIdx, formations, IM_ARRAYSIZE(formations))) {
-                    preset->formationType = formations[currentFormIdx];
+                if (ImGui::BeginCombo("陣形タイプ", formations[currentFormIdx].label)) {
+                    for (int i = 0; i < IM_ARRAYSIZE(formations); ++i) {
+                        bool isSel = (currentFormIdx == i);
+                        if (ImGui::Selectable(formations[i].label, isSel)) {
+                            preset->formationType = formations[i].key;
+                            if (preset->formationType != "NONE" && preset->formationCount < 2) {
+                                preset->formationCount = 3;
+                            }
+                        }
+                        if (isSel) ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
                 }
 
                 if (preset->formationType != "NONE") {
                     ImGui::SliderInt("機体数 (Count)", &preset->formationCount, 1, 10);
                     ImGui::DragFloat("機体間隔 (Spacing)", &preset->formationSpacing, 0.5f, 1.0f, 50.0f);
+                }
+
+                // リーダー機設定（編隊2機以上は先頭機が自動リーダー、単体敵・固定砲台はここで自由にON/OFF可能）
+                if (preset->formationType != "NONE" && preset->formationCount >= 2) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.85f, 0.25f, 1.0f), "※ 2機以上の編隊は先頭機が自動でリーダー機になります");
+                } else {
+                    ImGui::Checkbox("リーダー機にする (メモリ確定ドロップ)", &preset->isLeader);
                 }
             }
         }

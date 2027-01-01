@@ -122,6 +122,11 @@ static void CreateObjectFromNode(const LevelObjectData& node, const Object3d* pa
 		int spawnCount = (std::max)(1, count);
 		auto offsets = EnemyPresetManager::CalculateFormationOffsets(formationType, spawnCount, spacing);
 
+		// 2機以上の編隊には一意の艦隊IDを採番し、先頭機(i == 0)をリーダー機に設定
+		static int sNextFormationId = 1;
+		int formationId = (spawnCount >= 2) ? sNextFormationId++ : -1;
+		bool presetSingleLeader = (preset && preset->isLeader);
+
 		for (int i = 0; i < spawnCount; ++i)
 		{
 			auto enemy = std::make_unique<Enemy>();
@@ -138,6 +143,12 @@ static void CreateObjectFromNode(const LevelObjectData& node, const Object3d* pa
 			enemy->Initialize(common, spawnNode, skyboxTexIndex);
 			enemy->SetSpawnProgress(node.spawnProgress);
 			enemy->SetSpawnDelay(static_cast<float>(i * node.spawnInterval));
+			bool isLeader = (spawnCount >= 2) ? (i == 0) : presetSingleLeader;
+			enemy->SetFormationInfo(formationId, isLeader, i);
+			if (i < static_cast<int>(offsets.size()))
+			{
+				enemy->SetFormationOffset(offsets[i]);
+			}
 
 			if (!node.texturePath.empty())
 			{
@@ -326,6 +337,11 @@ static void LoadEnemiesOnlyFromNode(const LevelObjectData& node, Object3dCommon*
 		int spawnCount = (std::max)(1, count);
 		auto offsets = EnemyPresetManager::CalculateFormationOffsets(formationType, spawnCount, spacing);
 
+		// 2機以上の編隊には一意の艦隊IDを採番し、先頭機(i == 0)をリーダー機に設定
+		static int sNextFormationId = 1;
+		int formationId = (spawnCount >= 2) ? sNextFormationId++ : -1;
+		bool presetSingleLeader = (preset && preset->isLeader);
+
 		for (int i = 0; i < spawnCount; ++i)
 		{
 			auto enemy = std::make_unique<Enemy>();
@@ -342,6 +358,12 @@ static void LoadEnemiesOnlyFromNode(const LevelObjectData& node, Object3dCommon*
 			enemy->Initialize(common, spawnNode, skyboxTexIndex);
 			enemy->SetSpawnProgress(node.spawnProgress);
 			enemy->SetSpawnDelay(static_cast<float>(i * node.spawnInterval));
+			bool isLeader = (spawnCount >= 2) ? (i == 0) : presetSingleLeader;
+			enemy->SetFormationInfo(formationId, isLeader, i);
+			if (i < static_cast<int>(offsets.size()))
+			{
+				enemy->SetFormationOffset(offsets[i]);
+			}
 
 			if (!node.texturePath.empty())
 			{

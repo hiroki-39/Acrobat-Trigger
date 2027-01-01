@@ -60,8 +60,8 @@ struct CollisionContext {
 
     // 敵撃破コールバック（座標と加算スコアを通知して微小カメラシェイク＆スコアポップ演出を発火）
     std::function<void(const KHEngine::Vector3& pos, int score)> onEnemyKilled = nullptr;
-    // 敵の撃破エフェクト（ディゾルブ）完了時コールバック（メモリドロップなどを発火）
-    std::function<void(const KHEngine::Vector3& pos)> onEnemyDissolveFinished = nullptr;
+    // 敵の撃破エフェクト（ディゾルブ）完了時コールバック（リーダー撃破・艦隊全滅ボーナスを通知）
+    std::function<void(const KHEngine::Vector3& pos, bool isLeader, bool isFormationWipedOut)> onEnemyDissolveFinished = nullptr;
 };
 
 /// <summary>
