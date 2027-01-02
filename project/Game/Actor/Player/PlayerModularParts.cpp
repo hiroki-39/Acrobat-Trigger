@@ -10,7 +10,7 @@ using namespace KHEngine;
 
 namespace {
 // 翼破損・換装演出の定数群
-constexpr float kWingHitCooldownFrames = 50.0f;
+constexpr float kWingHitCooldownFrames = 24.0f; // 0.5秒(30F)おきの擦りダメージで確実に2段階目(破損)へ進むよう0.4秒へ調整
 constexpr float kWingDamagedFlashDuration = 0.25f;
 constexpr float kWingBrokenAnimDuration = 1.4f;
 constexpr float kWingBrokenFlashDuration = 0.65f;

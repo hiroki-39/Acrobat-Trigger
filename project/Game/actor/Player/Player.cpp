@@ -2,6 +2,7 @@
 #include "PlayerSettings.h"
 #include "PlayerVisualController.h"
 #include "PlayerModularParts.h"
+#include "PlayerTerrainResponder.h"
 #include "Game/Actor/Bullet/PlayerMissile.h"
 #include "Game/Actor/Enemy/ArmoredTrainBoss.h"
 #include "KHEngine/Core/Services/EngineServices.h"
@@ -16,12 +17,9 @@
 using namespace KHEngine;
 
 namespace {
-// プレイヤー被弾・地形衝突・演出の定数群
+// プレイヤー被弾・演出の定数群（地形衝突応答は PlayerTerrainResponder へ分離）
 constexpr int kEnemyHitDamage = 1000;
-constexpr int kTerrainBodyDamage = 1000;
-constexpr int kTerrainWingDamage = 500;
 constexpr float kEnemyHitInvincibilityFrames = 60.0f;
-constexpr float kTerrainHitInvincibilityFrames = 45.0f;
 constexpr float kFrameDeltaSec = 1.0f / 60.0f;
 constexpr float kCameraPunchStiffness = 180.0f;
 constexpr float kCameraPunchDamping = 14.0f;
@@ -247,185 +245,9 @@ void Player::OnCollision(const Vector3* hitPos) {
 
 // 地形・壁との衝突およびノックバック（はじかれ）処理
 // メッシュコリジョンで得たワールド法線・めり込み深さを受け取り、
-// レールシューターの移動空間（カメラローカルXY平面）へ射影して安全な押し戻しとノックバックを行う
+// レールシューターの移動空間（カメラローカルXY平面）へ射影して安全な押し戻しと応答を行う（実体は PlayerTerrainResponder へ委譲）
 bool Player::OnTerrainCollision(const Vector3& worldNormal, float penetrationDepth, Object3d* parentCamera, const Vector3* hitPoint, PlayerPart hitPart) {
-    if (isDead_) return false;
-
-    // ワールド法線をカメラのローカル空間（X:左右, Y:上下, Z:前後）に変換
-    // カメラが傾いたりカーブを曲がったりしていても、常に画面基準の左右上下に正しく弾くため
-    Vector3 localNormal = worldNormal;
-    if (parentCamera) {
-        const Matrix4x4& cMat = parentCamera->GetmatWorld();
-        localNormal.x = worldNormal.x * cMat.m[0][0] + worldNormal.y * cMat.m[0][1] + worldNormal.z * cMat.m[0][2];
-        localNormal.y = worldNormal.x * cMat.m[1][0] + worldNormal.y * cMat.m[1][1] + worldNormal.z * cMat.m[1][2];
-        localNormal.z = worldNormal.x * cMat.m[2][0] + worldNormal.y * cMat.m[2][1] + worldNormal.z * cMat.m[2][2];
-        float len = std::sqrt(localNormal.x * localNormal.x + localNormal.y * localNormal.y + localNormal.z * localNormal.z);
-        if (len > 0.0001f) {
-            localNormal.x /= len;
-            localNormal.y /= len;
-            localNormal.z /= len;
-        }
-    }
-
-    // 衝突点から自機中心へのベクトル（もし渡されていればカメラ空間へ変換）
-    Vector3 hitOffsetLocal = { 0.0f, 0.0f, 0.0f };
-    bool hasHitOffset = false;
-    if (hitPoint && parentCamera) {
-        OBB myOBB = GetWorldOBB();
-        Vector3 diffWorld = { myOBB.center.x - hitPoint->x, myOBB.center.y - hitPoint->y, myOBB.center.z - hitPoint->z };
-        const Matrix4x4& cMat = parentCamera->GetmatWorld();
-        hitOffsetLocal.x = diffWorld.x * cMat.m[0][0] + diffWorld.y * cMat.m[0][1] + diffWorld.z * cMat.m[0][2];
-        hitOffsetLocal.y = diffWorld.x * cMat.m[1][0] + diffWorld.y * cMat.m[1][1] + diffWorld.z * cMat.m[1][2];
-        hitOffsetLocal.z = diffWorld.x * cMat.m[2][0] + diffWorld.y * cMat.m[2][1] + diffWorld.z * cMat.m[2][2];
-        hasHitOffset = true;
-    }
-
-    // 移動制限枠（画面端）の空きスペース状況を計算
-    constexpr float kBorderMargin = 2.5f; // 枠端と判定する安全マージン
-    float spaceLeft = logicalPosition_.x - (-playerLimitX_);
-    float spaceRight = playerLimitX_ - logicalPosition_.x;
-    float spaceDown = logicalPosition_.y - playerLimitYMin_;
-    float spaceUp = playerLimitYMax_ - logicalPosition_.y;
-
-    // 弾き出し（押し出し・スライド）方向の決定
-    float pushDirX = localNormal.x;
-    float pushDirY = localNormal.y;
-    float pushScale = 1.0f;
-
-    // 正面衝突判定（壁の法線が手前・カメラ向きを向いており、Z方向への突入である場合）
-    bool isHeadOn = (localNormal.z < -0.2f);
-    if (isHeadOn) {
-        pushScale = 1.6f; // 正面激突時は建物から素早く脱出できるように押し出し力を強化
-
-        // 水平方向（左右）の弾き先決定
-        float desiredX = 0.0f;
-        if (hasHitOffset && std::abs(hitOffsetLocal.x) > 0.15f) {
-            desiredX = (hitOffsetLocal.x > 0.0f) ? 1.0f : -1.0f;
-        } else if (std::abs(localNormal.x) > 0.15f) {
-            desiredX = (localNormal.x > 0.0f) ? 1.0f : -1.0f;
-        } else {
-            // 中心に近い場合は、より移動スペースが広く空いている方へ逃げる
-            desiredX = (spaceRight >= spaceLeft) ? 1.0f : -1.0f;
-        }
-
-        // 【移動範囲外対策】弾き先が枠外になりそうな場合は逆方向へ反転
-        if (desiredX > 0.0f && spaceRight < kBorderMargin) {
-            desiredX = -1.0f; // 右が壁なら左へ
-        } else if (desiredX < 0.0f && spaceLeft < kBorderMargin) {
-            desiredX = 1.0f;  // 左が壁なら右へ
-        }
-
-        // 垂直方向（上下）の弾き先決定
-        float desiredY = 0.0f;
-        if (hasHitOffset && std::abs(hitOffsetLocal.y) > 0.15f) {
-            desiredY = (hitOffsetLocal.y > 0.0f) ? 1.0f : -1.0f;
-        } else if (std::abs(localNormal.y) > 0.15f) {
-            desiredY = (localNormal.y > 0.0f) ? 1.0f : -1.0f;
-        } else {
-            // 基本は地面激突を避けて上空へ弾く
-            desiredY = 1.0f;
-        }
-
-        // 【移動範囲外対策】上下の枠外チェック
-        if (desiredY < 0.0f && spaceDown < kBorderMargin) {
-            desiredY = 1.0f; // 下が地面なら上へ反転
-        } else if (desiredY > 0.0f && spaceUp < kBorderMargin) {
-            desiredY = -1.0f; // 天井なら下へ
-        }
-
-        pushDirX = desiredX;
-        pushDirY = desiredY;
-    } else {
-        // 斜め・側面壁の場合の移動範囲外対策
-        if (pushDirX > 0.0f && spaceRight < kBorderMargin) {
-            pushDirX = 0.0f;
-        } else if (pushDirX < 0.0f && spaceLeft < kBorderMargin) {
-            pushDirX = 0.0f;
-        }
-        if (pushDirY < 0.0f && spaceDown < kBorderMargin) {
-            pushDirY = 0.0f;
-        } else if (pushDirY > 0.0f && spaceUp < kBorderMargin) {
-            pushDirY = 0.0f;
-        }
-    }
-
-    // 押し出し方向ベクトルの正規化
-    float dirLen = std::sqrt(pushDirX * pushDirX + pushDirY * pushDirY);
-    if (dirLen > 0.0001f) {
-        pushDirX /= dirLen;
-        pushDirY /= dirLen;
-    } else {
-        // 逃げ場がない場合は安全な上空（+Y）方向をデフォルトとする
-        pushDirX = 0.0f;
-        pushDirY = 1.0f;
-    }
-
-    // めり込み押し戻しの適用（板や建物の厚みを確実に一発で脱出できるよう最低脱出量を確保）
-    constexpr float kMinEscapePush = 1.6f;
-    float basePenetration = (std::max)(penetrationDepth + terrainPushMargin_, kMinEscapePush);
-    float clampedPenetration = (std::min)(basePenetration, 3.0f);
-    float pushAmount = clampedPenetration * pushScale;
-
-    // 自機位置の押し戻し
-    logicalPosition_.x += pushDirX * pushAmount;
-    logicalPosition_.y += pushDirY * pushAmount;
-
-    // 【最重要】レティクルも自機と全く同じ量だけ外側へ押し出す！
-    // （レティクルが建物内に残っていると自機がゴム紐のように引き戻されてしまう現象を完全に遮断）
-    reticlePosition_.x += pushDirX * pushAmount;
-    reticlePosition_.y += pushDirY * pushAmount;
-
-    // 【最重要】移動制限枠（playerLimitX_, playerLimitYMin_, playerLimitYMax_）内に厳格にクランプ
-    logicalPosition_.x = std::clamp(logicalPosition_.x, -playerLimitX_, playerLimitX_);
-    logicalPosition_.y = std::clamp(logicalPosition_.y, playerLimitYMin_, playerLimitYMax_);
-    reticlePosition_.x = std::clamp(reticlePosition_.x, -playerLimitX_ * 1.05f, playerLimitX_ * 1.05f);
-    reticlePosition_.y = std::clamp(reticlePosition_.y, playerLimitYMin_ * 1.05f, playerLimitYMax_ * 1.05f);
-
-    // 障害物方向へのスティック入力を一時遮断（ノックバック中の再突入をブロック）
-    terrainBlockTimer_ = 14.0f;
-    terrainBlockDir_ = { -pushDirX, -pushDirY };
-
-    // 速度（慣性）の制御: 壁へ向かう速度成分を完全に打ち消す
-    float velDot = velocity_.x * pushDirX + velocity_.y * pushDirY;
-    if (velDot < 0.0f) {
-        velocity_.x -= velDot * pushDirX;
-        velocity_.y -= velDot * pushDirY;
-    }
-
-    // 衝突中は外側への反発速度（ノックバック）を付与
-    velocity_.x += pushDirX * (terrainKnockbackPower_ * 1.5f);
-    velocity_.y += pushDirY * (terrainKnockbackPower_ * 1.5f);
-
-    // 枠端に到達している方向の速度はゼロにリセット
-    if (logicalPosition_.x <= -playerLimitX_ + 0.1f && velocity_.x < 0.0f) velocity_.x = 0.0f;
-    if (logicalPosition_.x >= playerLimitX_ - 0.1f && velocity_.x > 0.0f) velocity_.x = 0.0f;
-    if (logicalPosition_.y <= playerLimitYMin_ + 0.1f && velocity_.y < 0.0f) velocity_.y = 0.0f;
-    if (logicalPosition_.y >= playerLimitYMax_ - 0.1f && velocity_.y > 0.0f) velocity_.y = 0.0f;
-
-    // 翼部位への接触時は2段階の翼破損ダメージを適用（1回目: 損傷警告 → 2回目: 破損）
-    bool wingDamaged = false;
-    if (hitPart == PlayerPart::kLeftWing || hitPart == PlayerPart::kRightWing) {
-        wingDamaged = DamageWing(hitPart, hitPoint);
-    }
-
-    // ダメージ＆無敵時間（処刑モード・カットシーン中は地形ダメージも完全無敵）
-    bool causedDamage = wingDamaged;
-    if (!isGodMode_ && !isExecutionMode_ && !isCutsceneActive_ && invincibilityTimer_ <= 0.0f) {
-        int terrainDamage = (hitPart == PlayerPart::kBody) ? kTerrainBodyDamage : kTerrainWingDamage;
-        hp_ -= terrainDamage;
-        TriggerDamageFeedback(hitPoint);
-        if (hp_ <= 0) {
-            isDead_ = true;
-        } else {
-            invincibilityTimer_ = kTerrainHitInvincibilityFrames;
-        }
-        causedDamage = true;
-    }
-
-    // 位置更新を即時3Dオブジェクトに反映
-    Update3DObjectOnly();
-
-    return causedDamage;
+    return PlayerTerrainResponder::HandleCollision(*this, worldNormal, penetrationDepth, parentCamera, hitPoint, hitPart).causedDamage;
 }
 
 void Player::GetPartLocalBox(PlayerPart part, Vector3& outLocalOffset, Vector3& outSize) const {
@@ -543,6 +365,7 @@ void Player::Update(std::list<std::unique_ptr<PlayerBullet>>& bullets, std::list
     }
 
     prevLogicalPosition_ = logicalPosition_;
+    PlayerTerrainResponder::UpdateScrapeState(*this, gameSpeed);
     Move(gameSpeed);
     UpdateReticleAndAimAssist(enemies, boss, gameSpeed);
     if (!isExecutionMode_) {

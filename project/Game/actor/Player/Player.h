@@ -19,6 +19,7 @@ class Player
 	friend class PlayerSettings;
 	friend class PlayerVisualController;
 	friend class PlayerModularParts;
+	friend class PlayerTerrainResponder;
 public:
 	enum class WeaponType
 	{
@@ -1400,6 +1401,8 @@ private:
 	float terrainCollisionRadius_ = 0.8f; // 地形・障害物との衝突判定球の半径
 	float terrainBlockTimer_ = 0.0f;       // 衝突直後の障害物方向への入力遮断タイマー
 	KHEngine::Vector2 terrainBlockDir_ = { 0.0f, 0.0f }; // 遮断する方向ベクトル
+	float terrainScrapeTimer_ = 0.0f;      // 平面擦り（グラインド）の蓄積ダメージタイマー（秒）
+	bool wasScrapingThisFrame_ = false;    // 今フレームに平面擦りが発生したか
 
 	// 照準のZ深度適応・エイムアシスト・ヒット確信フィードバック用
 	void UpdateReticleAndAimAssist(const std::list<std::unique_ptr<Enemy>>& enemies, ArmoredTrainBoss* boss, float gameSpeed);

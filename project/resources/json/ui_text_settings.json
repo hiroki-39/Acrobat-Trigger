@@ -2009,7 +2009,7 @@
                 ],
                 "outlineThickness": 2.5,
                 "posX": 645.0,
-                "posY": 220.0,
+                "posY": 175.0,
                 "shadowColor": [
                     0.0,
                     0.0,
@@ -2034,10 +2034,10 @@
             {
                 "align": 1,
                 "color": [
-                    0.3487754762172699,
-                    0.8769212365150452,
-                    0.9965013861656189,
-                    0.9923030138015747
+                    0.24581943452358246,
+                    0.618060290813446,
+                    0.7023412585258484,
+                    0.34515076875686646
                 ],
                 "fontSize": 53.599998474121094,
                 "fontType": 2,
@@ -2046,7 +2046,7 @@
                 "hasShadow": false,
                 "hasUnderline": false,
                 "id": "StartPrompt",
-                "isVisible": false,
+                "isVisible": true,
                 "outlineColor": [
                     0.0,
                     0.0,
@@ -2054,8 +2054,8 @@
                     1.0
                 ],
                 "outlineThickness": 2.0,
-                "posX": 621.0,
-                "posY": 543.0,
+                "posX": 625.0,
+                "posY": 483.0,
                 "shadowColor": [
                     0.0,
                     0.0,
@@ -2067,6 +2067,328 @@
                     2.0
                 ],
                 "text": "PRESS SPACE OR A TO START",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.9599999785423279,
+                    0.9900000095367432,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 45.0,
+                "fontType": 1,
+                "group": "タイトルメニュー",
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "TitleMenuStart",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 640.0,
+                "posY": 355.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "ゲームスタート",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.9599999785423279,
+                    0.9900000095367432,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 45.0,
+                "fontType": 1,
+                "group": "タイトルメニュー",
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "TitleMenuTutorial",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 640.0,
+                "posY": 417.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "チュートリアル",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.9599999785423279,
+                    0.9900000095367432,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 45.0,
+                "fontType": 1,
+                "group": "タイトルメニュー",
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "TitleMenuSettings",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 640.0,
+                "posY": 479.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "設定",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.9599999785423279,
+                    0.9900000095367432,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 45.0,
+                "fontType": 1,
+                "group": "タイトルメニュー",
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "TitleMenuCredits",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 640.0,
+                "posY": 541.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "クレジット",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.9599999785423279,
+                    0.9900000095367432,
+                    1.0,
+                    1.0
+                ],
+                "fontSize": 45.0,
+                "fontType": 1,
+                "group": "タイトルメニュー",
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "TitleMenuBack",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 640.0,
+                "posY": 603.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "戻る",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    0.5299999713897705,
+                    0.6899999976158142,
+                    0.7599999904632568,
+                    0.7799999713897705
+                ],
+                "fontSize": 30.0,
+                "fontType": 1,
+                "group": "タイトルメニュー",
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "TitleMenuGuide",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 990.0,
+                "posY": 665.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "選択: W/S・上下   決定: SPACE / A   戻る: ESC / B",
+                "underlineColor": [
+                    0.9200000166893005,
+                    0.11999999731779099,
+                    0.18000000715255737,
+                    0.8600000143051147
+                ],
+                "underlineOffsetY": 42.0,
+                "underlineThickness": 2.5,
+                "underlineWidth": 320.0
+            },
+            {
+                "align": 1,
+                "color": [
+                    1.0,
+                    0.8999999761581421,
+                    0.25,
+                    1.0
+                ],
+                "fontSize": 23.0,
+                "fontType": 1,
+                "group": "タイトルメニュー",
+                "hasOutline": true,
+                "hasShadow": false,
+                "hasUnderline": false,
+                "id": "TitleSubGuide",
+                "isVisible": false,
+                "outlineColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                ],
+                "outlineThickness": 2.0,
+                "posX": 644.0,
+                "posY": 585.0,
+                "shadowColor": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.699999988079071
+                ],
+                "shadowOffset": [
+                    2.0,
+                    2.0
+                ],
+                "text": "[ESC / B / SPACE / A] メニューへ戻る",
                 "underlineColor": [
                     0.9200000166893005,
                     0.11999999731779099,

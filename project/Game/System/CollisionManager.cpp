@@ -1,4 +1,5 @@
 #include "Game/System/CollisionManager.h"
+#include "Game/Actor/Player/PlayerTerrainResponder.h"
 #include "Game/System/TerrainCollisionDebugger.h"
 #include "KHEngine/Sound/Core/SoundManager.h"
 #include "KHEngine/Core/Services/EngineServices.h"
@@ -795,22 +796,41 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 totalHitTris.insert(totalHitTris.end(), hitTris.begin(), hitTris.end());
             }
 
-            // いずれかの部位が衝突していた場合：押し戻しと部位ダメージを実行
+            // いずれかの部位が衝突していた場合：正面激突と平面擦りを判別して応答
             if (hitAny)
             {
-                bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
-                // 胴体衝突が優先されてOnTerrainCollisionが翼を処理しなかった場合も、接触した翼へ漏れなくダメージを反映
-                if (hitLeftWing && bestPart != Player::PlayerPart::kLeftWing)
+                auto outcome = PlayerTerrainResponder::HandleCollision(
+                    *ctx.player, bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart,
+                    hitLeftWing, hitRightWing,
+                    hitLeftWing ? &leftWingHitPos : nullptr,
+                    hitRightWing ? &rightWingHitPos : nullptr);
+
+                if (outcome.shouldSpawnSpark && ctx.onSpawnTerrainScrapeSpark)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kLeftWing, &leftWingHitPos) || causedDamage;
+                    Vector3 fwd = { 0.0f, 0.0f, 1.0f };
+                    if (ctx.cameraObject)
+                    {
+                        const Matrix4x4& cMat = ctx.cameraObject->GetmatWorld();
+                        fwd = { cMat.m[2][0], cMat.m[2][1], cMat.m[2][2] };
+                    }
+                    ctx.onSpawnTerrainScrapeSpark(outcome.sparkPos, outcome.sparkNormal, fwd);
                 }
-                if (hitRightWing && bestPart != Player::PlayerPart::kRightWing)
+
+                if (ctx.cameraShakeTimer)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kRightWing, &rightWingHitPos) || causedDamage;
-                }
-                if (causedDamage && ctx.cameraShakeTimer)
-                {
-                    *ctx.cameraShakeTimer = 20.0f;
+                    if (outcome.kind == PlayerTerrainResponder::ContactKind::kCrash || outcome.wingBroken)
+                    {
+                        *ctx.cameraShakeTimer = 20.0f;
+                    }
+                    else if (outcome.causedDamage)
+                    {
+                        *ctx.cameraShakeTimer = 12.0f;
+                    }
+                    else if (outcome.kind == PlayerTerrainResponder::ContactKind::kScrape)
+                    {
+                        // 擦り中はガリガリ削れる細かい微振動のみ
+                        *ctx.cameraShakeTimer = (std::max)(*ctx.cameraShakeTimer, 2.0f);
+                    }
                 }
                 // 押し戻しによる位置変化や翼破壊を反映させるため、次の判定前に部位OBBを最新化
                 activeParts = ctx.player->GetActivePartOBBs();
@@ -876,21 +896,40 @@ void CollisionManager::CheckPlayerVsObstaclesAndTerrain(CollisionContext& ctx)
                 totalHitTris.insert(totalHitTris.end(), hitTris.begin(), hitTris.end());
             }
 
-            // 衝突時は代表結果で押し戻し＋接触翼へ個別ダメージ＋部位OBBの再取得
+            // 衝突時は正面激突と平面擦りを判別して応答
             if (hitAny)
             {
-                bool causedDamage = ctx.player->OnTerrainCollision(bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart);
-                if (hitLeftWing && bestPart != Player::PlayerPart::kLeftWing)
+                auto outcome = PlayerTerrainResponder::HandleCollision(
+                    *ctx.player, bestRes.normal, bestRes.penetrationDepth, ctx.cameraObject, &bestRes.hitPoint, bestPart,
+                    hitLeftWing, hitRightWing,
+                    hitLeftWing ? &leftWingHitPos : nullptr,
+                    hitRightWing ? &rightWingHitPos : nullptr);
+
+                if (outcome.shouldSpawnSpark && ctx.onSpawnTerrainScrapeSpark)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kLeftWing, &leftWingHitPos) || causedDamage;
+                    Vector3 fwd = { 0.0f, 0.0f, 1.0f };
+                    if (ctx.cameraObject)
+                    {
+                        const Matrix4x4& cMat = ctx.cameraObject->GetmatWorld();
+                        fwd = { cMat.m[2][0], cMat.m[2][1], cMat.m[2][2] };
+                    }
+                    ctx.onSpawnTerrainScrapeSpark(outcome.sparkPos, outcome.sparkNormal, fwd);
                 }
-                if (hitRightWing && bestPart != Player::PlayerPart::kRightWing)
+
+                if (ctx.cameraShakeTimer)
                 {
-                    causedDamage = ctx.player->DamageWing(Player::PlayerPart::kRightWing, &rightWingHitPos) || causedDamage;
-                }
-                if (causedDamage && ctx.cameraShakeTimer)
-                {
-                    *ctx.cameraShakeTimer = 20.0f;
+                    if (outcome.kind == PlayerTerrainResponder::ContactKind::kCrash || outcome.wingBroken)
+                    {
+                        *ctx.cameraShakeTimer = 20.0f;
+                    }
+                    else if (outcome.causedDamage)
+                    {
+                        *ctx.cameraShakeTimer = 12.0f;
+                    }
+                    else if (outcome.kind == PlayerTerrainResponder::ContactKind::kScrape)
+                    {
+                        *ctx.cameraShakeTimer = (std::max)(*ctx.cameraShakeTimer, 2.0f);
+                    }
                 }
                 activeParts = ctx.player->GetActivePartOBBs();
             }

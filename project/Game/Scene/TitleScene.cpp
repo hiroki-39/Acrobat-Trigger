@@ -456,7 +456,9 @@ void TitleScene::Initialize()
     diveTimer_ = 0.0f;
     demoTimer_ = 0.0f;
     promptBlinkTimer_ = 0.0f;
+    titleMenu_.Initialize();
     if (auto uiText = UITextManager::GetInstance()) {
+        uiText->SetVisible("TitleMain", true, "TITLE");
         uiText->SetVisible("StartPrompt", true, "TITLE");
     }
     flightProgressZ_ = 0.0f;
@@ -801,9 +803,10 @@ void TitleScene::TriggerStartTransition(bool isPreview)
 {
     if (isDiving_) return;
 
-    // 決定ボタン押下により、決定ボタンUIを即座に非表示（消去）
+    // ゲームスタート決定により、タイトルロゴおよびプロンプトUIを非表示（消去）
     if (auto uiText = UITextManager::GetInstance())
     {
+        uiText->SetVisible("TitleMain", false, "TITLE");
         uiText->SetVisible("StartPrompt", false, "TITLE");
     }
 
@@ -865,7 +868,10 @@ void TitleScene::Update()
     // -------------------------------------------------------------
     if (auto uiText = UITextManager::GetInstance())
     {
-        if (!isDiving_)
+        // タイトルロゴはメニュー展開中も残し、出撃ダイブ中のみ非表示
+        uiText->SetVisible("TitleMain", !isDiving_, "TITLE");
+
+        if (!isDiving_ && titleMenu_.IsPressStartState())
         {
             promptBlinkTimer_ += dt;
             // アーケードゲーム風の滑らかな明滅（サイン波によるパルス: 0.12f 〜 1.0f）
@@ -880,7 +886,7 @@ void TitleScene::Update()
         }
         else
         {
-            // 決定ボタン押下中（出撃・ダイブ演出中）は文字を完全に非表示
+            // メニュー表示中・出撃演出中はStartPromptを非表示
             uiText->SetVisible("StartPrompt", false, "TITLE");
         }
     }
@@ -929,18 +935,13 @@ void TitleScene::Update()
     }
 
     // -------------------------------------------------------------
-    // 決定ボタン押下時の判定（演出開始）
+    // タイトルメニュー更新＆ゲームスタート判定
     // -------------------------------------------------------------
     bool isDecisionPressed = false;
-
-    // イントロ中（機体が手前から進入して巡航が始まるまで）は決定ボタンを無効化
-    if (input && isPlaying && !isIntro_)
+    const bool allowMenuInput = (isPlaying && !isIntro_ && !isDiving_ && !(services && services->IsDemoMode()));
+    if (titleMenu_.Update(dt, allowMenuInput) == TitleMenuUI::Action::kStartGame)
     {
-        if (input->TriggerKey(DIK_SPACE) || input->TriggerKey(DIK_RETURN) ||
-            input->TriggerPadButton(XINPUT_GAMEPAD_A) || input->TriggerPadButton(XINPUT_GAMEPAD_START))
-        {
-            isDecisionPressed = true;
-        }
+        isDecisionPressed = true;
     }
 
     // デモプレイ中：自機登場演出（約1.4秒）完了後、巡航飛行をじっくり眺めてから自動突入
@@ -2355,6 +2356,10 @@ void TitleScene::Draw()
 void TitleScene::DrawUI()
 {
     BaseScene::DrawUI();
+    if (!isDiving_)
+    {
+        titleMenu_.Draw();
+    }
 }
 
 void TitleScene::Finalize()

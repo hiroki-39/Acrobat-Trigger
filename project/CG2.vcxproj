@@ -169,6 +169,7 @@
     <ClCompile Include="Game\Sequence\GameOverSequence.cpp" />
     <ClCompile Include="Game\Sequence\GameClearSequence.cpp" />
     <ClCompile Include="Game\Sequence\PauseMenu.cpp" />
+    <ClCompile Include="Game\Sequence\TitleMenuUI.cpp" />
     <ClCompile Include="Game\Scene\GameSceneFactory.cpp" />
     <ClCompile Include="Game\Scene\TitleScene.cpp" />
     <ClCompile Include="Game\Scene\GameOverScene.cpp" />
@@ -177,6 +178,7 @@
     <ClCompile Include="Game\Actor\Player\PlayerSettings.cpp" />
     <ClCompile Include="Game\Actor\Player\PlayerVisualController.cpp" />
     <ClCompile Include="Game\Actor\Player\PlayerModularParts.cpp" />
+    <ClCompile Include="Game\Actor\Player\PlayerTerrainResponder.cpp" />
     <ClCompile Include="Game\Actor\Weapon\WeaponManager.cpp" />
     <ClCompile Include="Game\Actor\Weapon\NormalWeapon.cpp" />
     <ClCompile Include="Game\Actor\Weapon\CyberBitWeapon.cpp" />
@@ -286,6 +288,7 @@
     <ClInclude Include="Game\Sequence\GameOverSequence.h" />
     <ClInclude Include="Game\Sequence\GameClearSequence.h" />
     <ClInclude Include="Game\Sequence\PauseMenu.h" />
+    <ClInclude Include="Game\Sequence\TitleMenuUI.h" />
     <ClInclude Include="Game\Scene\GameSceneFactory.h" />
     <ClInclude Include="Game\Scene\TitleScene.h" />
     <ClInclude Include="Game\Scene\GameOverScene.h" />
@@ -294,6 +297,7 @@
     <ClInclude Include="Game\Actor\Player\PlayerSettings.h" />
     <ClInclude Include="Game\Actor\Player\PlayerVisualController.h" />
     <ClInclude Include="Game\Actor\Player\PlayerModularParts.h" />
+    <ClInclude Include="Game\Actor\Player\PlayerTerrainResponder.h" />
     <ClInclude Include="Game\Actor\Weapon\MemoryType.h" />
     <ClInclude Include="Game\Actor\Weapon\IWeapon.h" />
     <ClInclude Include="Game\Actor\Weapon\WeaponManager.h" />

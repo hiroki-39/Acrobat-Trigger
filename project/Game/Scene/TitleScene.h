@@ -9,6 +9,7 @@
 #include "KHEngine/Graphics/3d/Object/Object3d.h"
 #include "KHEngine/Graphics/3d/Particle/ParticleEffect.h"
 #include "Game/System/PlayerThrusterVfx.h"
+#include "Game/Sequence/TitleMenuUI.h"
 #include "KHEngine/Graphics/3d/GPUParticle/GPUParticleSystem.h"
 #include "KHEngine/Math/Vector3.h"
 #include "KHEngine/Math/Vector4.h"
@@ -157,6 +158,7 @@ private:
     /// <param name="isPreview">isPreview</param>
     void TriggerStartTransition(bool isPreview);
     float promptBlinkTimer_ = 0.0f;
+    TitleMenuUI titleMenu_;
 
     // デモプレイ演出用タイマー・巡航時間設定
     float demoTimer_ = 0.0f;

@@ -40,6 +40,7 @@ struct CollisionContext {
     KHEngine::ParticleEffect* dodgeEffect = nullptr;
     std::function<void(const KHEngine::Vector3&, int, float, float)> onSpawnVoxelHit = nullptr;
     std::function<void(const KHEngine::Vector3&, const KHEngine::Vector3&)> onSpawnBulletHit = nullptr;
+    std::function<void(const KHEngine::Vector3&, const KHEngine::Vector3&, const KHEngine::Vector3&)> onSpawnTerrainScrapeSpark = nullptr;
     std::function<void(const KHEngine::Vector3&)> onSpawnEnemyBulletTerrainHit = nullptr;
     std::function<void(const KHEngine::Vector3&)> onSpawnEnemyDissolve = nullptr;
     std::function<void(const KHEngine::Vector3&, bool)> onSpawnRingPass = nullptr;

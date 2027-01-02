@@ -217,6 +217,9 @@ void GamePlayWorld::UpdateActorsAndCollisions(float dt, float unscaledGameSpeed,
 		colCtx.onSpawnBulletHit = [ctx](const Vector3& pos, const Vector3& vel) {
 			ctx.vfx->SpawnBulletHitVoxelParticles(pos, vel);
 		};
+		colCtx.onSpawnTerrainScrapeSpark = [ctx](const Vector3& pos, const Vector3& normal, const Vector3& forward) {
+			ctx.vfx->SpawnTerrainScrapeSparks(pos, normal, forward);
+		};
 		colCtx.onSpawnEnemyBulletTerrainHit = [ctx](const Vector3& pos) {
 			ctx.vfx->SpawnPlayerDamageParticles(pos);
 		};

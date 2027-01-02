@@ -43,6 +43,11 @@ public:
 	void SpawnBulletHitVoxelParticles(const KHEngine::Vector3& worldPos, const KHEngine::Vector3& bulletVel);
 
 	/// <summary>
+	/// 地形・ビル側面を擦った際のサイバー空間向けデジタル火花（高輝度シアン＆エレクトリックアンバーの極細スパーク）を生成
+	/// </summary>
+	void SpawnTerrainScrapeSparks(const KHEngine::Vector3& worldPos, const KHEngine::Vector3& surfaceNormal, const KHEngine::Vector3& playerForward);
+
+	/// <summary>
 	/// 通常敵撃破時：ボス撃破ディゾルブと同系色の上昇ボクセル粒子を生成
 	/// </summary>
 	void SpawnEnemyDissolveShards(const KHEngine::Vector3& centerPos);
@@ -287,4 +292,5 @@ private:
 	KHEngine::Vector3 prevPlayerWorldPos_ = { 0.0f, 0.0f, 0.0f };
 	bool hasPrevPlayerPos_ = false;
 	int bulletHitSpawnCountThisFrame_ = 0; // 1フレーム内の着弾VFX生成回数（拡散弾同時着弾のスパイク防止用）
+	float scrapeSparkCooldown_ = 0.0f;     // 地形擦り火花の生成間引きタイマー（FPS低下防止用）
 };

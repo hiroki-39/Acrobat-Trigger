@@ -129,12 +129,17 @@ void GamePlayVfxManager::ClearAll()
 	lowHpPulsePhase_ = 0.0f;
 	hasPrevPlayerPos_ = false;
 	bulletHitSpawnCountThisFrame_ = 0;
+	scrapeSparkCooldown_ = 0.0f;
 }
 
 void GamePlayVfxManager::UpdateEffects(float dt, const Matrix4x4& viewMatrix, const Matrix4x4& projectionMatrix, const Matrix4x4& billboardMatrix, const Vector3& playerMoveDelta)
 {
-		// フレーム開始時に着弾VFX生成カウンタをリセット
+		// フレーム開始時に着弾VFX生成カウンタをリセット＆擦り火花クールダウン更新
 		bulletHitSpawnCountThisFrame_ = 0;
+		if (scrapeSparkCooldown_ > 0.0f)
+		{
+			scrapeSparkCooldown_ = (std::max)(0.0f, scrapeSparkCooldown_ - dt);
+		}
 
 		explosionEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
 		hitEffect_.Update(dt, viewMatrix, projectionMatrix, billboardMatrix);
@@ -705,6 +710,70 @@ void GamePlayVfxManager::SpawnBulletHitVoxelParticles(const Vector3& worldPos, c
 			{ size, size, size },
 			kColors[i % 3],
 			0.36f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.12f);
+	}
+}
+
+void GamePlayVfxManager::SpawnTerrainScrapeSparks(const Vector3& worldPos, const Vector3& surfaceNormal, const Vector3& playerForward)
+{
+	// 3フレームに1回（約0.05秒間隔）かつ総粒子上限で厳格に間引き、当て続けても60FPSを維持する
+	if (scrapeSparkCooldown_ > 0.0f) return;
+	constexpr size_t kMaxScrapeVoxelParticles = 45;
+	if (voxelHitParticles_.size() > kMaxScrapeVoxelParticles) return;
+
+	auto services = EngineServices::GetInstance();
+	Object3dCommon* object3dCommon = services ? services->GetObject3dCommon() : nullptr;
+	if (!object3dCommon) return;
+
+	scrapeSparkCooldown_ = 0.05f;
+
+	// 接触面法線と機体後方（進行方向の逆）を正規化
+	Vector3 n = surfaceNormal;
+	float nLen = n.Length();
+	if (nLen > 0.001f) n = n / nLen;
+	else n = { 0.0f, 1.0f, 0.0f };
+
+	Vector3 back = playerForward * (-1.0f);
+	float bLen = back.Length();
+	if (bLen > 0.001f) back = back / bLen;
+	else back = { 0.0f, 0.0f, -1.0f };
+
+	// サイバー空間に合うデジタル摩擦火花（高輝度ホワイトシアン・ネオンシアン・摩擦熱のエレクトリックアンバー）
+	const Vector4 kCyberSparkColors[3] = {
+		{ 1.75f, 2.25f, 2.50f, 1.0f }, // 高輝度デジタルホワイトシアン
+		{ 0.18f, 1.75f, 2.20f, 1.0f }, // ネオンシアン火花
+		{ 2.35f, 1.35f, 0.25f, 1.0f }  // 摩擦放電のエレクトリックアンバー
+	};
+
+	// 従来の約1/3サイズにした極細マイクロチップ火花を2粒だけ鋭く飛散させる（軽量＆繊細な見た目）
+	constexpr int kSparkCount = 2;
+	for (int i = 0; i < kSparkCount; ++i)
+	{
+		float rx = ((std::rand() % 200) - 100) * 0.01f;
+		float ry = ((std::rand() % 200) - 100) * 0.01f;
+		float rz = ((std::rand() % 200) - 100) * 0.01f;
+
+		Vector3 dir = {
+			back.x * 1.35f + n.x * 0.85f + rx * 0.65f,
+			back.y * 1.35f + n.y * 0.85f + ry * 0.65f,
+			back.z * 1.35f + n.z * 0.85f + rz * 0.65f
+		};
+		float dLen = dir.Length();
+		if (dLen > 0.001f) dir = dir / dLen;
+
+		float speed = 26.0f + (static_cast<float>(std::rand() % 100) / 100.0f) * 26.0f;
+		float thick = 0.08f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.06f;
+		float length = 0.32f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.28f;
+		int colorIdx = (i == 0) ? 0 : ((std::rand() % 3 == 0) ? 2 : 1);
+
+		AddVoxelParticle(
+			object3dCommon,
+			worldPos + n * 0.15f,
+			dir * speed,
+			{ static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f, static_cast<float>(std::rand() % 628) * 0.01f },
+			{ ((std::rand() % 100) - 50) * 0.6f, ((std::rand() % 100) - 50) * 0.6f, ((std::rand() % 100) - 50) * 0.6f },
+			{ thick, thick, length },
+			kCyberSparkColors[colorIdx],
+			0.14f + (static_cast<float>(std::rand() % 100) / 100.0f) * 0.10f);
 	}
 }
 
